@@ -462,7 +462,7 @@ def get_maintenance():
     residents = {r['user_id']: r for r in _load('residents')}
     if user_id:
         records = [m for m in records if m['user_id'] == user_id]
-    records.sort(key=lambda x: (x.get('year', 0), x.get('month', 0)), reverse=True)
+    records.sort(key=lambda x: (int(x.get('year', 0)), int(x.get('month', 0))), reverse=True)
     for m in records:
         u = users.get(m.get('user_id', ''))
         m['name'] = u['name'] if u else 'Unknown'
@@ -478,7 +478,7 @@ def get_current_maintenance():
         return jsonify({'error': 'user_id required'}), 400
     now = datetime.datetime.now()
     month = f'{now.month:02d}'
-    year = now.year
+    year = str(now.year)
     records = _load('maintenance')
     for m in records:
         if m['user_id'] == user_id and m['month'] == month and m['year'] == year:
