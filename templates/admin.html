@@ -66,12 +66,14 @@
     .top-bar {
       background: var(--deep-forest);
       height: 80px;
+      min-height: 80px;
+      flex-shrink: 0;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       padding: 0 32px;
       position: relative;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       z-index: 100;
     }
 
@@ -101,67 +103,58 @@
       border: 2px solid rgba(255, 255, 255, 0.2);
     }
 
-    /* Navigation tabs */
+    /* Navigation tabs (Segmented Pill Control) */
     .nav-tabs {
       display: flex;
-      gap: 2px;
-      margin-left: 184px;
+      align-items: center;
+      gap: 6px;
+      margin-left: 164px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
     }
     .nav-tab {
-      padding: 12px 20px;
+      padding: 9px 18px;
       font-size: 13px;
       font-weight: 600;
-      color: #8C9E94;
+      color: #A3B8AC;
       border: none;
       background: transparent;
       cursor: pointer;
-      transition: var(--transition);
-      border-radius: 14px 14px 0 0;
-      display: flex;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 10px;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
       position: relative;
       text-decoration: none;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .nav-tab i {
+      font-size: 14px;
+      transition: color 0.2s ease;
     }
     .nav-tab:hover {
-      color: #fff;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.1);
     }
     .nav-tab.active {
-      background: var(--bg-content);
-      color: var(--text-dark);
-      z-index: 10;
+      background: #FFFFFF;
+      color: var(--primary);
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     }
-    /* Inverse border radius curves on active tab */
-    .nav-tab.active::before {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: -12px;
-      width: 12px;
-      height: 12px;
-      background: transparent;
-      border-bottom-right-radius: 12px;
-      box-shadow: 4px 4px 0 4px var(--bg-content);
-      pointer-events: none;
-    }
-    .nav-tab.active::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      right: -12px;
-      width: 12px;
-      height: 12px;
-      background: transparent;
-      border-bottom-left-radius: 12px;
-      box-shadow: -4px 4px 0 4px var(--bg-content);
-      pointer-events: none;
+    .nav-tab.active i {
+      color: var(--primary);
     }
 
     .top-bar-right {
       display: flex;
       align-items: center;
       gap: 16px;
-      margin-bottom: 12px;
       color: #8C9E94;
     }
     .top-bar-right i {
@@ -223,13 +216,16 @@
     /* Main Content Container */
     .main-container {
       flex: 1;
-      padding: 32px;
+      padding: 28px 48px;
       overflow-y: auto;
       max-height: calc(100vh - 80px);
+      scrollbar-gutter: stable;
     }
 
     .page {
       display: none;
+      max-width: 1360px;
+      margin: 0 auto;
       animation: fadeIn 0.4s ease;
     }
     .page.active {
@@ -1233,7 +1229,7 @@
         <button class="nav-tab" data-page="notices"><i class="fa-solid fa-bullhorn"></i> Notices</button>
         <button class="nav-tab" data-page="events"><i class="fa-solid fa-calendar-days"></i> Events</button>
         <button class="nav-tab" data-page="complaints"><i class="fa-solid fa-circle-exclamation"></i> Complaints</button>
-        <button class="nav-tab" data-page="maintenance"><i class="fa-solid fa-file-invoice-dollar"></i> Maintenance</button>
+        <button class="nav-tab" data-page="maintenance"><i class="fa-solid fa-receipt"></i> Maintenance</button>
       </div>
 
       <div class="top-bar-right">
@@ -1412,22 +1408,93 @@
         </div>
       </div>
 
-      <!-- ── PAGE: NOTICES ───────────────────────────────────────────────── -->
+      <!-- ── PAGE: NOTICES & CIRCULARS ───────────────────────────────────── -->
       <div class="page" id="page-notices">
-        <div class="page-header">
+        <div class="page-header" style="flex-wrap:wrap; gap:16px;">
           <div class="page-header-text">
-            <h1><i class="fa-solid fa-bullhorn"></i> Notice Board</h1>
-            <p>Draft and broadcast notices to all society residents</p>
+            <h1><i class="fa-solid fa-bullhorn"></i> Notice Board & Official Circulars</h1>
+            <p>Publish society announcements, issue official circulars, and broadcast emergency alerts</p>
           </div>
-          <button class="btn" onclick="openModal('noticeModal')">
-            <i class="fa-solid fa-plus"></i> New Notice
-          </button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-danger" onclick="openModal('emergencyBroadcastModal')" style="background:#DC2626; border-color:#DC2626; color:#fff;">
+              <i class="fa-solid fa-triangle-exclamation"></i> Broadcast Emergency
+            </button>
+            <button class="btn btn-warning" onclick="openModal('circularModal')">
+              <i class="fa-solid fa-file-contract"></i> Publish Circular
+            </button>
+            <button class="btn" onclick="openModal('noticeModal')">
+              <i class="fa-solid fa-plus"></i> New Notice
+            </button>
+          </div>
         </div>
         
         <div class="message" id="noticeMsg"></div>
         
-        <div class="notice-card-list" id="noticeList">
-          <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading notices...</div>
+        <!-- Admin Notice Sub-Tabs -->
+        <div style="display:flex; gap:10px; margin-bottom:20px; border-bottom:2px solid var(--border-light); padding-bottom:10px;">
+          <button class="btn admin-notice-tab active-filter" id="tabBtnAdminNotices" onclick="switchAdminNoticeTab('notices')">
+            <i class="fa-solid fa-bullhorn"></i> Published Notices
+          </button>
+          <button class="btn admin-notice-tab" id="tabBtnAdminCirculars" onclick="switchAdminNoticeTab('circulars')">
+            <i class="fa-solid fa-file-contract"></i> Official Circulars Hub
+          </button>
+          <button class="btn admin-notice-tab" id="tabBtnAdminAlerts" onclick="switchAdminNoticeTab('alerts')">
+            <i class="fa-solid fa-shield-cat"></i> Emergency Alerts Center
+          </button>
+        </div>
+
+        <!-- SUB TAB 1: NOTICES LIST -->
+        <div id="adminSubtabNotices">
+          <div class="notice-card-list" id="noticeList">
+            <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading notices...</div>
+          </div>
+        </div>
+
+        <!-- SUB TAB 2: CIRCULARS HUB -->
+        <div id="adminSubtabCirculars" style="display:none;">
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ref Number & Circular Title</th>
+                    <th>Category</th>
+                    <th>Issuing Authority</th>
+                    <th>Effective Date</th>
+                    <th>Document</th>
+                    <th>Resident Acknowledgement</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminCircularTable">
+                  <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading circulars...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB TAB 3: EMERGENCY ALERTS CENTER -->
+        <div id="adminSubtabAlerts" style="display:none;">
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Alert Title & Details</th>
+                    <th>Alert Level</th>
+                    <th>Broadcasted At</th>
+                    <th>Resident Safety Tracker</th>
+                    <th>Broadcast Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminEmergencyTable">
+                  <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading emergency alerts...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1435,8 +1502,8 @@
       <div class="page" id="page-events">
         <div class="page-header">
           <div class="page-header-text">
-            <h1><i class="fa-solid fa-calendar-days"></i> Events Calendar</h1>
-            <p>Schedule and track upcoming events and programs in the community</p>
+            <h1><i class="fa-solid fa-calendar-days"></i> Events Calendar & RSVP Manager</h1>
+            <p>Schedule society programs, track registrations, and manage resident guest counts</p>
           </div>
           <button class="btn" onclick="openModal('eventModal')">
             <i class="fa-solid fa-plus"></i> New Event
@@ -1450,14 +1517,15 @@
             <table>
               <thead>
                 <tr>
-                  <th>Event Details</th>
-                  <th>Date</th>
+                  <th>Event Details & Category</th>
+                  <th>Date & Time</th>
                   <th>Venue</th>
-                  <th></th>
+                  <th>RSVP Attendee Summary</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="eventTable">
-                <tr><td colspan="4" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading events...</td></tr>
+                <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading events...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1541,56 +1609,84 @@
 
       <!-- ── PAGE: MAINTENANCE ───────────────────────────────────────────── -->
       <div class="page" id="page-maintenance">
-        <div class="page-header">
+        <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:18px;">
           <div class="page-header-text">
-            <h1><i class="fa-solid fa-file-invoice-dollar"></i> Maintenance Accounts</h1>
+            <h1><i class="fa-solid fa-receipt"></i> Maintenance Accounts</h1>
             <p>Generate bills (Monthly/Quarterly), track payment statuses, itemized charges, and manage receipts</p>
+          </div>
+          <div class="page-header-actions" style="display:flex; gap:8px;">
+            <button class="btn btn-outline" style="padding:7px 14px; font-size:12px;" onclick="openSingleBillModal()" title="Generate individual bill for resident">
+              <i class="fa-solid fa-user-plus"></i> Single Bill
+            </button>
+            <button class="btn btn-primary" style="padding:7px 14px; font-size:12px;" onclick="openGenBillsModal()">
+              <i class="fa-solid fa-calculator"></i> Generate Bulk Bills
+            </button>
           </div>
         </div>
         
         <div class="message" id="mtMsg"></div>
-        
-        <!-- Summary block -->
-        <div class="mt-summary" id="mtSummary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
-          <div class="mt-summary-item">
-            <div class="mt-summary-num" id="mtTotal">0</div>
-            <div class="mt-summary-label">Total Bills</div>
+
+        <!-- Summary Metric Cards block -->
+        <div class="mt-summary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;">
+          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid var(--primary); display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
+            <div>
+              <div style="font-size:20px; font-weight:800; color:var(--primary); line-height:1.2;" id="mtTotal">0</div>
+              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Total Bills</div>
+            </div>
+            <div style="width:34px; height:34px; border-radius:10px; background:#E9F4EE; color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:15px;">
+              <i class="fa-solid fa-file-invoice"></i>
+            </div>
           </div>
-          <div class="mt-summary-item" style="border-left: 4px solid #2E7D32;">
-            <div class="mt-summary-num" id="mtPaid" style="color:#2E7D32;">0</div>
-            <div class="mt-summary-label">Settled (Paid)</div>
+          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #059669; display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
+            <div>
+              <div style="font-size:20px; font-weight:800; color:#059669; line-height:1.2;" id="mtPaid">0</div>
+              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Settled (Paid)</div>
+            </div>
+            <div style="width:34px; height:34px; border-radius:10px; background:#D1FAE5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:15px;">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
           </div>
-          <div class="mt-summary-item" style="border-left: 4px solid #D9A74A;">
-            <div class="mt-summary-num" id="mtPending" style="color:#B45309;">0</div>
-            <div class="mt-summary-label">Pending Dues</div>
+          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #D97706; display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
+            <div>
+              <div style="font-size:20px; font-weight:800; color:#D97706; line-height:1.2;" id="mtPending">0</div>
+              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Pending Dues</div>
+            </div>
+            <div style="width:34px; height:34px; border-radius:10px; background:#FEF3C7; color:#D97706; display:flex; align-items:center; justify-content:center; font-size:15px;">
+              <i class="fa-solid fa-clock"></i>
+            </div>
           </div>
-          <div class="mt-summary-item" style="border-left: 4px solid #C62828;">
-            <div class="mt-summary-num" id="mtOverdue" style="color:#C62828;">0</div>
-            <div class="mt-summary-label">Overdue Bills</div>
+          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #DC2626; display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
+            <div>
+              <div style="font-size:20px; font-weight:800; color:#DC2626; line-height:1.2;" id="mtOverdue">0</div>
+              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Overdue Bills</div>
+            </div>
+            <div style="width:34px; height:34px; border-radius:10px; background:#FEE2E2; color:#DC2626; display:flex; align-items:center; justify-content:center; font-size:15px;">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
           </div>
         </div>
 
         <!-- Filter & Action Bar -->
-        <div class="mt-bulk-bar" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #fff; padding: 16px; border-radius: 12px; border: 1px solid var(--border-light); margin-bottom: 20px;">
-          <div class="form-group" style="margin-bottom:0; min-width: 130px;">
-            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Cycle</label>
-            <select id="mtFilterCycle" onchange="onMtCycleChange()">
+        <div class="mt-bulk-bar" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-light); margin-bottom: 20px; box-shadow: var(--shadow-sm);">
+          <div class="form-group" style="margin-bottom:0; min-width: 110px;">
+            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Cycle</label>
+            <select id="mtFilterCycle" onchange="onMtCycleChange()" style="padding:5px 8px; font-size:12px; height:34px;">
               <option value="monthly" selected>Monthly</option>
               <option value="quarterly">Quarterly</option>
               <option value="all">All Cycles</option>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom:0; min-width: 120px;">
-            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Period</label>
-            <select id="mtFilterPeriod"></select>
+          <div class="form-group" style="margin-bottom:0; min-width: 100px;">
+            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Period</label>
+            <select id="mtFilterPeriod" style="padding:5px 8px; font-size:12px; height:34px;"></select>
           </div>
-          <div class="form-group" style="margin-bottom:0; min-width: 110px;">
-            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Year</label>
-            <select id="mtFilterYear"></select>
+          <div class="form-group" style="margin-bottom:0; min-width: 90px;">
+            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Year</label>
+            <select id="mtFilterYear" style="padding:5px 8px; font-size:12px; height:34px;"></select>
           </div>
-          <div class="form-group" style="margin-bottom:0; min-width: 120px;">
-            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
-            <select id="mtFilterStatus">
+          <div class="form-group" style="margin-bottom:0; min-width: 100px;">
+            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
+            <select id="mtFilterStatus" style="padding:5px 8px; font-size:12px; height:34px;">
               <option value="all">All Statuses</option>
               <option value="paid">Paid</option>
               <option value="pending">Pending</option>
@@ -1599,26 +1695,16 @@
           </div>
           
           <div style="display:flex; gap:8px; margin-left:auto;">
-            <button class="btn btn-outline" onclick="loadMaintenanceAdmin()">
+            <button class="btn btn-outline" style="padding:5px 12px; font-size:12px; height:34px;" onclick="loadMaintenanceAdmin()">
               <i class="fa-solid fa-filter"></i> Apply Filter
             </button>
-            <button class="btn btn-outline" onclick="bulkMarkPaid()" title="Settle all pending for selected period">
+            <button class="btn btn-outline" style="padding:5px 12px; font-size:12px; height:34px;" onclick="bulkMarkPaid()" title="Settle all pending for selected period">
               <i class="fa-solid fa-circle-check"></i> Bulk Settle
-            </button>
-            <button class="btn btn-outline" onclick="openSingleBillModal()" title="Generate individual bill for resident">
-              <i class="fa-solid fa-user-plus"></i> Single Bill
-            </button>
-            <button class="btn btn-warning" onclick="openGenBillsModal()">
-              <i class="fa-solid fa-calculator"></i> Generate Bulk Bills
             </button>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-            <h3><i class="fa-solid fa-list-check"></i> Maintenance Billing Roll</h3>
-            <span style="font-size:12px; color:var(--text-muted);">Showing itemized charges & payment status</span>
-          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -1998,6 +2084,210 @@
     </div>
   </div>
 
+  <!-- Add / Edit Notice Modal -->
+  <div class="modal-overlay" id="noticeModal">
+    <div class="modal" style="max-width:560px;">
+      <h3 id="noticeModalTitle"><i class="fa-solid fa-bullhorn"></i> Create Society Notice</h3>
+      <form id="noticeForm">
+        <div class="form-group">
+          <label>Notice Title</label>
+          <input type="text" id="nTitle" placeholder="e.g. Scheduled Water Tank Maintenance" required>
+        </div>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="nCategory" required>
+              <option value="General">General Announcement</option>
+              <option value="Maintenance">Maintenance & Repairs</option>
+              <option value="Security">Security & Safety</option>
+              <option value="Billing">Billing & Dues</option>
+              <option value="Rules">Rules & Bye-laws</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Priority Level</label>
+            <select id="nPriority" required>
+              <option value="Medium">Medium Priority</option>
+              <option value="Low">Low Priority</option>
+              <option value="High">High Priority</option>
+              <option value="Urgent">Urgent / Critical</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notice Content / Details</label>
+          <textarea id="nContent" placeholder="Enter notice details, timings, instructions..." rows="4" required></textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Target Audience</label>
+            <select id="nAudience">
+              <option value="All Residents">All Residents</option>
+              <option value="Block A">Block A Only</option>
+              <option value="Block B">Block B Only</option>
+              <option value="Owners Only">Flat Owners Only</option>
+              <option value="Tenants Only">Tenants Only</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Expiry Date (Optional)</label>
+            <input type="date" id="nExpiresAt">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Attachment Document URL (Optional)</label>
+          <input type="text" id="nAttachment" placeholder="e.g. https://... or #">
+        </div>
+
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="nPinned" style="width:auto; width:18px; height:18px;">
+          <label for="nPinned" style="margin-bottom:0; cursor:pointer;">Pin to Top of Resident Notice Board</label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('noticeModal')">Cancel</button>
+          <button type="submit" class="btn" id="noticeSubmit">Publish Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Broadcast Emergency Alert Modal -->
+  <div class="modal-overlay" id="emergencyBroadcastModal">
+    <div class="modal" style="max-width:540px; border-top:5px solid #DC2626;">
+      <h3 style="color:#DC2626;"><i class="fa-solid fa-triangle-exclamation"></i> Broadcast Immediate Emergency Alert</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">
+        ⚠️ This emergency alert will immediately trigger a high-priority full-screen modal on all logged-in resident screens.
+      </p>
+      <form id="emergencyBroadcastForm">
+        <div class="form-group">
+          <label>Emergency Alert Headline / Title</label>
+          <input type="text" id="emTitle" placeholder="e.g. 🚨 Water Pipeline Burst in Block B" required>
+        </div>
+
+        <div class="form-group">
+          <label>Severity Level</label>
+          <select id="emLevel" required>
+            <option value="Critical">CRITICAL EMERGENCY (Red Strobe Modal)</option>
+            <option value="Warning">HIGH WARNING (Orange Alert)</option>
+            <option value="Info">URGENT INFO (Yellow Banner)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Emergency Instructions & Details</label>
+          <textarea id="emMessage" placeholder="Detail the situation, emergency helpline numbers, and safety actions..." rows="4" required></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('emergencyBroadcastModal')">Cancel</button>
+          <button type="submit" class="btn btn-danger" style="background:#DC2626; border-color:#DC2626;"><i class="fa-solid fa-bullhorn"></i> BROADCAST EMERGENCY NOW</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Publish Official Circular Modal -->
+  <div class="modal-overlay" id="circularModal">
+    <div class="modal" style="max-width:560px;">
+      <h3><i class="fa-solid fa-file-contract"></i> Publish Official Society Circular</h3>
+      <form id="circularForm">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Reference Number (Auto-Generated)</label>
+            <input type="text" id="cRefNo" placeholder="CIRC/2026/003" readonly style="background:#F3F4F6;">
+          </div>
+          <div class="form-group">
+            <label>Category / Domain</label>
+            <select id="cCategory" required>
+              <option value="Rules & Governance">Rules & Governance</option>
+              <option value="Infrastructure">Infrastructure & Projects</option>
+              <option value="Financial">Financial Policy</option>
+              <option value="Security Policy">Security Policy</option>
+              <option value="General Directive">General Directive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Circular Title / Subject Line</label>
+          <input type="text" id="cTitle" placeholder="e.g. Revised Bye-Laws for Pet Owners in Common Areas" required>
+        </div>
+
+        <div class="form-group">
+          <label>Executive Summary / Directive Text</label>
+          <textarea id="cSubject" placeholder="Summary of the directive, rules, or guidelines..." rows="3" required></textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Issuing Authority</label>
+            <input type="text" id="cAuthority" placeholder="e.g. Managing Committee / Secretary Office" value="Managing Committee" required>
+          </div>
+          <div class="form-group">
+            <label>Effective Date</label>
+            <input type="date" id="cEffectiveDate" required>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Document PDF File Name</label>
+            <input type="text" id="cFileName" placeholder="e.g. Pet_Policy_Directive_2026.pdf" value="Official_Circular_Directive.pdf" required>
+          </div>
+          <div class="form-group">
+            <label>Document Download URL / Link</label>
+            <input type="text" id="cFileUrl" placeholder="#" value="#">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('circularModal')">Cancel</button>
+          <button type="submit" class="btn btn-warning"><i class="fa-solid fa-paper-plane"></i> Publish Official Circular</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Event RSVP Attendee Roster Modal -->
+  <div class="modal-overlay" id="rsvpRosterModal">
+    <div class="modal" style="max-width:640px; padding:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;"><i class="fa-solid fa-users"></i> Event RSVP Roster & Guest Breakdown</h3>
+        <button class="modal-close" onclick="closeModal('rsvpRosterModal')" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+
+      <div style="background:#F9FAFB; padding:14px; border-radius:10px; border:1px solid #E5E7EB; margin-bottom:16px;">
+        <h4 style="margin:0 0 4px; color:#111;" id="rsvpModalEventTitle">Event Title</h4>
+        <div style="font-size:12px; color:#6B7280;" id="rsvpModalSummaryStats">Loading attendee counts...</div>
+      </div>
+
+      <div style="max-height:350px; overflow-y:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+          <thead>
+            <tr style="background:#1E4D31; color:#fff; text-align:left;">
+              <th style="padding:8px 12px; border-radius:4px 0 0 4px;">Resident Name & Flat</th>
+              <th style="padding:8px 12px;">RSVP Status</th>
+              <th style="padding:8px 12px; text-align:center;">Guests</th>
+              <th style="padding:8px 12px; text-align:right; border-radius:0 4px 4px 0;">Updated At</th>
+            </tr>
+          </thead>
+          <tbody id="rsvpModalTableBody">
+            <tr><td colspan="4" class="empty-state">No RSVPs recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('rsvpRosterModal')">Close Roster</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Add Event Modal -->
   <div class="modal-overlay" id="eventModal">
     <div class="modal">
@@ -2011,12 +2301,34 @@
           <label>Description</label>
           <textarea id="eDesc" placeholder="Enter event timeline/instructions..." required></textarea>
         </div>
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="eDate" required>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="eCategory">
+              <option value="Cultural">Cultural & Festival</option>
+              <option value="Sports">Sports & Fitness</option>
+              <option value="AGM">AGM & Official Meeting</option>
+              <option value="Health">Health & Wellness</option>
+              <option value="Workshop">Workshop & Education</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Event Date</label>
+            <input type="date" id="eDate" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Start Time</label>
+            <input type="text" id="eStartTime" placeholder="e.g. 10:00 AM" value="10:00 AM">
+          </div>
+          <div class="form-group">
+            <label>End Time</label>
+            <input type="text" id="eEndTime" placeholder="e.g. 01:00 PM" value="01:00 PM">
+          </div>
         </div>
         <div class="form-group">
-          <label>Venue</label>
+          <label>Venue / Location</label>
           <input type="text" id="eVenue" placeholder="e.g. Terrace Garden / Park" required>
         </div>
         <div class="form-actions">
@@ -2564,33 +2876,40 @@
       };
 
       document.getElementById('residentTable').innerHTML = list.length
-        ? list.map(res => `
-            <tr>
-              <td>
-                <strong>${esc(res.name)}</strong>
-                <div style="font-size:11px; color:var(--text-muted);">${esc(res.email || '-')}</div>
-              </td>
-              <td>
-                <span style="font-weight: 700; color: var(--primary);">${esc(res.block || 'Block A')} ${esc(res.flat_number)}</span>
-                <div style="font-size:11px; color:var(--text-muted);">${esc(res.flat_type || '2 BHK')} &bull; ${esc(res.floor || '1st Floor')}</div>
-              </td>
-              <td>${typeBadge(res.resident_type)}</td>
-              <td>${statusBadge(res.occupancy_status)}</td>
-              <td>
-                <strong>${res.family_members} Member(s)</strong>
-                ${res.family_members_list ? `<div style="font-size:11px; color:var(--text-muted); max-width:180px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;" title="${esc(res.family_members_list)}">${esc(res.family_members_list)}</div>` : ''}
-              </td>
-              <td>
-                <div>${esc(res.occupation || '-')}</div>
-                <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${esc(res.phone || '-')}</div>
-              </td>
-              <td>
-                <div class="actions">
-                  <button class="action-btn" onclick="editResident(${res.id})" title="Edit Details"><i class="fa-solid fa-pen-to-square"></i></button>
-                  <button class="action-btn del-btn" onclick="deleteResident(${res.id})" title="Delete Resident"><i class="fa-solid fa-trash-can"></i></button>
-                </div>
-              </td>
-            </tr>`).join('')
+        ? list.map(res => {
+            const famList = res.family_members_list ? res.family_members_list.split(',').map(f => f.trim()).filter(Boolean) : [];
+            const famHtml = famList.length 
+              ? `<div style="font-size:11px; margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; max-width:240px;">${famList.map(name => `<span style="background:#F3F4F6; color:#374151; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:600; border:1px solid #E5E7EB;"><i class="fa-solid fa-user" style="font-size:9px; color:var(--primary);"></i> ${esc(name)}</span>`).join('')}</div>`
+              : `<div style="font-size:11px; color:var(--text-muted); font-style:italic; margin-top:2px;">No list recorded</div>`;
+
+            return `
+              <tr>
+                <td>
+                  <strong>${esc(res.name)}</strong>
+                  <div style="font-size:11px; color:var(--text-muted);">${esc(res.email || '-')}</div>
+                </td>
+                <td>
+                  <span style="font-weight: 700; color: var(--primary);">${esc(res.block || 'Block A')} ${esc(res.flat_number)}</span>
+                  <div style="font-size:11px; color:var(--text-muted);">${esc(res.flat_type || '2 BHK')} &bull; ${esc(res.floor || '1st Floor')}</div>
+                </td>
+                <td>${typeBadge(res.resident_type)}</td>
+                <td>${statusBadge(res.occupancy_status)}</td>
+                <td>
+                  <strong><i class="fa-solid fa-users" style="color:var(--primary); font-size:11px;"></i> ${res.family_members || famList.length || 1} Member(s)</strong>
+                  ${famHtml}
+                </td>
+                <td>
+                  <div>${esc(res.occupation || '-')}</div>
+                  <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${esc(res.phone || '-')}</div>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button class="action-btn" onclick="editResident(${res.id})" title="Edit Details"><i class="fa-solid fa-pen-to-square"></i></button>
+                    <button class="action-btn del-btn" onclick="deleteResident(${res.id})" title="Delete Resident"><i class="fa-solid fa-trash-can"></i></button>
+                  </div>
+                </td>
+              </tr>`;
+          }).join('')
         : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
     }
 
@@ -2647,7 +2966,6 @@
       const list = await r.json();
       const res = list.find(x => x.id === id); 
       if (!res) return;
-      
       document.getElementById('residentModalTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Edit Resident Details';
       document.getElementById('residentUserGroup').style.display = 'none';
       document.getElementById('rFlat').value = res.flat_number;
@@ -2673,7 +2991,24 @@
     }
 
 
-    // ── NOTICE BOARD SECTION ─────────────────────────────────────────
+    // ── NOTICE BOARD, CIRCULARS & EMERGENCY ALERTS SECTION ─────────
+    function switchAdminNoticeTab(subtab) {
+      document.getElementById('adminSubtabNotices').style.display = subtab === 'notices' ? 'block' : 'none';
+      document.getElementById('adminSubtabCirculars').style.display = subtab === 'circulars' ? 'block' : 'none';
+      document.getElementById('adminSubtabAlerts').style.display = subtab === 'alerts' ? 'block' : 'none';
+
+      document.querySelectorAll('.admin-notice-tab').forEach(b => b.classList.remove('active-filter'));
+      if (subtab === 'notices') document.getElementById('tabBtnAdminNotices').classList.add('active-filter');
+      if (subtab === 'circulars') {
+        document.getElementById('tabBtnAdminCirculars').classList.add('active-filter');
+        loadCircularsAdmin();
+      }
+      if (subtab === 'alerts') {
+        document.getElementById('tabBtnAdminAlerts').classList.add('active-filter');
+        loadEmergencyAlertsAdmin();
+      }
+    }
+
     async function loadNotices() {
       const r = await fetch(API + '/notices'); 
       const list = await r.json();
@@ -2686,21 +3021,40 @@
           </div>`; 
         return; 
       }
-      el.innerHTML = list.map(n => `
-        <div class="notice-item">
-          <div class="notice-item-inner">
-            <div class="notice-item-title">${esc(n.title)}</div>
-            <div class="notice-item-content">${esc(n.content)}</div>
-            <div class="notice-item-meta">
-              <span><i class="fa-solid fa-user"></i> By: ${esc(n.posted_by)}</span>
-              <span><i class="fa-solid fa-clock"></i> Date: ${n.created_at}</span>
+
+      const priBadgeMap = {
+        'Urgent': '<span style="background:#FEE2E2; color:#DC2626; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #FCA5A5;">🚨 URGENT</span>',
+        'High': '<span style="background:#FEF3C7; color:#D97706; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #FCD34D;">⚡ HIGH</span>',
+        'Medium': '<span style="background:#E9F4EE; color:#1E4D31; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px;">MEDIUM</span>',
+        'Low': '<span style="background:#F3F4F6; color:#4B5563; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px;">LOW</span>'
+      };
+
+      el.innerHTML = list.map(n => {
+        const priTag = priBadgeMap[n.priority] || priBadgeMap['Medium'];
+        const pinnedTag = n.is_pinned ? `<span style="background:#DBEAFE; color:#1E40AF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; margin-left:6px;"><i class="fa-solid fa-thumbtack"></i> PINNED</span>` : '';
+        const catTag = `<span style="background:#E0E1D8; color:#374151; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:6px;">${esc(n.category || 'General')}</span>`;
+        const attachTag = n.attachment_url ? `<a href="${n.attachment_url}" target="_blank" style="font-size:11px; color:#1E4D31; font-weight:700; margin-left:10px;"><i class="fa-solid fa-paperclip"></i> Attachment</a>` : '';
+
+        return `
+          <div class="notice-item" style="padding:16px; border-bottom:1px solid #E0E1D8;">
+            <div class="notice-item-inner" style="flex:1;">
+              <div class="notice-item-title" style="font-size:15px; font-weight:700;">
+                ${esc(n.title)} ${priTag} ${pinnedTag} ${catTag}
+              </div>
+              <div class="notice-item-content" style="margin-top:6px; font-size:13px; color:#4B5563;">${esc(n.content)}</div>
+              <div class="notice-item-meta" style="margin-top:8px; font-size:11px; color:#999; display:flex; gap:16px; flex-wrap:wrap;">
+                <span><i class="fa-solid fa-user"></i> By: ${esc(n.posted_by)}</span>
+                <span><i class="fa-solid fa-users"></i> Audience: ${esc(n.target_audience || 'All Residents')}</span>
+                <span><i class="fa-solid fa-clock"></i> Posted: ${n.created_at}</span>
+                ${attachTag}
+              </div>
             </div>
-          </div>
-          <div class="notice-item-actions">
-            <button class="action-btn" onclick="editNotice(${n.id})" title="Edit Notice"><i class="fa-solid fa-pen-to-square"></i></button>
-            <button class="action-btn del-btn" onclick="deleteNotice(${n.id})" title="Delete Notice"><i class="fa-solid fa-trash-can"></i></button>
-          </div>
-        </div>`).join('');
+            <div class="notice-item-actions">
+              <button class="action-btn" onclick="editNotice(${n.id})" title="Edit Notice"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button class="action-btn del-btn" onclick="deleteNotice(${n.id})" title="Delete Notice"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     document.getElementById('noticeForm').addEventListener('submit', async e => {
@@ -2708,6 +3062,12 @@
       const body = { 
         title: document.getElementById('nTitle').value, 
         content: document.getElementById('nContent').value, 
+        category: document.getElementById('nCategory').value,
+        priority: document.getElementById('nPriority').value,
+        target_audience: document.getElementById('nAudience').value,
+        expires_at: document.getElementById('nExpiresAt').value,
+        attachment_url: document.getElementById('nAttachment').value,
+        is_pinned: document.getElementById('nPinned').checked,
         posted_by: user.name 
       };
       if (!body.title || !body.content) { 
@@ -2740,6 +3100,12 @@
       document.getElementById('noticeModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Notice';
       document.getElementById('nTitle').value = n.title; 
       document.getElementById('nContent').value = n.content;
+      document.getElementById('nCategory').value = n.category || 'General';
+      document.getElementById('nPriority').value = n.priority || 'Medium';
+      document.getElementById('nAudience').value = n.target_audience || 'All Residents';
+      document.getElementById('nExpiresAt').value = n.expires_at || '';
+      document.getElementById('nAttachment').value = n.attachment_url || '';
+      document.getElementById('nPinned').checked = !!n.is_pinned;
       
       openModal('noticeModal');
     }
@@ -2752,8 +3118,179 @@
       if (d.ok) loadNotices(); 
     }
 
+    // ── OFFICIAL CIRCULARS MANAGEMENT (Integrated) ───────────────────────
+    async function loadCircularsAdmin() {
+      try {
+        const r = await fetch(API + '/circulars');
+        const list = await r.json();
+        const resR = await fetch(API + '/residents');
+        const totalResidents = resR.ok ? (await resR.json()).length : 5;
 
-    // ── EVENTS SECTION ───────────────────────────────────────────────
+        document.getElementById('adminCircularTable').innerHTML = list.length
+          ? list.map(c => {
+              const acks = (c.acknowledgements || []).length;
+              const pct = totalResidents > 0 ? Math.round((acks / totalResidents) * 100) : 0;
+              return `
+                <tr>
+                  <td>
+                    <span style="font-family:monospace; background:#1E4D31; color:#fff; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">${esc(c.ref_no)}</span>
+                    <strong style="display:block; margin-top:4px; font-size:13px; color:#111;">${esc(c.title)}</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">${esc(c.subject)}</div>
+                  </td>
+                  <td><span style="background:#F3F4F6; color:#374151; padding:3px 8px; border-radius:10px; font-size:11px; font-weight:700;">${esc(c.category||'Rules')}</span></td>
+                  <td><strong>${esc(c.issuing_authority || 'Managing Committee')}</strong></td>
+                  <td>${c.effective_date || '-'}</td>
+                  <td>
+                    <a href="${c.file_url || '#'}" target="_blank" onclick="event.preventDefault(); alert('📄 Viewing official document: ' + '${esc(c.file_name || 'Circular.pdf')}');" style="color:#1E4D31; font-weight:700; font-size:12px; text-decoration:none;">
+                      <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.file_name || 'View PDF')}
+                    </a>
+                  </td>
+                  <td>
+                    <div style="font-size:12px; font-weight:700; color:#1E4D31;">${acks} / ${totalResidents} Residents (${pct}%)</div>
+                    <div style="width:100px; height:6px; background:#E5E7EB; border-radius:4px; margin-top:4px; overflow:hidden;">
+                      <div style="width:${pct}%; height:100%; background:#059669;"></div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="actions">
+                      <button class="action-btn del-btn" onclick="deleteCircularAdmin(${c.id})" title="Delete Circular"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No circulars published yet.</p></td></tr>`;
+      } catch (e) {
+        console.error('Error loading circulars', e);
+      }
+    }
+
+    document.getElementById('circularForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = {
+        title: document.getElementById('cTitle').value,
+        subject: document.getElementById('cSubject').value,
+        category: document.getElementById('cCategory').value,
+        issuing_authority: document.getElementById('cAuthority').value,
+        effective_date: document.getElementById('cEffectiveDate').value,
+        file_name: document.getElementById('cFileName').value,
+        file_url: document.getElementById('cFileUrl').value,
+        posted_by: user.name
+      };
+
+      try {
+        const r = await fetch(API + '/circulars', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await r.json();
+        showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error');
+        if (d.ok) {
+          closeModal('circularModal');
+          loadCircularsAdmin();
+          document.getElementById('circularForm').reset();
+        }
+      } catch (err) {
+        showMsg('noticeMsg', 'Failed to publish circular.', 'error');
+      }
+    });
+
+    async function deleteCircularAdmin(id) {
+      if (!confirm('Permanently delete this official circular?')) return;
+      try {
+        const r = await fetch(API + `/circulars/${id}`, { method: 'DELETE' });
+        const d = await r.json();
+        showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error');
+        if (d.ok) loadCircularsAdmin();
+      } catch (err) {
+        showMsg('noticeMsg', 'Error deleting circular.', 'error');
+      }
+    }
+
+
+    // ── EMERGENCY BROADCAST CENTER ─────────────────────────────────────────
+    async function loadEmergencyAlertsAdmin() {
+      try {
+        const r = await fetch(API + '/emergency-alerts');
+        const list = await r.json();
+
+        document.getElementById('adminEmergencyTable').innerHTML = list.length
+          ? list.map(a => {
+              const responses = a.responses || [];
+              const safeCount = responses.filter(x => x.status === 'safe').length;
+              const helpCount = responses.filter(x => x.status === 'help').length;
+
+              const statusBadge = a.is_active
+                ? `<span style="background:#FEE2E2; color:#DC2626; padding:4px 10px; border-radius:12px; font-weight:800; font-size:11px; border:1px solid #FCA5A5;">🚨 ACTIVE BROADCAST</span>`
+                : `<span style="background:#E9F4EE; color:#1E4D31; padding:4px 10px; border-radius:12px; font-weight:700; font-size:11px;">✓ RESOLVED</span>`;
+
+              const resolveBtn = a.is_active
+                ? `<button onclick="resolveAlertAdmin(${a.id})" class="btn btn-outline" style="font-size:11px; padding:4px 10px; border-color:#059669; color:#059669;"><i class="fa-solid fa-circle-check"></i> Mark Resolved</button>`
+                : `<span style="font-size:11px; color:#9CA3AF;">Resolved</span>`;
+
+              return `
+                <tr style="background:${a.is_active ? '#FEF2F2' : '#fff'};">
+                  <td>
+                    <strong style="color:${a.is_active ? '#DC2626' : '#111'}; font-size:14px;">${esc(a.title)}</strong>
+                    <div style="font-size:12px; color:#4B5563; margin-top:2px;">${esc(a.message)}</div>
+                  </td>
+                  <td><span style="font-weight:800; font-size:11px; text-transform:uppercase; color:#DC2626;">${esc(a.alert_level || 'CRITICAL')}</span></td>
+                  <td><span style="font-size:11px; color:#666;">${a.created_at}</span></td>
+                  <td>
+                    <div style="font-size:12px;">
+                      <span style="color:#059669; font-weight:700;"><i class="fa-solid fa-circle-check"></i> ${safeCount} Safe</span> &middot;
+                      <span style="color:#DC2626; font-weight:700;"><i class="fa-solid fa-life-ring"></i> ${helpCount} Need Help</span>
+                    </div>
+                  </td>
+                  <td>${statusBadge}</td>
+                  <td>${resolveBtn}</td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-shield"></i><p>No emergency alerts broadcasted.</p></td></tr>`;
+      } catch (e) {
+        console.error('Error loading emergency alerts', e);
+      }
+    }
+
+    document.getElementById('emergencyBroadcastForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = {
+        title: document.getElementById('emTitle').value,
+        message: document.getElementById('emMessage').value,
+        alert_level: document.getElementById('emLevel').value,
+        broadcast_by: user.name
+      };
+
+      try {
+        const r = await fetch(API + '/emergency-alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await r.json();
+        alert('🚨 EMERGENCY ALERT BROADCASTED IMMEDIATELY TO ALL RESIDENTS!');
+        closeModal('emergencyBroadcastModal');
+        switchAdminNoticeTab('alerts');
+        document.getElementById('emergencyBroadcastForm').reset();
+      } catch (err) {
+        alert('Failed to broadcast emergency alert.');
+      }
+    });
+
+    async function resolveAlertAdmin(id) {
+      if (!confirm('De-activate and resolve this emergency alert broadcast?')) return;
+      try {
+        const r = await fetch(API + `/emergency-alerts/${id}/resolve`, { method: 'PATCH' });
+        const d = await r.json();
+        alert('✓ Emergency alert marked as resolved.');
+        loadEmergencyAlertsAdmin();
+      } catch (err) {
+        alert('Error resolving alert.');
+      }
+    }
+
+
+    // ── EVENTS & RSVP ROSTER SECTION ─────────────────────────────────
     async function loadEvents() {
       const r = await fetch(API + '/events/all'); 
       const list = await r.json();
@@ -2761,11 +3298,23 @@
         ? list.map(e => `
             <tr>
               <td>
-                <strong style="color: var(--primary); font-size:14px;">${esc(e.title)}</strong>
+                <span style="background:#E9F4EE; color:#1E4D31; font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px;">${esc(e.category||'Cultural')}</span>
+                <strong style="display:block; color: var(--primary); font-size:14px; margin-top:2px;">${esc(e.title)}</strong>
                 <div style="font-size:11px; color: var(--text-muted); margin-top:2px;">${esc(e.description)}</div>
               </td>
-              <td><strong>${e.event_date}</strong></td>
-              <td><span style="font-weight: 500;"><i class="fa-solid fa-location-dot"></i> ${esc(e.venue)}</span></td>
+              <td>
+                <strong>${e.event_date}</strong>
+                <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-clock"></i> ${e.start_time || '10:00 AM'} - ${e.end_time || '01:00 PM'}</div>
+              </td>
+              <td><span style="font-weight: 500;"><i class="fa-solid fa-location-dot" style="color:#DC2626;"></i> ${esc(e.venue)}</span></td>
+              <td>
+                <div style="font-size:12px; font-weight:700; color:#059669; background:#ECFDF5; padding:4px 10px; border-radius:12px; display:inline-block; border:1px solid #A7F3D0;">
+                  <i class="fa-solid fa-users"></i> ${e.total_attendees || 0} Attending (${e.going_count || 0} RSVPs)
+                </div>
+                <button onclick="openRsvpRosterModal(${e.id})" style="display:block; margin-top:4px; background:none; border:none; color:#1E4D31; font-size:11px; font-weight:700; cursor:pointer; text-decoration:underline;">
+                  View RSVP Roster & Guests &raquo;
+                </button>
+              </td>
               <td>
                 <div class="actions">
                   <button class="action-btn" onclick="editEvent(${e.id})" title="Edit Event"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -2773,7 +3322,43 @@
                 </div>
               </td>
             </tr>`).join('')
-        : `<tr><td colspan="4" class="empty-state"><i class="fa-solid fa-calendar-xmark"></i><p>No community events scheduled.</p></td></tr>`;
+        : `<tr><td colspan="5" class="empty-state"><i class="fa-solid fa-calendar-xmark"></i><p>No community events scheduled.</p></td></tr>`;
+    }
+
+    async function openRsvpRosterModal(eventId) {
+      try {
+        const r = await fetch(API + `/events/${eventId}/rsvps`);
+        const data = await r.json();
+        
+        document.getElementById('rsvpModalEventTitle').textContent = data.title;
+        document.getElementById('rsvpModalSummaryStats').textContent = 
+          `Total Attending: ${data.summary.total_attendees || 0} | Going: ${data.summary.going_count || 0} | Maybe: ${data.summary.maybe_count || 0} | Declined: ${data.summary.declined_count || 0}`;
+
+        const tbody = document.getElementById('rsvpModalTableBody');
+        const rsvps = data.rsvps || [];
+
+        tbody.innerHTML = rsvps.length
+          ? rsvps.map(r => `
+              <tr style="border-bottom:1px solid #E5E7EB;">
+                <td style="padding:8px 12px;">
+                  <strong>${esc(r.name)}</strong>
+                  <div style="font-size:11px; color:#666;">Flat: ${esc(r.flat_number)}</div>
+                </td>
+                <td style="padding:8px 12px;">
+                  <span style="font-weight:800; font-size:11px; text-transform:uppercase; color:${r.status==='going'?'#059669':(r.status==='maybe'?'#D97706':'#DC2626')};">
+                    ${r.status}
+                  </span>
+                </td>
+                <td style="padding:8px 12px; text-align:center; font-weight:700;">+${r.guests || 0} Guests</td>
+                <td style="padding:8px 12px; text-align:right; font-size:11px; color:#9CA3AF;">${r.updated_at}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="4" class="empty-state">No resident RSVPs submitted yet.</td></tr>`;
+
+        openModal('rsvpRosterModal');
+      } catch (err) {
+        alert('Failed to load RSVP roster.');
+      }
     }
 
     document.getElementById('eventForm').addEventListener('submit', async e => {
@@ -2781,7 +3366,10 @@
       const body = { 
         title: document.getElementById('eTitle').value, 
         description: document.getElementById('eDesc').value, 
-        event_date: document.getElementById('eDate').value, 
+        event_date: document.getElementById('eDate').value,
+        start_time: document.getElementById('eStartTime').value,
+        end_time: document.getElementById('eEndTime').value,
+        category: document.getElementById('eCategory').value,
         venue: document.getElementById('eVenue').value, 
         posted_by: user.name 
       };
@@ -2815,7 +3403,10 @@
       document.getElementById('eventModalTitle').innerHTML = '<i class="fa-solid fa-calendar-day"></i> Edit Event';
       document.getElementById('eTitle').value = e.title; 
       document.getElementById('eDesc').value = e.description; 
-      document.getElementById('eDate').value = e.event_date; 
+      document.getElementById('eDate').value = e.event_date;
+      document.getElementById('eStartTime').value = e.start_time || '10:00 AM';
+      document.getElementById('eEndTime').value = e.end_time || '01:00 PM';
+      document.getElementById('eCategory').value = e.category || 'Cultural';
       document.getElementById('eVenue').value = e.venue;
       
       openModal('eventModal');
@@ -3231,7 +3822,7 @@
                     <div>Base: ₹${base.toLocaleString()} | Water: ₹${water.toLocaleString()}</div>
                     <div>Sec: ₹${sec.toLocaleString()} ${pen ? '| Pen: <span style="color:#C62828">₹'+pen+'</span>' : ''}</div>
                   </td>
-                  <td><strong style="color:var(--primary); font-size:15px;">₹${tot.toLocaleString()}</strong></td>
+                  <td><strong style="color:var(--primary); font-size:13px;">₹${tot.toLocaleString()}</strong></td>
                   <td>
                     ${statusBadge}
                     <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Due: ${m.due_date || '-'}</div>
@@ -3239,8 +3830,8 @@
                   <td>${paymentInfo}</td>
                   <td style="text-align:right;">
                     <div class="actions" style="justify-content:flex-end;">
-                      <button class="btn btn-sm btn-outline" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                      <button class="btn btn-sm" style="background:#1E4D31;" onclick='viewReceipt(${JSON.stringify(m).replace(/'/g,"&#39;")})' title="Official Receipt"><i class="fa-solid fa-receipt"></i></button>
+                      <button class="action-btn" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                      <button class="action-btn" onclick='viewReceipt(${JSON.stringify(m).replace(/'/g,"&#39;")})' title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
                     </div>
                   </td>
                 </tr>`;

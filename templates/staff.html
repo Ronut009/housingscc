@@ -61,12 +61,14 @@
     .top-bar {
       background: var(--deep-forest);
       height: 80px;
+      min-height: 80px;
+      flex-shrink: 0;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       padding: 0 32px;
       position: relative;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       z-index: 100;
     }
 
@@ -96,60 +98,52 @@
       border: 2px solid rgba(255, 255, 255, 0.2);
     }
 
-    /* Navigation tabs */
+    /* Navigation tabs (Segmented Pill Control) */
     .nav-tabs {
       display: flex;
-      gap: 2px;
-      margin-left: 184px;
+      align-items: center;
+      gap: 6px;
+      margin-left: 164px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
     }
     .nav-tab {
-      padding: 12px 20px;
+      padding: 9px 18px;
       font-size: 13px;
       font-weight: 600;
-      color: #8C9E94;
+      color: #A3B8AC;
       border: none;
       background: transparent;
       cursor: pointer;
-      transition: var(--transition);
-      border-radius: 14px 14px 0 0;
-      display: flex;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 10px;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
       position: relative;
       text-decoration: none;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .nav-tab i {
+      font-size: 14px;
+      transition: color 0.2s ease;
     }
     .nav-tab:hover {
-      color: #fff;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.1);
     }
     .nav-tab.active {
-      background: var(--bg-content);
-      color: var(--text-dark);
-      z-index: 10;
+      background: #FFFFFF;
+      color: var(--primary);
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     }
-    /* Inverse border radius curves on active tab */
-    .nav-tab.active::before {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: -12px;
-      width: 12px;
-      height: 12px;
-      background: transparent;
-      border-bottom-right-radius: 12px;
-      box-shadow: 4px 4px 0 4px var(--bg-content);
-      pointer-events: none;
-    }
-    .nav-tab.active::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      right: -12px;
-      width: 12px;
-      height: 12px;
-      background: transparent;
-      border-bottom-left-radius: 12px;
-      box-shadow: -4px 4px 0 4px var(--bg-content);
-      pointer-events: none;
+    .nav-tab.active i {
+      color: var(--primary);
     }
 
     /* Top Bar Profile Info on the right */
@@ -157,7 +151,6 @@
       display: flex;
       align-items: center;
       gap: 16px;
-      margin-bottom: 12px;
       color: #8C9E94;
     }
     .user-profile-badge {
@@ -204,6 +197,10 @@
       color: #8C9E94;
       background: transparent;
       border: none;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .btn-logout-icon:hover {
       color: #fff;
@@ -212,13 +209,16 @@
     /* Main Content Container */
     .main-container {
       flex: 1;
-      padding: 32px;
+      padding: 28px 48px;
       overflow-y: auto;
       max-height: calc(100vh - 80px);
+      scrollbar-gutter: stable;
     }
 
     .page {
       display: none;
+      max-width: 1360px;
+      margin: 0 auto;
       animation: fadeIn 0.4s ease;
     }
     .page.active {
@@ -628,7 +628,7 @@
       <div class="nav-tabs">
         <button class="nav-tab active" data-page="issues"><i class="fa-solid fa-circle-exclamation"></i> Ongoing Issues</button>
         <button class="nav-tab" data-page="residents"><i class="fa-solid fa-house-user"></i> Residents</button>
-        <button class="nav-tab" data-page="maintenance"><i class="fa-solid fa-file-invoice-dollar"></i> Maintenance</button>
+        <button class="nav-tab" data-page="maintenance"><i class="fa-solid fa-receipt"></i> Maintenance</button>
       </div>
 
       <!-- Top Bar profile on the right -->
@@ -688,29 +688,35 @@
         </div>
       </div>
 
-      <!-- ── PAGE: RESIDENTS ─────────────────────────────────────────────── -->
+      <!-- ── PAGE: RESIDENTS (READ-ONLY) ───────────────────────────────── -->
       <div class="page" id="page-residents">
         <div class="page-header">
           <div class="page-header-text">
             <h1><i class="fa-solid fa-house-user"></i> Residents Directory</h1>
-            <p>View society resident details and flat assignments</p>
+            <p>View resident directory details — flat assignments, occupancy statuses, family members, occupations</p>
+          </div>
+          <div class="badge badge-resolved" style="background:#E9F4EE; color:#1E4D31; padding:8px 16px; font-size:12px; font-weight:700;">
+            <i class="fa-solid fa-eye"></i> Staff Read-Only Access
           </div>
         </div>
+        
+        <div class="message" id="residentMsg"></div>
         
         <div class="card">
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Flat</th>
+                  <th>Resident</th>
+                  <th>Flat Details</th>
+                  <th>Type</th>
+                  <th>Occupancy</th>
                   <th>Family Members</th>
-                  <th>Occupation</th>
-                  <th>Phone</th>
+                  <th>Occupation & Contact</th>
                 </tr>
               </thead>
               <tbody id="residentTable">
-                <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading residents...</td></tr>
+                <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading resident directory...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1070,23 +1076,56 @@
     });
 
 
-    // ── RESIDENTS SECTION (READ-ONLY) ────────────────────────────────
+    // ── RESIDENTS SECTION (READ-ONLY ACCESS) ────────────────────────
     async function loadResidentsStaff() {
-      const r = await fetch(API + '/residents'); 
-      const list = await r.json();
-      document.getElementById('residentTable').innerHTML = list.length
-        ? list.map(res => `
-            <tr>
-              <td>
-                <strong>${esc(res.name)}</strong>
-                <div style="font-size:11px; color:var(--text-muted);">${esc(res.email)}</div>
-              </td>
-              <td><span style="font-weight: 600; color: var(--primary);">${esc(res.flat_number)}</span></td>
-              <td>${res.family_members}</td>
-              <td>${esc(res.occupation || '-')}</td>
-              <td>${esc(res.phone || '-')}</td>
-            </tr>`).join('')
-        : `<tr><td colspan="5" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
+      try {
+        const r = await fetch(API + '/residents'); 
+        const list = await r.json();
+        
+        const statusBadge = (s) => {
+          if (s === 'vacant') return '<span class="badge badge-discarded" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Vacant</span>';
+          if (s === 'under_maintenance') return '<span class="badge badge-in_progress" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Under Maint.</span>';
+          return '<span class="badge badge-resolved" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Occupied</span>';
+        };
+
+        const typeBadge = (t) => {
+          if (t === 'tenant') return '<span style="background:#EBF5FF; color:#1D4ED8; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Tenant</span>';
+          return '<span style="background:#F0FDF4; color:#166534; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Owner</span>';
+        };
+
+        document.getElementById('residentTable').innerHTML = list.length
+          ? list.map(res => {
+              const famList = res.family_members_list ? res.family_members_list.split(',').map(f => f.trim()).filter(Boolean) : [];
+              const famHtml = famList.length 
+                ? `<div style="font-size:11px; margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; max-width:240px;">${famList.map(name => `<span style="background:#F3F4F6; color:#374151; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:600; border:1px solid #E5E7EB;"><i class="fa-solid fa-user" style="font-size:9px; color:var(--primary);"></i> ${esc(name)}</span>`).join('')}</div>`
+                : `<div style="font-size:11px; color:var(--text-muted); font-style:italic; margin-top:2px;">No list recorded</div>`;
+
+              return `
+                <tr>
+                  <td>
+                    <strong>${esc(res.name)}</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">${esc(res.email || '-')}</div>
+                  </td>
+                  <td>
+                    <span style="font-weight: 700; color: var(--primary);">${esc(res.block || 'Block A')} ${esc(res.flat_number)}</span>
+                    <div style="font-size:11px; color:var(--text-muted);">${esc(res.flat_type || '2 BHK')} &bull; ${esc(res.floor || '1st Floor')}</div>
+                  </td>
+                  <td>${typeBadge(res.resident_type)}</td>
+                  <td>${statusBadge(res.occupancy_status)}</td>
+                  <td>
+                    <strong><i class="fa-solid fa-users" style="color:var(--primary); font-size:11px;"></i> ${res.family_members || famList.length || 1} Member(s)</strong>
+                    ${famHtml}
+                  </td>
+                  <td>
+                    <div>${esc(res.occupation || '-')}</div>
+                    <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${esc(res.phone || '-')}</div>
+                  </td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
+      } catch (err) {
+        console.error("Error loading staff residents directory:", err);
+      }
     }
 
 

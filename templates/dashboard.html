@@ -237,18 +237,94 @@
       </div>
     </div>
 
-    <!-- NOTICE BOARD -->
-    <div class="page" id="page-notices">
-      <div class="page-header">
-        <h1>&#x1F4E2; Notice Board</h1>
-        <p>Latest notices and announcements from the society management</p>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <h3>All Notices</h3>
-          <span class="count" id="noticeCount">0</span>
+    <!-- STICKY EMERGENCY ALERT BANNER -->
+    <div id="emergencyTopBanner" style="display:none; background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%); color: #fff; padding: 14px 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size: 24px;">🚨</span>
+          <div>
+            <strong style="font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px;" id="bannerAlertTitle">EMERGENCY ALERT BROADCAST</strong>
+            <div style="font-size: 13px; margin-top: 2px; opacity: 0.95;" id="bannerAlertMsg">Loading emergency details...</div>
+          </div>
         </div>
-        <div id="noticeList"></div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button onclick="respondSafetyStatus('safe')" style="background:#059669; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);">
+            <i class="fa-solid fa-shield-heart"></i> I am Safe
+          </button>
+          <button onclick="respondSafetyStatus('help')" style="background:#F59E0B; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);">
+            <i class="fa-solid fa-hand-holding-hand"></i> Need Help
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTICE BOARD & INTEGRATED CIRCULARS -->
+    <div class="page" id="page-notices">
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div>
+          <h1>📢 Notice Board & Circulars</h1>
+          <p>Official notices, society announcements, and downloadable circulars</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn notice-tab-btn active-filter" id="btnNoticeSubNotices" onclick="switchNoticeSubTab('notices')"><i class="fa-solid fa-bullhorn"></i> Notices</button>
+          <button class="btn notice-tab-btn" id="btnNoticeSubCirculars" onclick="switchNoticeSubTab('circulars')"><i class="fa-solid fa-file-contract"></i> Official Circulars</button>
+          <button class="btn notice-tab-btn" id="btnNoticeSubAlerts" onclick="switchNoticeSubTab('alerts')"><i class="fa-solid fa-triangle-exclamation"></i> Emergency Log</button>
+        </div>
+      </div>
+
+      <!-- SUB TAB 1: NOTICES -->
+      <div id="subtab-notices">
+        <div class="card" style="margin-bottom:16px; padding:14px 20px;">
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;" id="catFilterButtons">
+              <button class="btn cat-filter-btn active-filter" onclick="filterNoticeCat('all', this)">All</button>
+              <button class="btn cat-filter-btn" onclick="filterNoticeCat('Maintenance', this)">Maintenance</button>
+              <button class="btn cat-filter-btn" onclick="filterNoticeCat('Security', this)">Security</button>
+              <button class="btn cat-filter-btn" onclick="filterNoticeCat('Billing', this)">Billing</button>
+              <button class="btn cat-filter-btn" onclick="filterNoticeCat('General', this)">General</button>
+              <button class="btn cat-filter-btn" onclick="filterNoticeCat('Rules', this)">Rules</button>
+            </div>
+            <input type="text" id="noticeSearchInput" placeholder="Search notices..." onkeyup="searchNoticesUI()" style="padding:7px 14px; border-radius:8px; border:1px solid #D1D5DB; font-size:13px; width:220px;">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>All Notices</h3>
+            <span class="count" id="noticeCount">0</span>
+          </div>
+          <div id="noticeList"></div>
+        </div>
+      </div>
+
+      <!-- SUB TAB 2: CIRCULARS -->
+      <div id="subtab-circulars" style="display:none;">
+        <div class="card" style="margin-bottom:16px; padding:14px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="font-size:13px; color:#4B5563;">
+              <i class="fa-solid fa-circle-info" style="color:#1E4D31;"></i> Official society circulars issued by the Managing Committee. Please review and mark as acknowledged.
+            </div>
+            <input type="text" id="circularSearchInput" placeholder="Search circulars or Ref No..." onkeyup="searchCircularsUI()" style="padding:7px 14px; border-radius:8px; border:1px solid #D1D5DB; font-size:13px; width:240px;">
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Official Society Circulars</h3>
+            <span class="count" id="circularCount">0</span>
+          </div>
+          <div id="circularList"></div>
+        </div>
+      </div>
+
+      <!-- SUB TAB 3: EMERGENCY ALERTS HISTORY -->
+      <div id="subtab-alerts" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <h3>Society Emergency Alert Log</h3>
+            <span class="count" id="alertLogCount">0</span>
+          </div>
+          <div id="alertLogList"></div>
+        </div>
       </div>
     </div>
 
@@ -1010,13 +1086,539 @@
     document.getElementById('invoiceModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
     document.getElementById('invoicePrint').addEventListener('click', () => window.print());
 
+  <!-- AUTO LOGIN EMERGENCY POPUP MODAL -->
+  <div class="modal-overlay" id="emergencyLoginModal" style="display:none; z-index:99999; background:rgba(0,0,0,0.85); backdrop-filter:blur(6px);">
+    <div class="modal" style="max-width:540px; padding:28px; border:2px solid #EF4444; border-radius:18px; box-shadow:0 20px 50px rgba(239, 68, 68, 0.4); text-align:center;">
+      <div style="width:70px; height:70px; background:#FEE2E2; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; color:#DC2626; font-size:32px; border:2px solid #FCA5A5;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <span style="background:#DC2626; color:#fff; font-size:11px; font-weight:800; text-transform:uppercase; padding:4px 12px; border-radius:20px; letter-spacing:1px;" id="modalAlertBadge">CRITICAL EMERGENCY</span>
+      <h2 style="color:#111; margin:14px 0 8px; font-size:22px; font-weight:800;" id="modalAlertTitle">Emergency Alert</h2>
+      <p style="color:#4B5563; font-size:14px; line-height:1.6; margin-bottom:20px; background:#F9FAFB; padding:14px; border-radius:10px; border:1px solid #E5E7EB;" id="modalAlertMsg">Alert details loading...</p>
+      
+      <div style="margin-bottom:20px; text-align:left;">
+        <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Safety Response Status / Special Note (Optional):</label>
+        <input type="text" id="emergencyStatusNote" placeholder="e.g. Safe in flat A-302 / Need assistance with elevator" style="width:100%; padding:10px 14px; border-radius:8px; border:1px solid #D1D5DB; font-size:13px;">
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <button onclick="submitEmergencyResponse('safe')" style="background:#059669; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
+          <i class="fa-solid fa-circle-check"></i> I AM SAFE
+        </button>
+        <button onclick="submitEmergencyResponse('help')" style="background:#DC2626; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
+          <i class="fa-solid fa-life-ring"></i> NEED ASSISTANCE
+        </button>
+      </div>
+      <button onclick="closeEmergencyModal()" style="background:none; border:none; color:#6B7280; font-size:12px; margin-top:14px; cursor:pointer; text-decoration:underline;">Dismiss Alert (Continue to Dashboard)</button>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let user = null;
+    let allComplaints = [];
+    let activeEmergencyAlert = null;
+    let allNoticesData = [];
+    let currentNoticeCatFilter = 'all';
+
+    function getUser() {
+      const raw = sessionStorage.getItem('user');
+      if (!raw) { window.location.href = 'login.html'; return null; }
+      return JSON.parse(raw);
+    }
+
+    function render() {
+      user = getUser(); if (!user) return;
+      document.getElementById('avatarLetter').textContent = user.name[0];
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      document.getElementById('greetingName').textContent = user.name.split(' ')[0];
+      
+      checkEmergencyAlerts();
+      loadDashboard();
+      loadNotices();
+      loadCirculars();
+      loadEmergencyLog();
+      loadEvents();
+      loadComplaints();
+      loadMaintenance();
+      loadFraudWarnings();
+    }
+
+    // Sidebar nav
+    document.querySelectorAll('.sidebar-nav a').forEach(a => {
+      a.addEventListener('click', () => {
+        document.querySelectorAll('.sidebar-nav a').forEach(x => x.classList.remove('active'));
+        a.classList.add('active');
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + a.dataset.page).classList.add('active');
+      });
+    });
+
+    // ── Emergency Alerts Immediate Login Check ────────────────────────────
+    async function checkEmergencyAlerts() {
+      try {
+        const r = await fetch(API + '/emergency-alerts/active');
+        const activeAlerts = await r.json();
+        if (activeAlerts && activeAlerts.length > 0) {
+          activeEmergencyAlert = activeAlerts[0];
+          
+          // Display Sticky Top Banner
+          document.getElementById('emergencyTopBanner').style.display = 'block';
+          document.getElementById('bannerAlertTitle').textContent = activeEmergencyAlert.title;
+          document.getElementById('bannerAlertMsg').textContent = activeEmergencyAlert.message;
+
+          // Auto-trigger full screen Emergency Modal on login/page load if not dismissed
+          if (!sessionStorage.getItem('emergency_dismissed_' + activeEmergencyAlert.id)) {
+            document.getElementById('modalAlertBadge').textContent = (activeEmergencyAlert.alert_level || 'CRITICAL').toUpperCase() + ' ALERT';
+            document.getElementById('modalAlertTitle').textContent = activeEmergencyAlert.title;
+            document.getElementById('modalAlertMsg').textContent = activeEmergencyAlert.message;
+            document.getElementById('emergencyLoginModal').style.display = 'flex';
+          }
+        } else {
+          document.getElementById('emergencyTopBanner').style.display = 'none';
+        }
+      } catch (err) {
+        console.error('Emergency alert check failed:', err);
+      }
+    }
+
+    function closeEmergencyModal() {
+      document.getElementById('emergencyLoginModal').style.display = 'none';
+      if (activeEmergencyAlert) {
+        sessionStorage.setItem('emergency_dismissed_' + activeEmergencyAlert.id, 'true');
+      }
+    }
+
+    async function submitEmergencyResponse(status) {
+      if (!activeEmergencyAlert || !user) return;
+      const note = document.getElementById('emergencyStatusNote').value.trim();
+      try {
+        const r = await fetch(API + `/emergency-alerts/${activeEmergencyAlert.id}/respond`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: user.id, status, note })
+        });
+        const res = await r.json();
+        alert(`Status recorded: You are marked as ${status.toUpperCase()}. Society management has been notified.`);
+        closeEmergencyModal();
+      } catch (err) {
+        alert('Failed to submit status update.');
+      }
+    }
+
+    async function respondSafetyStatus(status) {
+      if (!activeEmergencyAlert || !user) return;
+      try {
+        const r = await fetch(API + `/emergency-alerts/${activeEmergencyAlert.id}/respond`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: user.id, status, note: '' })
+        });
+        alert(`Status updated: Marked as ${status.toUpperCase()}!`);
+      } catch (err) {
+        alert('Error updating status.');
+      }
+    }
+
+
+    // ── Notice Board & Sub-Tabs ──────────────────────────────────────────
+    function switchNoticeSubTab(subtab) {
+      document.getElementById('subtab-notices').style.display = subtab === 'notices' ? 'block' : 'none';
+      document.getElementById('subtab-circulars').style.display = subtab === 'circulars' ? 'block' : 'none';
+      document.getElementById('subtab-alerts').style.display = subtab === 'alerts' ? 'block' : 'none';
+
+      document.querySelectorAll('.notice-tab-btn').forEach(b => b.classList.remove('active-filter'));
+      if (subtab === 'notices') document.getElementById('btnNoticeSubNotices').classList.add('active-filter');
+      if (subtab === 'circulars') document.getElementById('btnNoticeSubCirculars').classList.add('active-filter');
+      if (subtab === 'alerts') document.getElementById('btnNoticeSubAlerts').classList.add('active-filter');
+    }
+
+    function filterNoticeCat(cat, btn) {
+      currentNoticeCatFilter = cat;
+      document.querySelectorAll('#catFilterButtons .btn').forEach(b => b.classList.remove('active-filter'));
+      if (btn) btn.classList.add('active-filter');
+      renderNoticesList();
+    }
+
+    function searchNoticesUI() {
+      renderNoticesList();
+    }
+
+    async function loadNotices() {
+      try {
+        const r = await fetch(API + '/notices');
+        allNoticesData = await r.json();
+        document.getElementById('noticeCount').textContent = allNoticesData.length;
+        renderNoticesList();
+      } catch (e) {
+        console.error('Failed to load notices', e);
+      }
+    }
+
+    function renderNoticesList() {
+      const q = (document.getElementById('noticeSearchInput') ? document.getElementById('noticeSearchInput').value : '').toLowerCase();
+      let list = allNoticesData;
+
+      if (currentNoticeCatFilter !== 'all') {
+        list = list.filter(n => (n.category || 'General').toLowerCase() === currentNoticeCatFilter.toLowerCase());
+      }
+      if (q) {
+        list = list.filter(n => (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q));
+      }
+
+      const priBadgeMap = {
+        'Urgent': '<span style="background:#FEE2E2; color:#DC2626; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #FCA5A5;">🚨 URGENT</span>',
+        'High': '<span style="background:#FEF3C7; color:#D97706; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #FCD34D;">⚡ HIGH</span>',
+        'Medium': '<span style="background:#E9F4EE; color:#1E4D31; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #C4E3D2;">📌 MEDIUM</span>',
+        'Low': '<span style="background:#F3F4F6; color:#4B5563; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px;">LOW</span>'
+      };
+
+      document.getElementById('noticeList').innerHTML = list.map(n => {
+        const priTag = priBadgeMap[n.priority] || priBadgeMap['Medium'];
+        const pinnedTag = n.is_pinned ? `<span style="background:#DBEAFE; color:#1E40AF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #BFDBFE; margin-left:6px;"><i class="fa-solid fa-thumbtack"></i> PINNED</span>` : '';
+        const catTag = `<span style="background:#E0E1D8; color:#374151; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:6px;">${esc(n.category || 'General')}</span>`;
+        const attachBtn = n.attachment_url ? `<a href="${n.attachment_url}" target="_blank" style="display:inline-block; margin-top:8px; font-size:12px; color:#1E4D31; font-weight:700; text-decoration:none;"><i class="fa-solid fa-paperclip"></i> View Attachment</a>` : '';
+
+        return `
+          <div class="notice-item" style="padding:16px; border-bottom:1px solid #F0F1E8;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+              <div class="notice-title" style="font-size:15px; font-weight:700; color:#111;">
+                ${esc(n.title)} ${priTag} ${pinnedTag} ${catTag}
+              </div>
+              <div style="font-size:11px; color:#999;">${n.created_at}</div>
+            </div>
+            <div class="notice-content" style="margin-top:8px; font-size:13px; color:#4B5563; line-height:1.6;">${esc(n.content)}</div>
+            ${attachBtn}
+            <div class="notice-meta" style="margin-top:8px; font-size:11px; color:#999; display:flex; justify-content:space-between;">
+              <span>Posted by ${esc(n.posted_by)} &middot; Audience: ${esc(n.target_audience || 'All Residents')}</span>
+              ${n.expires_at ? `<span>Valid till: ${n.expires_at}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="empty-state">No notices found matching filters.</div>';
+    }
+
+
+    // ── Integrated Official Circulars ─────────────────────────────────────
+    async function loadCirculars() {
+      try {
+        const r = await fetch(API + '/circulars');
+        const circulars = await r.json();
+        document.getElementById('circularCount').textContent = circulars.length;
+        renderCircularsList(circulars);
+      } catch (e) {
+        console.error('Failed to load circulars', e);
+      }
+    }
+
+    function searchCircularsUI() {
+      loadCirculars();
+    }
+
+    function renderCircularsList(list) {
+      const q = (document.getElementById('circularSearchInput') ? document.getElementById('circularSearchInput').value : '').toLowerCase();
+      let filtered = list;
+      if (q) {
+        filtered = filtered.filter(c => (c.title || '').toLowerCase().includes(q) || (c.ref_no || '').toLowerCase().includes(q) || (c.subject || '').toLowerCase().includes(q));
+      }
+
+      document.getElementById('circularList').innerHTML = filtered.map(c => {
+        const isAck = (c.acknowledgements || []).includes(user ? user.id : '');
+        const ackBtn = isAck
+          ? `<span style="color:#059669; font-weight:700; font-size:12px; display:inline-flex; align-items:center; gap:4px;"><i class="fa-solid fa-circle-check"></i> Acknowledged</span>`
+          : `<button onclick="acknowledgeCircular(${c.id})" style="background:#1E4D31; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-check-double"></i> Mark as Read & Acknowledged</button>`;
+
+        return `
+          <div style="padding:18px; border-bottom:1px solid #E0E1D8; background:#fff; margin-bottom:10px; border-radius:10px; border:1px solid #E5E7EB;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+              <div>
+                <span style="background:#1E4D31; color:#fff; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px; font-family:monospace;">${esc(c.ref_no)}</span>
+                <span style="background:#F3F4F6; color:#374151; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; margin-left:6px;">${esc(c.category || 'Rules')}</span>
+                <h4 style="margin:8px 0 4px; font-size:16px; color:#111; font-weight:700;">${esc(c.title)}</h4>
+                <div style="font-size:13px; color:#4B5563;">${esc(c.subject)}</div>
+              </div>
+              <div style="text-align:right; font-size:11px; color:#6B7280;">
+                <div>Issued: <strong>${c.issue_date}</strong></div>
+                <div>Effective: <strong>${c.effective_date}</strong></div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; pt:12px; border-top:1px dashed #E5E7EB; flex-wrap:wrap; gap:10px;">
+              <div style="font-size:12px; color:#666;">
+                Authority: <strong>${esc(c.issuing_authority || 'Managing Committee')}</strong>
+              </div>
+              <div style="display:flex; gap:12px; align-items:center;">
+                <a href="${c.file_url || '#'}" target="_blank" onclick="event.preventDefault(); alert('📄 Viewing official document: ' + '${esc(c.file_name || 'Circular.pdf')}');" style="background:#F4F5EC; color:#1E4D31; border:1px solid #C4E3D2; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                  <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> Download / View PDF
+                </a>
+                ${ackBtn}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="empty-state">No official circulars published.</div>';
+    }
+
+    async function acknowledgeCircular(circularId) {
+      if (!user) return;
+      try {
+        const r = await fetch(API + `/circulars/${circularId}/acknowledge`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: user.id })
+        });
+        const res = await r.json();
+        alert('✓ Circular acknowledged and recorded!');
+        loadCirculars();
+      } catch (err) {
+        alert('Error recording acknowledgement.');
+      }
+    }
+
+
+    // ── Emergency Alerts Log Sub-Tab ─────────────────────────────────────
+    async function loadEmergencyLog() {
+      try {
+        const r = await fetch(API + '/emergency-alerts');
+        const alerts = await r.json();
+        document.getElementById('alertLogCount').textContent = alerts.length;
+        
+        document.getElementById('alertLogList').innerHTML = alerts.map(a => `
+          <div style="padding:16px; border-bottom:1px solid #E5E7EB; background:${a.is_active ? '#FEF2F2' : '#F9FAFB'}; border-radius:10px; margin-bottom:10px; border:1px solid ${a.is_active ? '#FCA5A5' : '#E5E7EB'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong style="color:${a.is_active ? '#DC2626' : '#374151'}; font-size:15px;">
+                ${a.is_active ? '🚨 [ACTIVE] ' : '✓ [RESOLVED] '} ${esc(a.title)}
+              </strong>
+              <span style="font-size:11px; color:#666;">${a.created_at}</span>
+            </div>
+            <p style="margin:8px 0; font-size:13px; color:#4B5563;">${esc(a.message)}</p>
+            <div style="font-size:11px; color:#9CA3AF; display:flex; justify-content:space-between;">
+              <span>Broadcast by: ${esc(a.broadcast_by || 'Admin')}</span>
+              <span>${a.responses ? a.responses.length : 0} resident responses recorded</span>
+            </div>
+          </div>
+        `).join('') || '<div class="empty-state">No emergency alert history.</div>';
+      } catch (e) {
+        console.error('Failed to load emergency log', e);
+      }
+    }
+
+
+    // ── Events & RSVP Interactive Functionality ──────────────────────────
+    async function loadEvents() {
+      try {
+        const r = await fetch(API + '/events');
+        const list = await r.json();
+        document.getElementById('eventCount').textContent = list.length;
+        
+        document.getElementById('eventList').innerHTML = list.map(e => {
+          const d = new Date(e.event_date + 'T00:00:00');
+          const myRsvp = (e.rsvps || []).find(r => r.user_id === (user ? user.id : ''));
+          const myStatus = myRsvp ? myRsvp.status : '';
+          const myGuests = myRsvp ? myRsvp.guests : 0;
+
+          return `
+            <div class="event-item" style="padding:18px; border-bottom:1px solid #E0E1D8; display:flex; gap:16px; align-items:flex-start;">
+              <div class="event-date-box" style="background:#1E4D31; color:#fff; padding:12px 16px; border-radius:10px; text-align:center; min-width:65px;">
+                <div class="event-date-day" style="font-size:22px; font-weight:800; line-height:1;">${d.getDate()}</div>
+                <div class="event-date-mon" style="font-size:11px; text-transform:uppercase; margin-top:2px;">${d.toLocaleString('en',{month:'short'})}</div>
+              </div>
+              <div class="event-info" style="flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <span style="background:#E9F4EE; color:#1E4D31; font-size:10px; font-weight:800; padding:2px 8px; border-radius:8px;">${esc(e.category || 'Cultural')}</span>
+                    <h3 class="event-title" style="margin:4px 0; font-size:16px; font-weight:700; color:#111;">${esc(e.title)}</h3>
+                  </div>
+                  <div style="font-size:12px; color:#059669; font-weight:700; background:#ECFDF5; padding:4px 10px; border-radius:12px; border:1px solid #A7F3D0;">
+                    <i class="fa-solid fa-users"></i> ${e.total_attendees || 0} Attending (${e.going_count || 0} RSVPs)
+                  </div>
+                </div>
+
+                <div class="event-desc" style="font-size:13px; color:#4B5563; margin-top:4px;">${esc(e.description)}</div>
+                
+                <div style="display:flex; gap:16px; margin-top:8px; font-size:12px; color:#6B7280; flex-wrap:wrap;">
+                  <span><i class="fa-solid fa-clock" style="color:#1E4D31;"></i> ${e.start_time || '10:00 AM'} - ${e.end_time || '01:00 PM'}</span>
+                  <span>${e.venue ? '<i class="fa-solid fa-location-dot" style="color:#DC2626;"></i> ' + esc(e.venue) : ''}</span>
+                </div>
+
+                <!-- RSVP Action Panel -->
+                <div style="margin-top:14px; background:#F9FAFB; padding:12px; border-radius:8px; border:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <span style="font-size:12px; font-weight:700; color:#374151;">Your RSVP:</span>
+                    <button onclick="submitEventRSVP(${e.id}, 'going')" style="background:${myStatus==='going'?'#059669':'#E5E7EB'}; color:${myStatus==='going'?'#fff':'#374151'}; border:none; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                      ✓ Going
+                    </button>
+                    <button onclick="submitEventRSVP(${e.id}, 'maybe')" style="background:${myStatus==='maybe'?'#D97706':'#E5E7EB'}; color:${myStatus==='maybe'?'#fff':'#374151'}; border:none; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                      ? Maybe
+                    </button>
+                    <button onclick="submitEventRSVP(${e.id}, 'declined')" style="background:${myStatus==='declined'?'#DC2626':'#E5E7EB'}; color:${myStatus==='declined'?'#fff':'#374151'}; border:none; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
+                      ✕ Declined
+                    </button>
+                  </div>
+                  
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <label style="font-size:11px; font-weight:700; color:#6B7280;">Additional Guests:</label>
+                    <select id="rsvpGuests_${e.id}" style="padding:4px 8px; border-radius:4px; border:1px solid #D1D5DB; font-size:12px;">
+                      <option value="0" ${myGuests===0?'selected':''}>0 Guests</option>
+                      <option value="1" ${myGuests===1?'selected':''}>+1 Guest</option>
+                      <option value="2" ${myGuests===2?'selected':''}>+2 Guests</option>
+                      <option value="3" ${myGuests===3?'selected':''}>+3 Guests</option>
+                      <option value="4" ${myGuests===4?'selected':''}>+4 Guests</option>
+                    </select>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          `;
+        }).join('') || '<div class="empty-state">No upcoming events scheduled.</div>';
+      } catch (e) {
+        console.error('Failed to load events', e);
+      }
+    }
+
+    async function submitEventRSVP(eventId, status) {
+      if (!user) return;
+      const guestSel = document.getElementById(`rsvpGuests_${eventId}`);
+      const guests = guestSel ? parseInt(guestSel.value) : 0;
+
+      try {
+        const r = await fetch(API + `/events/${eventId}/rsvp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: user.id, status, guests })
+        });
+        const res = await r.json();
+        alert(`RSVP updated for event: ${status.toUpperCase()} (${guests} guests)`);
+        loadEvents();
+      } catch (err) {
+        alert('Failed to update RSVP.');
+      }
+    }
+
+
+    // ── Dashboard Overview summary ───────────────────────────────────────
+    async function loadDashboard() {
+      try {
+        const [noticesR, eventsR, complaintsR, residentR] = await Promise.all([
+          fetch(API + '/notices'),
+          fetch(API + '/events'),
+          fetch(API + '/complaints?user_id=' + user.id),
+          fetch(API + '/resident/' + user.id)
+        ]);
+        const notices = await noticesR.json();
+        const events = await eventsR.json();
+        const complaints = await complaintsR.json();
+        
+        if (residentR.ok) {
+          const res = await residentR.json();
+          document.getElementById('resFlatVal').textContent = (res.block || 'Block A') + ' ' + (res.flat_number || 'TBD') + ' (' + (res.flat_type || '2 BHK') + ')';
+          document.getElementById('resTypeVal').textContent = (res.resident_type === 'tenant' ? 'Tenant' : 'Owner') + ' (' + (res.floor || '1st Floor') + ')';
+          
+          const occMap = { 'occupied': 'Occupied', 'vacant': 'Vacant', 'under_maintenance': 'Under Maintenance' };
+          document.getElementById('resOccVal').textContent = occMap[res.occupancy_status] || 'Occupied';
+          
+          const famTxt = (res.family_members || 1) + ' Member(s)';
+          document.getElementById('resFamVal').textContent = res.family_members_list ? famTxt + ' (' + res.family_members_list + ')' : famTxt;
+        }
+
+        document.getElementById('sumNotices').textContent = notices.length;
+        document.getElementById('sumEvents').textContent = events.length;
+        document.getElementById('sumComplaints').textContent = complaints.length;
+
+        document.getElementById('dashNoticeCount').textContent = Math.min(notices.length, 3);
+        document.getElementById('dashNoticeList').innerHTML = notices.slice(0, 3).map(n =>
+          `<div class="notice-item"><div class="notice-title">${esc(n.title)} <span style="font-size:10px; background:#E9F4EE; color:#1E4D31; padding:2px 6px; border-radius:6px; font-weight:700;">${esc(n.category||'General')}</span></div><div class="notice-content">${esc(n.content)}</div><div class="notice-meta">Posted by ${esc(n.posted_by)} &middot; ${n.created_at}</div></div>`
+        ).join('') || '<div class="empty-state">No notices yet.</div>';
+
+        document.getElementById('dashEventCount').textContent = Math.min(events.length, 3);
+        document.getElementById('dashEventList').innerHTML = events.slice(0, 3).map(e => {
+          const d = new Date(e.event_date + 'T00:00:00');
+          return `<div class="event-item"><div class="event-date-box"><div class="event-date-day">${d.getDate()}</div><div class="event-date-mon">${d.toLocaleString('en',{month:'short'})}</div></div><div class="event-info"><div class="event-title">${esc(e.title)}</div><div class="event-desc">${esc(e.description)}</div><div class="event-venue">${e.venue ? '📍 ' + esc(e.venue) : ''} &middot; 🕒 ${e.start_time||'10:00 AM'}</div></div></div>`;
+        }).join('') || '<div class="empty-state">No upcoming events.</div>';
+      } catch {}
+    }
+
+
+    // ── Complaints logic ────────────────────────────────────────────────
+    async function loadComplaints() {
+      if (!user) return;
+      const r = await fetch(API + '/complaints?user_id=' + user.id);
+      allComplaints = await r.json();
+      filterComplaints('all');
+    }
+
+    function filterComplaints(filter) {
+      const filtered = filter === 'all' ? allComplaints : allComplaints.filter(c => c.status === filter);
+      document.querySelectorAll('#complaintFilters .btn').forEach(b => {
+        b.classList.remove('active-filter');
+        if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + filter + "'")) b.classList.add('active-filter');
+      });
+
+      document.getElementById('complaintList').innerHTML = filtered.map(c => {
+        const cat = c.category || 'General Maintenance';
+        const pri = c.priority || 'medium';
+        
+        let assignmentTag = '';
+        if (c.assigned_to_name) {
+          assignmentTag = `<div style="font-size:11px; color:#1E4D31; margin-top:4px; font-weight:600;"><i class="fa-solid fa-user-gear"></i> Assigned to: ${esc(c.assigned_to_name)}</div>`;
+        }
+
+        let resolutionBlock = '';
+        if (c.resolution) {
+          resolutionBlock = `<div class="complaint-resolution" style="background:#E9F4EE; padding:8px 12px; border-radius:6px; margin-top:6px; font-size:12px; border:1px solid #C4E3D2;"><strong style="color:#1E4D31;">✓ Resolution Note:</strong> ${esc(c.resolution)}</div>`;
+        }
+
+        let feedbackBlock = '';
+        if (c.status === 'resolved') {
+          if (c.rating) {
+            const stars = '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating);
+            feedbackBlock = `
+              <div style="margin-top:8px; padding:8px 12px; background:#FAFBF9; border-radius:6px; border:1px solid #E0E1D8; font-size:12px;">
+                <div style="color:#D9A74A; font-weight:800; font-size:14px;">${stars} (${c.rating}/5)</div>
+                ${c.feedback ? `<div style="color:#444; font-style:italic; margin-top:2px;">"${esc(c.feedback)}"</div>` : ''}
+              </div>`;
+          } else {
+            feedbackBlock = `
+              <div style="margin-top:8px;">
+                <button type="button" style="background:#D9A74A; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;" onclick='openFeedbackModal(${JSON.stringify(c).replace(/'/g,"&#39;")})'>
+                  <i class="fa-solid fa-star"></i> Rate Resolution & Feedback
+                </button>
+              </div>`;
+          }
+        }
+
+        return `
+          <div class="complaint-item" style="padding:16px; border-bottom:1px solid #E0E1D8;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <span class="complaint-status status-${c.status}">${c.status.toUpperCase()}</span>
+                <span style="font-size:11px; font-weight:700; color:#666; margin-left:6px; text-transform:uppercase;">${esc(cat)}</span>
+                <div style="font-weight:700; font-size:15px; margin-top:4px; color:#111;">${esc(c.title)}</div>
+              </div>
+              <div style="font-size:11px; color:#999;">${c.created_at}</div>
+            </div>
+            <div style="font-size:13px; color:#555; margin-top:6px; line-height:1.5;">${esc(c.description)}</div>
+            ${assignmentTag}
+            ${resolutionBlock}
+            ${feedbackBlock}
+          </div>
+        `;
+      }).join('') || '<div class="empty-state">No complaints found.</div>';
+    }
+
+    // Modal
+    document.getElementById('invoiceClose').addEventListener('click', () => document.getElementById('invoiceModal').classList.remove('show'));
+    document.getElementById('invoiceModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
+    document.getElementById('invoicePrint').addEventListener('click', () => window.print());
+
     // Logout
     document.getElementById('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem('user'); window.location.href = 'login.html'; });
 
     function showMsg(text, type) { const el = document.getElementById('complaintMessage'); el.textContent = text; el.className = 'message ' + type; setTimeout(() => el.className = 'message', 3000); }
     function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
     render();
-
   </script>
 </body>
 </html>

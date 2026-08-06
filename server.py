@@ -68,22 +68,70 @@ def _get_resident_by_uid(uid):
 def seed_db():
     if len(_load('notices')) == 0:
         notices = [
-            {'id': 1, 'title': 'Water Supply Schedule', 'content': 'Water supply will be available from 6:00 AM to 8:00 AM and 6:00 PM to 8:00 PM daily.', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 2, 'title': 'Annual Maintenance Fee', 'content': 'Annual maintenance fee of Rs. 12,000 is due by 31st July. Please pay at the office.', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 3, 'title': 'Security Update', 'content': 'All residents are requested to use the new RFID tags for gate entry from 1st August.', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 4, 'title': 'Yoga Session', 'content': 'Free yoga sessions every morning at 6:30 AM in the community park. All ages welcome.', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 5, 'title': 'Garbage Collection', 'content': 'Garbage collection timings changed to 7:00 AM. Please segregate wet and dry waste.', 'posted_by': 'Admin', 'created_at': _now()},
+            {'id': 1, 'title': 'Water Supply Schedule & Pipeline Maintenance', 'content': 'Water supply will be available from 6:00 AM to 8:00 AM and 6:00 PM to 8:00 PM daily during the main tank maintenance.', 'category': 'Maintenance', 'priority': 'High', 'target_audience': 'All Residents', 'is_pinned': True, 'expires_at': '2026-08-31', 'attachment_url': '', 'posted_by': 'Admin', 'created_at': _now()},
+            {'id': 2, 'title': 'Annual Maintenance Fee Due Reminder', 'content': 'Annual maintenance fee of Rs. 12,000 is due by 31st August. Please pay online via the Billing section or at the office.', 'category': 'Billing', 'priority': 'Medium', 'target_audience': 'All Residents', 'is_pinned': False, 'expires_at': '2026-08-31', 'attachment_url': '', 'posted_by': 'Accounts Dept', 'created_at': _now()},
+            {'id': 3, 'title': 'Security Tag Requirement for Gate Entry', 'content': 'All residents and vehicle owners are requested to collect new RFID tags for automatic gate entry from the security office.', 'category': 'Security', 'priority': 'High', 'target_audience': 'All Residents', 'is_pinned': True, 'expires_at': '2026-09-15', 'attachment_url': '', 'posted_by': 'Security Head', 'created_at': _now()},
+            {'id': 4, 'title': 'Morning Yoga & Wellness Sessions', 'content': 'Free yoga sessions every morning at 6:30 AM in the community park. All age groups are welcome.', 'category': 'General', 'priority': 'Low', 'target_audience': 'All Residents', 'is_pinned': False, 'expires_at': '2026-12-31', 'attachment_url': '', 'posted_by': 'Cultural Committee', 'created_at': _now()},
+            {'id': 5, 'title': 'Waste Segregation Guidelines', 'content': 'Garbage collection timings are changed to 7:00 AM. Please strictly segregate wet and dry waste in separate bins.', 'category': 'Rules', 'priority': 'Medium', 'target_audience': 'All Residents', 'is_pinned': False, 'expires_at': '2026-12-31', 'attachment_url': '', 'posted_by': 'Sanitation Team', 'created_at': _now()},
         ]
         _save('notices', notices)
     if len(_load('events')) == 0:
         events = [
-            {'id': 1, 'title': 'Independence Day Celebration', 'description': 'Flag hoisting followed by cultural programs and refreshments.', 'event_date': '2026-08-15', 'venue': 'Main Lawn', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 2, 'title': 'Health Checkup Camp', 'description': 'Free health checkup including blood pressure, sugar, and BMI.', 'event_date': '2026-07-20', 'venue': 'Community Hall', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 3, 'title': 'Diwali Milan', 'description': 'Annual Diwali celebration with lighting, sweets, and fireworks.', 'event_date': '2026-10-31', 'venue': 'Entire Society', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 4, 'title': 'Kids Art Competition', 'description': 'Art competition for children aged 5-15. Bring your own colors.', 'event_date': '2026-08-05', 'venue': 'Club House', 'posted_by': 'Admin', 'created_at': _now()},
+            {'id': 1, 'title': 'Independence Day Celebration 2026', 'description': 'Flag hoisting followed by cultural programs, children performances, and morning refreshments.', 'event_date': '2026-08-15', 'start_time': '08:30 AM', 'end_time': '12:00 PM', 'venue': 'Main Central Lawn', 'category': 'Cultural', 'posted_by': 'Admin', 'created_at': _now(), 'rsvps': []},
+            {'id': 2, 'title': 'Community Health & Cardiac Checkup Camp', 'description': 'Free comprehensive health checkup including ECG, blood pressure, sugar, and BMI screening by Fortis doctors.', 'event_date': '2026-08-22', 'start_time': '09:00 AM', 'end_time': '02:00 PM', 'venue': 'Community Clubhouse', 'category': 'Health', 'posted_by': 'Health Cell', 'created_at': _now(), 'rsvps': []},
+            {'id': 3, 'title': 'Annual General Body Meeting (AGM 2026)', 'description': 'Discussion on annual budget, infrastructure upgrades, security enhancements, and election of new committee members.', 'event_date': '2026-09-10', 'start_time': '05:00 PM', 'end_time': '08:00 PM', 'venue': 'Auditorium Hall', 'category': 'AGM', 'posted_by': 'Secretary', 'created_at': _now(), 'rsvps': []},
+            {'id': 4, 'title': 'Inter-Block Badminton & Table Tennis Tournament', 'description': 'Weekend sports tournament for adults and youth. Register your team before August 25th.', 'event_date': '2026-08-29', 'start_time': '07:00 AM', 'end_time': '06:00 PM', 'venue': 'Sports Complex', 'category': 'Sports', 'posted_by': 'Sports Club', 'created_at': _now(), 'rsvps': []},
         ]
         _save('events', events)
-    print('Seeded default data')
+    if len(_load('emergency_alerts')) == 0:
+        alerts = [
+            {
+                'id': 1,
+                'title': '🚨 Water Pipeline Burst in Block B',
+                'message': 'Emergency water pipe maintenance is ongoing in Block B. Main water supply paused until 9:00 PM. Drinking water tankers stationed near Gate 2.',
+                'alert_level': 'Critical',
+                'broadcast_by': 'Estate Manager',
+                'created_at': _now(),
+                'is_active': True,
+                'responses': []
+            }
+        ]
+        _save('emergency_alerts', alerts)
+    if len(_load('circulars')) == 0:
+        circulars = [
+            {
+                'id': 1,
+                'ref_no': 'CIRC/2026/001',
+                'title': 'Revised Society Bye-Laws & Pet Owner Guidelines',
+                'subject': 'Rules regarding leash policy, designated pet zones, and common area cleanliness.',
+                'category': 'Rules & Governance',
+                'issuing_authority': 'Managing Committee',
+                'issue_date': '2026-07-15',
+                'effective_date': '2026-08-01',
+                'file_url': '#',
+                'file_name': 'Society_Pet_Policy_2026.pdf',
+                'posted_by': 'Admin',
+                'created_at': _now(),
+                'acknowledgements': []
+            },
+            {
+                'id': 2,
+                'ref_no': 'CIRC/2026/002',
+                'title': 'Rooftop Solar Installation & Grid Connection Directive',
+                'subject': 'Guidelines and schedule for rooftop solar panel installations and electrical load checks.',
+                'category': 'Infrastructure',
+                'issuing_authority': 'Secretary Office',
+                'issue_date': '2026-07-28',
+                'effective_date': '2026-08-10',
+                'file_url': '#',
+                'file_name': 'Solar_Installation_Directive_2026.pdf',
+                'posted_by': 'Secretary',
+                'created_at': _now(),
+                'acknowledgements': []
+            }
+        ]
+        _save('circulars', circulars)
+    print('Seeded default data with Emergency Alerts & Circulars')
 
 seed_db()
 
@@ -223,8 +271,28 @@ def get_profile():
 
 @app.route('/api/notices', methods=['GET'])
 def get_notices():
+    category = request.args.get('category')
+    priority = request.args.get('priority')
+    search = request.args.get('search', '').strip().lower()
+    
     notices = _load('notices')
-    notices.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+    
+    for n in notices:
+        n['category'] = n.get('category', 'General')
+        n['priority'] = n.get('priority', 'Medium')
+        n['target_audience'] = n.get('target_audience', 'All Residents')
+        n['is_pinned'] = n.get('is_pinned', False)
+        n['expires_at'] = n.get('expires_at', '')
+        n['attachment_url'] = n.get('attachment_url', '')
+
+    if category and category != 'all':
+        notices = [n for n in notices if n['category'].lower() == category.lower()]
+    if priority and priority != 'all':
+        notices = [n for n in notices if n['priority'].lower() == priority.lower()]
+    if search:
+        notices = [n for n in notices if search in n['title'].lower() or search in n['content'].lower()]
+
+    notices.sort(key=lambda x: (not x.get('is_pinned', False), x.get('created_at', '')), reverse=True)
     return jsonify(notices)
 
 @app.route('/api/notices', methods=['POST'])
@@ -232,13 +300,34 @@ def create_notice():
     data = request.get_json()
     title = data.get('title', '').strip()
     content = data.get('content', '').strip()
+    category = data.get('category', 'General').strip()
+    priority = data.get('priority', 'Medium').strip()
+    target_audience = data.get('target_audience', 'All Residents').strip()
+    is_pinned = bool(data.get('is_pinned', False))
+    expires_at = data.get('expires_at', '').strip()
+    attachment_url = data.get('attachment_url', '').strip()
     posted_by = data.get('posted_by', 'Admin').strip()
+    
     if not title or not content:
         return jsonify({'ok': False, 'error': 'Title and content are required.'}), 400
+        
     notices = _load('notices')
-    notices.append({'id': _next_id('notices'), 'title': title, 'content': content, 'posted_by': posted_by, 'created_at': _now()})
+    new_notice = {
+        'id': _next_id('notices'),
+        'title': title,
+        'content': content,
+        'category': category,
+        'priority': priority,
+        'target_audience': target_audience,
+        'is_pinned': is_pinned,
+        'expires_at': expires_at,
+        'attachment_url': attachment_url,
+        'posted_by': posted_by,
+        'created_at': _now()
+    }
+    notices.append(new_notice)
     _save('notices', notices)
-    return jsonify({'ok': True, 'message': 'Notice added!'}), 201
+    return jsonify({'ok': True, 'message': 'Notice published successfully!', 'notice': new_notice}), 201
 
 @app.route('/api/notices/<int:notice_id>', methods=['PUT'])
 def update_notice(notice_id):
@@ -247,11 +336,18 @@ def update_notice(notice_id):
     content = data.get('content', '').strip()
     if not title or not content:
         return jsonify({'ok': False, 'error': 'Title and content are required.'}), 400
+        
     notices = _load('notices')
     for n in notices:
         if n['id'] == notice_id:
             n['title'] = title
             n['content'] = content
+            n['category'] = data.get('category', n.get('category', 'General')).strip()
+            n['priority'] = data.get('priority', n.get('priority', 'Medium')).strip()
+            n['target_audience'] = data.get('target_audience', n.get('target_audience', 'All Residents')).strip()
+            n['is_pinned'] = bool(data.get('is_pinned', n.get('is_pinned', False)))
+            n['expires_at'] = data.get('expires_at', n.get('expires_at', '')).strip()
+            n['attachment_url'] = data.get('attachment_url', n.get('attachment_url', '')).strip()
             break
     _save('notices', notices)
     return jsonify({'ok': True, 'message': 'Notice updated!'})
@@ -263,7 +359,124 @@ def delete_notice(notice_id):
     _save('notices', notices)
     return jsonify({'ok': True, 'message': 'Notice deleted!'})
 
-# ── Events ────────────────────────────────────────────────────────────────
+
+# ── Emergency Alerts ──────────────────────────────────────────────────────
+
+@app.route('/api/emergency-alerts/active', methods=['GET'])
+def get_active_emergency_alerts():
+    alerts = _load('emergency_alerts')
+    active = [a for a in alerts if a.get('is_active', False)]
+    active.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+    return jsonify(active)
+
+@app.route('/api/emergency-alerts', methods=['GET'])
+def get_emergency_alerts():
+    alerts = _load('emergency_alerts')
+    alerts.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+    return jsonify(alerts)
+
+@app.route('/api/emergency-alerts', methods=['POST'])
+def create_emergency_alert():
+    data = request.get_json()
+    title = data.get('title', '').strip()
+    message = data.get('message', '').strip()
+    alert_level = data.get('alert_level', 'Critical').strip()
+    broadcast_by = data.get('broadcast_by', 'Admin').strip()
+    
+    if not title or not message:
+        return jsonify({'ok': False, 'error': 'Title and message are required.'}), 400
+        
+    alerts = _load('emergency_alerts')
+    new_alert = {
+        'id': _next_id('emergency_alerts'),
+        'title': title,
+        'message': message,
+        'alert_level': alert_level,
+        'broadcast_by': broadcast_by,
+        'created_at': _now(),
+        'is_active': True,
+        'responses': []
+    }
+    alerts.append(new_alert)
+    _save('emergency_alerts', alerts)
+    return jsonify({'ok': True, 'message': 'Emergency alert broadcasted immediately!', 'alert': new_alert}), 201
+
+@app.route('/api/emergency-alerts/<int:alert_id>/resolve', methods=['PATCH'])
+def resolve_emergency_alert(alert_id):
+    alerts = _load('emergency_alerts')
+    found = False
+    for a in alerts:
+        if a['id'] == alert_id:
+            a['is_active'] = False
+            a['resolved_at'] = _now()
+            found = True
+            break
+    if not found:
+        return jsonify({'ok': False, 'error': 'Emergency alert not found.'}), 404
+    _save('emergency_alerts', alerts)
+    return jsonify({'ok': True, 'message': 'Emergency alert resolved.'})
+
+@app.route('/api/emergency-alerts/<int:alert_id>/respond', methods=['POST'])
+def respond_emergency_alert(alert_id):
+    data = request.get_json()
+    user_id = data.get('user_id')
+    status = data.get('status', 'safe')
+    note = data.get('note', '').strip()
+    
+    if not user_id:
+        return jsonify({'ok': False, 'error': 'user_id is required.'}), 400
+        
+    user = _get_user_by_uid(user_id)
+    resident = _get_resident_by_uid(user_id)
+    name = user['name'] if user else 'Resident'
+    flat_number = resident['flat_number'] if resident else 'N/A'
+    
+    alerts = _load('emergency_alerts')
+    for a in alerts:
+        if a['id'] == alert_id:
+            responses = a.get('responses', [])
+            existing = False
+            for r in responses:
+                if r.get('user_id') == user_id:
+                    r['status'] = status
+                    r['note'] = note
+                    r['updated_at'] = _now()
+                    existing = True
+                    break
+            if not existing:
+                responses.append({
+                    'user_id': user_id,
+                    'name': name,
+                    'flat_number': flat_number,
+                    'status': status,
+                    'note': note,
+                    'updated_at': _now()
+                })
+            a['responses'] = responses
+            break
+    _save('emergency_alerts', alerts)
+    return jsonify({'ok': True, 'message': f'Status recorded as {status.upper()}'})
+
+
+# ── Events & RSVPs ────────────────────────────────────────────────────────
+
+def _enrich_event(e):
+    event = dict(e)
+    rsvps = event.get('rsvps', [])
+    going = [r for r in rsvps if r.get('status') == 'going']
+    maybe = [r for r in rsvps if r.get('status') == 'maybe']
+    declined = [r for r in rsvps if r.get('status') == 'declined']
+    
+    total_guests = sum(int(r.get('guests', 0)) for r in going) + len(going)
+    
+    event['start_time'] = event.get('start_time', '10:00 AM')
+    event['end_time'] = event.get('end_time', '01:00 PM')
+    event['category'] = event.get('category', 'Cultural')
+    event['going_count'] = len(going)
+    event['maybe_count'] = len(maybe)
+    event['declined_count'] = len(declined)
+    event['total_attendees'] = total_guests
+    return event
 
 @app.route('/api/events', methods=['GET'])
 def get_events():
@@ -271,13 +484,15 @@ def get_events():
     events = _load('events')
     events = [e for e in events if e.get('event_date', '') >= today]
     events.sort(key=lambda x: x.get('event_date', ''))
-    return jsonify(events)
+    enriched = [_enrich_event(e) for e in events]
+    return jsonify(enriched)
 
 @app.route('/api/events/all', methods=['GET'])
 def get_all_events():
     events = _load('events')
     events.sort(key=lambda x: x.get('event_date', ''))
-    return jsonify(events)
+    enriched = [_enrich_event(e) for e in events]
+    return jsonify(enriched)
 
 @app.route('/api/events', methods=['POST'])
 def create_event():
@@ -285,14 +500,32 @@ def create_event():
     title = data.get('title', '').strip()
     description = data.get('description', '').strip()
     event_date = data.get('event_date', '').strip()
+    start_time = data.get('start_time', '10:00 AM').strip()
+    end_time = data.get('end_time', '01:00 PM').strip()
     venue = data.get('venue', '').strip()
+    category = data.get('category', 'Cultural').strip()
     posted_by = data.get('posted_by', 'Admin').strip()
+    
     if not title or not description or not event_date:
         return jsonify({'ok': False, 'error': 'Title, description, and date are required.'}), 400
+        
     events = _load('events')
-    events.append({'id': _next_id('events'), 'title': title, 'description': description, 'event_date': event_date, 'venue': venue, 'posted_by': posted_by, 'created_at': _now()})
+    new_event = {
+        'id': _next_id('events'),
+        'title': title,
+        'description': description,
+        'event_date': event_date,
+        'start_time': start_time,
+        'end_time': end_time,
+        'venue': venue,
+        'category': category,
+        'posted_by': posted_by,
+        'created_at': _now(),
+        'rsvps': []
+    }
+    events.append(new_event)
     _save('events', events)
-    return jsonify({'ok': True, 'message': 'Event added!'}), 201
+    return jsonify({'ok': True, 'message': 'Event added successfully!', 'event': new_event}), 201
 
 @app.route('/api/events/<int:event_id>', methods=['PUT'])
 def update_event(event_id):
@@ -300,16 +533,19 @@ def update_event(event_id):
     title = data.get('title', '').strip()
     description = data.get('description', '').strip()
     event_date = data.get('event_date', '').strip()
-    venue = data.get('venue', '').strip()
     if not title or not description or not event_date:
         return jsonify({'ok': False, 'error': 'Title, description, and date are required.'}), 400
+        
     events = _load('events')
     for e in events:
         if e['id'] == event_id:
             e['title'] = title
             e['description'] = description
             e['event_date'] = event_date
-            e['venue'] = venue
+            e['start_time'] = data.get('start_time', e.get('start_time', '10:00 AM')).strip()
+            e['end_time'] = data.get('end_time', e.get('end_time', '01:00 PM')).strip()
+            e['venue'] = data.get('venue', e.get('venue', '')).strip()
+            e['category'] = data.get('category', e.get('category', 'Cultural')).strip()
             break
     _save('events', events)
     return jsonify({'ok': True, 'message': 'Event updated!'})
@@ -320,6 +556,168 @@ def delete_event(event_id):
     events = [e for e in events if e['id'] != event_id]
     _save('events', events)
     return jsonify({'ok': True, 'message': 'Event deleted!'})
+
+@app.route('/api/events/<int:event_id>/rsvp', methods=['POST'])
+def rsvp_event(event_id):
+    data = request.get_json()
+    user_id = data.get('user_id')
+    status = data.get('status', 'going')
+    guests = int(data.get('guests', 0))
+    
+    if not user_id:
+        return jsonify({'ok': False, 'error': 'user_id is required.'}), 400
+        
+    user = _get_user_by_uid(user_id)
+    resident = _get_resident_by_uid(user_id)
+    name = user['name'] if user else 'Resident'
+    flat_number = resident['flat_number'] if resident else 'N/A'
+    
+    events = _load('events')
+    for e in events:
+        if e['id'] == event_id:
+            rsvps = e.get('rsvps', [])
+            existing = False
+            for r in rsvps:
+                if r.get('user_id') == user_id:
+                    r['status'] = status
+                    r['guests'] = guests
+                    r['updated_at'] = _now()
+                    existing = True
+                    break
+            if not existing:
+                rsvps.append({
+                    'user_id': user_id,
+                    'name': name,
+                    'flat_number': flat_number,
+                    'status': status,
+                    'guests': guests,
+                    'updated_at': _now()
+                })
+            e['rsvps'] = rsvps
+            break
+    _save('events', events)
+    return jsonify({'ok': True, 'message': 'RSVP updated successfully!'})
+
+@app.route('/api/events/<int:event_id>/rsvps', methods=['GET'])
+def get_event_rsvps(event_id):
+    events = _load('events')
+    for e in events:
+        if e['id'] == event_id:
+            return jsonify({
+                'event_id': event_id,
+                'title': e['title'],
+                'rsvps': e.get('rsvps', []),
+                'summary': _enrich_event(e)
+            })
+    return jsonify({'ok': False, 'error': 'Event not found.'}), 404
+
+
+# ── Circular Management (Integrated Notice Board) ──────────────────────────
+
+def _generate_circular_ref_no():
+    circulars = _load('circulars')
+    year = datetime.datetime.now().strftime('%Y')
+    count = len(circulars) + 1
+    return f"CIRC/{year}/{count:03d}"
+
+@app.route('/api/circulars', methods=['GET'])
+def get_circulars():
+    category = request.args.get('category')
+    search = request.args.get('search', '').strip().lower()
+    
+    circulars = _load('circulars')
+    if category and category != 'all':
+        circulars = [c for c in circulars if c.get('category', '').lower() == category.lower()]
+    if search:
+        circulars = [c for c in circulars if search in c.get('title', '').lower() or search in c.get('ref_no', '').lower() or search in c.get('subject', '').lower()]
+        
+    circulars.sort(key=lambda x: x.get('issue_date', ''), reverse=True)
+    return jsonify(circulars)
+
+@app.route('/api/circulars', methods=['POST'])
+def create_circular():
+    data = request.get_json()
+    title = data.get('title', '').strip()
+    subject = data.get('subject', '').strip()
+    category = data.get('category', 'General').strip()
+    issuing_authority = data.get('issuing_authority', 'Managing Committee').strip()
+    issue_date = data.get('issue_date') or _today()
+    effective_date = data.get('effective_date') or _today()
+    file_url = data.get('file_url', '#').strip()
+    file_name = data.get('file_name', 'Official_Circular.pdf').strip()
+    posted_by = data.get('posted_by', 'Admin').strip()
+    
+    if not title or not subject:
+        return jsonify({'ok': False, 'error': 'Title and subject are required.'}), 400
+        
+    circulars = _load('circulars')
+    ref_no = data.get('ref_no') or _generate_circular_ref_no()
+    
+    new_circular = {
+        'id': _next_id('circulars'),
+        'ref_no': ref_no,
+        'title': title,
+        'subject': subject,
+        'category': category,
+        'issuing_authority': issuing_authority,
+        'issue_date': issue_date,
+        'effective_date': effective_date,
+        'file_url': file_url,
+        'file_name': file_name,
+        'posted_by': posted_by,
+        'created_at': _now(),
+        'acknowledgements': []
+    }
+    circulars.append(new_circular)
+    _save('circulars', circulars)
+    return jsonify({'ok': True, 'message': 'Official circular published!', 'circular': new_circular}), 201
+
+@app.route('/api/circulars/<int:circular_id>', methods=['PUT'])
+def update_circular(circular_id):
+    data = request.get_json()
+    title = data.get('title', '').strip()
+    subject = data.get('subject', '').strip()
+    if not title or not subject:
+        return jsonify({'ok': False, 'error': 'Title and subject are required.'}), 400
+        
+    circulars = _load('circulars')
+    for c in circulars:
+        if c['id'] == circular_id:
+            c['title'] = title
+            c['subject'] = subject
+            c['category'] = data.get('category', c.get('category', 'General')).strip()
+            c['issuing_authority'] = data.get('issuing_authority', c.get('issuing_authority', 'Managing Committee')).strip()
+            c['effective_date'] = data.get('effective_date', c.get('effective_date', _today())).strip()
+            c['file_url'] = data.get('file_url', c.get('file_url', '#')).strip()
+            c['file_name'] = data.get('file_name', c.get('file_name', 'Official_Circular.pdf')).strip()
+            break
+    _save('circulars', circulars)
+    return jsonify({'ok': True, 'message': 'Circular updated!'})
+
+@app.route('/api/circulars/<int:circular_id>', methods=['DELETE'])
+def delete_circular(circular_id):
+    circulars = _load('circulars')
+    circulars = [c for c in circulars if c['id'] != circular_id]
+    _save('circulars', circulars)
+    return jsonify({'ok': True, 'message': 'Circular deleted!'})
+
+@app.route('/api/circulars/<int:circular_id>/acknowledge', methods=['POST'])
+def acknowledge_circular(circular_id):
+    data = request.get_json()
+    user_id = data.get('user_id')
+    if not user_id:
+        return jsonify({'ok': False, 'error': 'user_id required.'}), 400
+        
+    circulars = _load('circulars')
+    for c in circulars:
+        if c['id'] == circular_id:
+            acks = c.get('acknowledgements', [])
+            if user_id not in acks:
+                acks.append(user_id)
+                c['acknowledgements'] = acks
+            break
+    _save('circulars', circulars)
+    return jsonify({'ok': True, 'message': 'Circular acknowledged!'})
 
 # ── Complaints ────────────────────────────────────────────────────────────
 
