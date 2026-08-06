@@ -247,12 +247,9 @@
             <div style="font-size: 13px; margin-top: 2px; opacity: 0.95;" id="bannerAlertMsg">Loading emergency details...</div>
           </div>
         </div>
-        <div style="display:flex; gap:10px; align-items:center;">
-          <button onclick="respondSafetyStatus('safe')" style="background:#059669; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);">
-            <i class="fa-solid fa-shield-heart"></i> I am Safe
-          </button>
-          <button onclick="respondSafetyStatus('help')" style="background:#F59E0B; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);">
-            <i class="fa-solid fa-hand-holding-hand"></i> Need Help
+        <div style="display:flex; align-items:center;">
+          <button onclick="dismissEmergencyBanner()" style="background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.4); padding:8px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;">
+            <i class="fa-solid fa-check"></i> Acknowledge
           </button>
         </div>
       </div>
@@ -1085,6 +1082,7 @@
     document.getElementById('invoiceClose').addEventListener('click', () => document.getElementById('invoiceModal').classList.remove('show'));
     document.getElementById('invoiceModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
     document.getElementById('invoicePrint').addEventListener('click', () => window.print());
+  </script>
 
   <!-- AUTO LOGIN EMERGENCY POPUP MODAL -->
   <div class="modal-overlay" id="emergencyLoginModal" style="display:none; z-index:99999; background:rgba(0,0,0,0.85); backdrop-filter:blur(6px);">
@@ -1095,37 +1093,18 @@
       <span style="background:#DC2626; color:#fff; font-size:11px; font-weight:800; text-transform:uppercase; padding:4px 12px; border-radius:20px; letter-spacing:1px;" id="modalAlertBadge">CRITICAL EMERGENCY</span>
       <h2 style="color:#111; margin:14px 0 8px; font-size:22px; font-weight:800;" id="modalAlertTitle">Emergency Alert</h2>
       <p style="color:#4B5563; font-size:14px; line-height:1.6; margin-bottom:20px; background:#F9FAFB; padding:14px; border-radius:10px; border:1px solid #E5E7EB;" id="modalAlertMsg">Alert details loading...</p>
-      
-      <div style="margin-bottom:20px; text-align:left;">
-        <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Safety Response Status / Special Note (Optional):</label>
-        <input type="text" id="emergencyStatusNote" placeholder="e.g. Safe in flat A-302 / Need assistance with elevator" style="width:100%; padding:10px 14px; border-radius:8px; border:1px solid #D1D5DB; font-size:13px;">
-      </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-        <button onclick="submitEmergencyResponse('safe')" style="background:#059669; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
-          <i class="fa-solid fa-circle-check"></i> I AM SAFE
-        </button>
-        <button onclick="submitEmergencyResponse('help')" style="background:#DC2626; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
-          <i class="fa-solid fa-life-ring"></i> NEED ASSISTANCE
-        </button>
-      </div>
+      <button onclick="closeEmergencyModal()" style="width:100%; background:#1E4D31; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
+        <i class="fa-solid fa-circle-check"></i> OK, Acknowledged
+      </button>
       <button onclick="closeEmergencyModal()" style="background:none; border:none; color:#6B7280; font-size:12px; margin-top:14px; cursor:pointer; text-decoration:underline;">Dismiss Alert (Continue to Dashboard)</button>
     </div>
   </div>
 
   <script>
-    const API = 'http://localhost:5000/api';
-    let user = null;
-    let allComplaints = [];
     let activeEmergencyAlert = null;
     let allNoticesData = [];
     let currentNoticeCatFilter = 'all';
-
-    function getUser() {
-      const raw = sessionStorage.getItem('user');
-      if (!raw) { window.location.href = 'login.html'; return null; }
-      return JSON.parse(raw);
-    }
 
     function render() {
       user = getUser(); if (!user) return;
@@ -1144,16 +1123,6 @@
       loadMaintenance();
       loadFraudWarnings();
     }
-
-    // Sidebar nav
-    document.querySelectorAll('.sidebar-nav a').forEach(a => {
-      a.addEventListener('click', () => {
-        document.querySelectorAll('.sidebar-nav a').forEach(x => x.classList.remove('active'));
-        a.classList.add('active');
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-        document.getElementById('page-' + a.dataset.page).classList.add('active');
-      });
-    });
 
     // ── Emergency Alerts Immediate Login Check ────────────────────────────
     async function checkEmergencyAlerts() {
@@ -1185,40 +1154,15 @@
 
     function closeEmergencyModal() {
       document.getElementById('emergencyLoginModal').style.display = 'none';
+      dismissEmergencyBanner();
+    }
+
+    function dismissEmergencyBanner() {
       if (activeEmergencyAlert) {
         sessionStorage.setItem('emergency_dismissed_' + activeEmergencyAlert.id, 'true');
       }
-    }
-
-    async function submitEmergencyResponse(status) {
-      if (!activeEmergencyAlert || !user) return;
-      const note = document.getElementById('emergencyStatusNote').value.trim();
-      try {
-        const r = await fetch(API + `/emergency-alerts/${activeEmergencyAlert.id}/respond`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: user.id, status, note })
-        });
-        const res = await r.json();
-        alert(`Status recorded: You are marked as ${status.toUpperCase()}. Society management has been notified.`);
-        closeEmergencyModal();
-      } catch (err) {
-        alert('Failed to submit status update.');
-      }
-    }
-
-    async function respondSafetyStatus(status) {
-      if (!activeEmergencyAlert || !user) return;
-      try {
-        const r = await fetch(API + `/emergency-alerts/${activeEmergencyAlert.id}/respond`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: user.id, status, note: '' })
-        });
-        alert(`Status updated: Marked as ${status.toUpperCase()}!`);
-      } catch (err) {
-        alert('Error updating status.');
-      }
+      document.getElementById('emergencyTopBanner').style.display = 'none';
+      activeEmergencyAlert = null;
     }
 
 
@@ -1607,11 +1551,6 @@
         `;
       }).join('') || '<div class="empty-state">No complaints found.</div>';
     }
-
-    // Modal
-    document.getElementById('invoiceClose').addEventListener('click', () => document.getElementById('invoiceModal').classList.remove('show'));
-    document.getElementById('invoiceModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
-    document.getElementById('invoicePrint').addEventListener('click', () => window.print());
 
     // Logout
     document.getElementById('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem('user'); window.location.href = 'login.html'; });
