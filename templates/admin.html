@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2pdf.js for Receipt PDF downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
   
   <style>
     :root {
@@ -1465,38 +1468,75 @@
       <div class="page" id="page-complaints">
         <div class="page-header">
           <div class="page-header-text">
-            <h1><i class="fa-solid fa-circle-exclamation"></i> Resident Complaints</h1>
-            <p>Monitor, accept, and resolve complaints submitted by flat residents</p>
-          </div>
-          <div style="display:flex; gap:8px;" id="complaintFilters">
-            <button class="btn btn-sm btn-outline active-filter" onclick="loadComplaints('all')">All</button>
-            <button class="btn btn-sm btn-outline" onclick="loadComplaints('open')">Open</button>
-            <button class="btn btn-sm btn-outline" onclick="loadComplaints('in_progress')">Active</button>
-            <button class="btn btn-sm btn-outline" onclick="loadComplaints('resolved')">Resolved</button>
-            <button class="btn btn-sm btn-outline" onclick="loadComplaints('discarded')">Discarded</button>
+            <h1><i class="fa-solid fa-circle-exclamation"></i> Resident Complaints Management</h1>
+            <p>Track issues, assign staff members, monitor resolutions, and review resident satisfaction ratings</p>
           </div>
         </div>
         
         <div class="message" id="complaintMsg"></div>
-        
+
+        <!-- Filter bar -->
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:#fff; padding:16px; border-radius:12px; border:1px solid var(--border-light); margin-bottom:20px;">
+          <div class="form-group" style="margin-bottom:0; min-width:130px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
+            <select id="cmpStatusFilter" onchange="loadComplaintsAdmin()">
+              <option value="all" selected>All Statuses</option>
+              <option value="open">Open</option>
+              <option value="in_progress">Active / Assigned</option>
+              <option value="resolved">Resolved</option>
+              <option value="discarded">Discarded</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0; min-width:160px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Category</label>
+            <select id="cmpCategoryFilter" onchange="loadComplaintsAdmin()">
+              <option value="all" selected>All Categories</option>
+              <option value="Plumbing & Water">Plumbing & Water</option>
+              <option value="Electrical & Power">Electrical & Power</option>
+              <option value="Cleanliness & Waste">Cleanliness & Waste</option>
+              <option value="Security & Access">Security & Access</option>
+              <option value="Elevators & Lifts">Elevators & Lifts</option>
+              <option value="Noise & Nuisance">Noise & Nuisance</option>
+              <option value="Civil & Structure">Civil & Structure</option>
+              <option value="General Maintenance">General Maintenance</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0; min-width:130px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Priority</label>
+            <select id="cmpPriorityFilter" onchange="loadComplaintsAdmin()">
+              <option value="all" selected>All Priorities</option>
+              <option value="emergency">Emergency</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+
+          <button class="btn btn-outline" onclick="loadComplaintsAdmin()" style="margin-left:auto;">
+            <i class="fa-solid fa-filter"></i> Apply Filters
+          </button>
+        </div>
+
         <div class="card">
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Resident</th>
-                  <th>Issue Details</th>
-                  <th>Status</th>
+                  <th>Resident & Flat</th>
+                  <th>Category & Issue Title</th>
+                  <th>Assigned Staff</th>
+                  <th>Status & Priority</th>
                   <th>Filed Date</th>
-                  <th>Action</th>
+                  <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody id="complaintTable">
-                <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading complaints...</td></tr>
+                <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading complaints...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
+      </div>
       </div>
 
       <!-- ── PAGE: MAINTENANCE ───────────────────────────────────────────── -->
@@ -1504,68 +1544,96 @@
         <div class="page-header">
           <div class="page-header-text">
             <h1><i class="fa-solid fa-file-invoice-dollar"></i> Maintenance Accounts</h1>
-            <p>Track and manage monthly society maintenance bills and collection records</p>
+            <p>Generate bills (Monthly/Quarterly), track payment statuses, itemized charges, and manage receipts</p>
           </div>
         </div>
         
         <div class="message" id="mtMsg"></div>
         
         <!-- Summary block -->
-        <div class="mt-summary" id="mtSummary">
+        <div class="mt-summary" id="mtSummary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
           <div class="mt-summary-item">
             <div class="mt-summary-num" id="mtTotal">0</div>
-            <div class="mt-summary-label">Total Residents</div>
+            <div class="mt-summary-label">Total Bills</div>
           </div>
-          <div class="mt-summary-item">
-            <div class="mt-summary-num" id="mtPaid">0</div>
-            <div class="mt-summary-label">Paid Records</div>
+          <div class="mt-summary-item" style="border-left: 4px solid #2E7D32;">
+            <div class="mt-summary-num" id="mtPaid" style="color:#2E7D32;">0</div>
+            <div class="mt-summary-label">Settled (Paid)</div>
           </div>
-          <div class="mt-summary-item">
-            <div class="mt-summary-num" id="mtPending">0</div>
-            <div class="mt-summary-label">Pending Records</div>
+          <div class="mt-summary-item" style="border-left: 4px solid #D9A74A;">
+            <div class="mt-summary-num" id="mtPending" style="color:#B45309;">0</div>
+            <div class="mt-summary-label">Pending Dues</div>
+          </div>
+          <div class="mt-summary-item" style="border-left: 4px solid #C62828;">
+            <div class="mt-summary-num" id="mtOverdue" style="color:#C62828;">0</div>
+            <div class="mt-summary-label">Overdue Bills</div>
           </div>
         </div>
 
-        <!-- Filter bar -->
-        <div class="mt-bulk-bar">
-          <div class="form-group">
-            <label>Month</label>
-            <select id="mtFilterMonth"></select>
+        <!-- Filter & Action Bar -->
+        <div class="mt-bulk-bar" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #fff; padding: 16px; border-radius: 12px; border: 1px solid var(--border-light); margin-bottom: 20px;">
+          <div class="form-group" style="margin-bottom:0; min-width: 130px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Cycle</label>
+            <select id="mtFilterCycle" onchange="onMtCycleChange()">
+              <option value="monthly" selected>Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="all">All Cycles</option>
+            </select>
           </div>
-          <div class="form-group">
-            <label>Year</label>
+          <div class="form-group" style="margin-bottom:0; min-width: 120px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Period</label>
+            <select id="mtFilterPeriod"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0; min-width: 110px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Year</label>
             <select id="mtFilterYear"></select>
           </div>
-          <button class="btn btn-outline" onclick="loadMaintenanceAdmin()">
-            <i class="fa-solid fa-filter"></i> Apply Filter
-          </button>
-          <button class="btn" onclick="bulkMarkPaid()">
-            <i class="fa-solid fa-circle-check"></i> Mark Period as Paid
-          </button>
-          <button class="btn btn-warning" onclick="bulkCreateRecords()">
-            <i class="fa-solid fa-gears"></i> Generate Month Records
-          </button>
+          <div class="form-group" style="margin-bottom:0; min-width: 120px;">
+            <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
+            <select id="mtFilterStatus">
+              <option value="all">All Statuses</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="overdue">Overdue</option>
+            </select>
+          </div>
+          
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button class="btn btn-outline" onclick="loadMaintenanceAdmin()">
+              <i class="fa-solid fa-filter"></i> Apply Filter
+            </button>
+            <button class="btn btn-outline" onclick="bulkMarkPaid()" title="Settle all pending for selected period">
+              <i class="fa-solid fa-circle-check"></i> Bulk Settle
+            </button>
+            <button class="btn btn-outline" onclick="openSingleBillModal()" title="Generate individual bill for resident">
+              <i class="fa-solid fa-user-plus"></i> Single Bill
+            </button>
+            <button class="btn btn-warning" onclick="openGenBillsModal()">
+              <i class="fa-solid fa-calculator"></i> Generate Bulk Bills
+            </button>
+          </div>
         </div>
 
         <div class="card">
-          <div class="card-header">
-            <h3><i class="fa-solid fa-list-check"></i> Maintenance Roll</h3>
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <h3><i class="fa-solid fa-list-check"></i> Maintenance Billing Roll</h3>
+            <span style="font-size:12px; color:var(--text-muted);">Showing itemized charges & payment status</span>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Resident</th>
-                  <th>Flat</th>
-                  <th>Period</th>
-                  <th>Dues</th>
-                  <th>Status</th>
-                  <th>Payment Date</th>
-                  <th></th>
+                  <th>Resident & Flat</th>
+                  <th>Period & Cycle</th>
+                  <th>Breakdown (Base / Water / Sec / Pen)</th>
+                  <th>Total Amount</th>
+                  <th>Due Date & Status</th>
+                  <th>Payment Details</th>
+                  <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody id="mtTable">
-                <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading records...</td></tr>
+                <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading maintenance records...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1687,23 +1755,246 @@
     </div>
   </div>
 
-  <!-- Edit Maintenance Modal -->
+  <!-- Edit / Pay Maintenance Modal -->
   <div class="modal-overlay" id="mtModal">
-    <div class="modal">
-      <h3><i class="fa-solid fa-file-invoice-dollar"></i> Edit Maintenance</h3>
+    <div class="modal" style="max-width: 520px;">
+      <h3><i class="fa-solid fa-receipt"></i> Record Payment / Update Maintenance</h3>
       <form id="mtForm">
+        <div id="mtModalSummary" style="background:#F8FAFC; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13px; border:1px solid #E2E8F0;">
+          <!-- Populated dynamically -->
+        </div>
+
         <div class="form-group">
-          <label>Status</label>
-          <select id="mtEditStatus">
+          <label>Payment Status</label>
+          <select id="mtEditStatus" onchange="togglePaymentFields()">
             <option value="pending">Pending</option>
-            <option value="paid">Paid</option>
+            <option value="paid">Paid (Settled)</option>
           </select>
         </div>
+
+        <div id="paymentDetailsGroup" style="display:none; background:#E9F4EE; padding:14px; border-radius:8px; margin-bottom:16px; border:1px solid #C4E3D2;">
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="mtPaymentMode">
+              <option value="UPI">UPI / QR Code</option>
+              <option value="NetBanking">NetBanking / Bank Transfer</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Credit / Debit Card</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Transaction / Reference ID</label>
+            <input type="text" id="mtTxnId" placeholder="e.g. TXN98421034">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Payment Date</label>
+            <input type="date" id="mtPaidDate">
+          </div>
+        </div>
+
         <div class="form-actions">
           <button type="button" class="btn btn-outline" onclick="closeModal('mtModal')">Cancel</button>
-          <button type="submit" class="btn">Save Status</button>
+          <button type="submit" class="btn"><i class="fa-solid fa-floppy-disk"></i> Save Record</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Bulk Generate Maintenance Bills Modal -->
+  <div class="modal-overlay" id="genBillsModal">
+    <div class="modal" style="max-width: 560px;">
+      <h3><i class="fa-solid fa-calculator"></i> Generate Bulk Maintenance Bills</h3>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">Generate itemized bills for all active society residents for a monthly or quarterly cycle.</p>
+      <form id="genBillsForm">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Billing Cycle</label>
+            <select id="gbCycle" onchange="onGbCycleChange()">
+              <option value="monthly" selected>Monthly</option>
+              <option value="quarterly">Quarterly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Period</label>
+            <select id="gbPeriod" required></select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Year</label>
+            <select id="gbYear" required></select>
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="gbDueDate" required>
+          </div>
+        </div>
+
+        <h4 style="margin:12px 0 8px; font-size:14px; color:var(--primary);"><i class="fa-solid fa-list-check"></i> Itemized Charge Breakdown (Base Rates)</h4>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Base Maintenance (₹)</label>
+            <input type="number" id="gbBaseFee" value="1500" min="0" step="50" required>
+          </div>
+          <div class="form-group">
+            <label>Water & Sanitation (₹)</label>
+            <input type="number" id="gbWaterFee" value="300" min="0" step="50" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Security & Common Services (₹)</label>
+          <input type="number" id="gbSecurityFee" value="200" min="0" step="50" required>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('genBillsModal')">Cancel</button>
+          <button type="submit" class="btn btn-warning"><i class="fa-solid fa-bolt"></i> Generate All Bills</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Single Maintenance Bill Modal -->
+  <div class="modal-overlay" id="singleBillModal">
+    <div class="modal" style="max-width: 560px;">
+      <h3><i class="fa-solid fa-user-plus"></i> Generate Single Resident Bill</h3>
+      <form id="singleBillForm">
+        <div class="form-group">
+          <label>Select Resident</label>
+          <select id="sbUser" required></select>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Cycle</label>
+            <select id="sbCycle" onchange="onSbCycleChange()">
+              <option value="monthly" selected>Monthly</option>
+              <option value="quarterly">Quarterly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Period</label>
+            <select id="sbPeriod" required></select>
+          </div>
+          <div class="form-group">
+            <label>Year</label>
+            <select id="sbYear" required></select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Base Fee (₹)</label>
+            <input type="number" id="sbBaseFee" value="1500" required>
+          </div>
+          <div class="form-group">
+            <label>Water Fee (₹)</label>
+            <input type="number" id="sbWaterFee" value="300" required>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Security Fee (₹)</label>
+            <input type="number" id="sbSecurityFee" value="200" required>
+          </div>
+          <div class="form-group">
+            <label>Penalty/Late Fee (₹)</label>
+            <input type="number" id="sbPenalty" value="0">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="sbDueDate" required>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('singleBillModal')">Cancel</button>
+          <button type="submit" class="btn"><i class="fa-solid fa-plus"></i> Create Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Official Receipt & Statement View Modal -->
+  <div class="modal-overlay" id="receiptModal">
+    <div class="modal" style="max-width: 680px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;"><i class="fa-solid fa-receipt"></i> Official Society Receipt</h3>
+        <button class="modal-close" onclick="closeModal('receiptModal')" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      
+      <!-- Printable & PDF Target Container -->
+      <div id="printableReceipt" style="background:#ffffff; border:2px solid #1E4D31; border-radius:12px; padding:24px; color:#1E2320; font-family:'Inter', sans-serif;">
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E5E1; padding-bottom:16px; margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0; color:#1E4D31; font-size:22px; font-weight:800;">MAHINDRA GARDENS</h2>
+            <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; Sector 62, Noida</p>
+            <p style="margin:2px 0 0; font-size:11px; color:#626A65;">Reg. No: CHS/NOD/2018/8924</p>
+          </div>
+          <div style="text-align:right;">
+            <span style="display:inline-block; background:#E8EFEA; color:#1E4D31; padding:4px 12px; border-radius:20px; font-weight:700; font-size:12px; text-transform:uppercase;" id="rcptBadge">PAYMENT RECEIPT</span>
+            <div style="margin-top:8px; font-size:13px; font-weight:700; color:#1E4D31;" id="rcptNo">REC-2026-0001</div>
+            <div style="font-size:11px; color:#626A65;" id="rcptDate">Date: 2026-08-06</div>
+          </div>
+        </div>
+
+        <!-- Meta Details -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; background:#FAFBF9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13px; border:1px solid #E0E5E1;">
+          <div>
+            <div><strong>Resident Name:</strong> <span id="rcptName">-</span></div>
+            <div style="margin-top:4px;"><strong>Flat & Wing:</strong> <span id="rcptFlat">-</span></div>
+            <div style="margin-top:4px;"><strong>Flat Type:</strong> <span id="rcptFlatType">-</span></div>
+          </div>
+          <div>
+            <div><strong>Billing Period:</strong> <span id="rcptPeriod">-</span></div>
+            <div style="margin-top:4px;"><strong>Billing Cycle:</strong> <span id="rcptCycle">-</span></div>
+            <div style="margin-top:4px;"><strong>Due Date:</strong> <span id="rcptDueDate">-</span></div>
+          </div>
+        </div>
+
+        <!-- Itemized Table -->
+        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:13px;">
+          <thead>
+            <tr style="background:#1E4D31; color:#ffffff; text-align:left;">
+              <th style="padding:8px 12px; border-radius:4px 0 0 4px;">Charge Particulars</th>
+              <th style="padding:8px 12px; text-align:right; border-radius:0 4px 4px 0;">Amount (INR)</th>
+            </tr>
+          </thead>
+          <tbody id="rcptBreakdown">
+            <!-- Populated dynamically -->
+          </tbody>
+          <tfoot>
+            <tr style="font-weight:800; font-size:14px; border-top:2px solid #1E4D31;">
+              <td style="padding:10px 12px;">Total Dues Paid</td>
+              <td style="padding:10px 12px; text-align:right; color:#1E4D31;" id="rcptTotal">₹0.00</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- Payment Info Footer -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#E9F4EE; padding:12px 16px; border-radius:8px; border:1px solid #C4E3D2; font-size:12px;">
+          <div>
+            <div><strong>Payment Mode:</strong> <span id="rcptMode">UPI</span></div>
+            <div style="margin-top:2px;"><strong>Transaction Ref ID:</strong> <span id="rcptTxnId">TXN123456</span></div>
+          </div>
+          <div style="text-align:right; color:#1E4D31; font-weight:700;">
+            <i class="fa-solid fa-circle-check"></i> Officially Verified & Settled
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('receiptModal')">Close</button>
+        <button type="button" class="btn btn-outline" onclick="printReceipt()"><i class="fa-solid fa-print"></i> Print</button>
+        <button type="button" class="btn btn-warning" onclick="downloadReceiptPDF()"><i class="fa-solid fa-file-pdf"></i> Download PDF</button>
+      </div>
     </div>
   </div>
 
@@ -1796,6 +2087,30 @@
         <div class="form-actions">
           <button type="button" class="btn btn-outline" onclick="closeModal('deleteModal')">Cancel</button>
           <button type="submit" class="btn btn-danger">Delete Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign Staff Modal -->
+  <div class="modal-overlay" id="assignStaffModal">
+    <div class="modal" style="max-width: 480px;">
+      <h3><i class="fa-solid fa-user-gear"></i> Assign Complaint to Staff</h3>
+      <form id="assignStaffForm">
+        <div id="assignStaffSummary" style="background:#FAFBF9; padding:12px 16px; border-radius:8px; border:1px solid #E0E1D8; margin-bottom:16px; font-size:13px;">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="form-group">
+          <label>Select Maintenance / Staff Member</label>
+          <select id="assignStaffSelect" required>
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('assignStaffModal')">Cancel</button>
+          <button type="submit" class="btn"><i class="fa-solid fa-check"></i> Assign Staff</button>
         </div>
       </form>
     </div>
@@ -2516,72 +2831,176 @@
 
 
     // ── COMPLAINTS SECTION ───────────────────────────────────────────
-    async function loadComplaints(filter) {
-      const r = await fetch(API + '/complaints'); 
-      const list = await r.json();
-      const filtered = filter === 'all' ? list : list.filter(c => c.status === filter);
-      
-      document.querySelectorAll('#complaintFilters .btn').forEach(b => { 
-        b.classList.remove('active-filter'); 
-        if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + filter + "'")) {
-          b.classList.add('active-filter'); 
-        }
-      });
-      
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      
-      document.getElementById('complaintTable').innerHTML = filtered.length
-        ? filtered.map(c => {
-            const dateVal = new Date(c.created_at + 'Z');
-            const dateFormatted = isNaN(dateVal.getTime()) ? c.created_at : `${dateVal.getDate()} ${months[dateVal.getMonth()]} ${dateVal.getFullYear()}`;
-            
-            let actions = '';
-            const badgeMap = {
-              'open': 'badge-open',
-              'in_progress': 'badge-in_progress',
-              'resolved': 'badge-resolved',
-              'discarded': 'badge-discarded'
-            };
+    let allComplaintsAdminCached = [];
+    let staffUsersCached = [];
 
-            if (c.status === 'open') {
-              actions = `
-                <div class="actions">
-                  <button class="btn btn-sm btn-warning" onclick="acceptIssue(${c.id})"><i class="fa-solid fa-hand-holding-hand"></i> Accept</button>
-                  <button class="btn btn-sm btn-danger" onclick="discardIssue(${c.id})"><i class="fa-solid fa-ban"></i> Discard</button>
-                </div>`;
-            } else if (c.status === 'in_progress') {
-              actions = `
-                <div class="actions">
-                  <button class="btn btn-sm" style="background:#2E7D32;" onclick="resolveIssue(${c.id})"><i class="fa-solid fa-check-double"></i> Resolve</button>
-                  <button class="btn btn-sm btn-danger" onclick="discardIssue(${c.id})"><i class="fa-solid fa-ban"></i> Discard</button>
-                </div>`;
-            } else if (c.status === 'resolved') {
-              actions = `<span style="font-size:11px;color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-circle-check" style="color:#2E7D32"></i> Resolved ${c.resolved_at ? 'on '+c.resolved_at : ''}</span>`;
-            } else if (c.status === 'discarded') {
-              actions = `
-                <div class="actions" style="align-items:center;">
-                  <span style="font-size:11px;color:var(--text-muted);margin-right:8px; font-weight:600;"><i class="fa-solid fa-circle-xmark" style="color:#C62828"></i> Discarded</span>
-                  <button class="action-btn del-btn" onclick="deleteComplaint(${c.id})" title="Delete Permanent"><i class="fa-solid fa-trash-can"></i></button>
-                </div>`;
-            }
-            
-            return `
-              <tr>
-                <td><strong>${esc(c.user_name)}</strong></td>
-                <td>
-                  <strong style="color:var(--primary);">${esc(c.title)}</strong>
-                  <div class="complaint-desc">${esc(c.description)}</div>
-                  ${c.resolution ? '<div class="resolution-text"><i class="fa-solid fa-square-check"></i> ' + esc(c.resolution) + '</div>' : ''}
-                </td>
-                <td><span class="badge ${badgeMap[c.status]}">${c.status.replace('_',' ')}</span></td>
-                <td class="complaint-meta">${dateFormatted}</td>
-                <td>${actions}</td>
-              </tr>`;
-          }).join('')
-        : `<tr><td colspan="5" class="empty-state"><i class="fa-solid fa-clipboard-question"></i><p>No complaints matched your filter.</p></td></tr>`;
+    async function loadStaffUsers() {
+      try {
+        const r = await fetch(API + '/users?role=staff');
+        staffUsersCached = await r.json();
+      } catch (err) {
+        console.error("Error loading staff users list:", err);
+      }
+    }
+
+    async function loadComplaintsAdmin(filterOverride) {
+      await loadStaffUsers();
+      
+      const status = filterOverride || document.getElementById('cmpStatusFilter').value;
+      const category = document.getElementById('cmpCategoryFilter').value;
+      const priority = document.getElementById('cmpPriorityFilter').value;
+
+      let url = `${API}/complaints?1=1`;
+      if (status && status !== 'all') url += `&status=${status}`;
+      if (category && category !== 'all') url += `&category=${encodeURIComponent(category)}`;
+      if (priority && priority !== 'all') url += `&priority=${priority}`;
+
+      try {
+        const r = await fetch(url); 
+        const list = await r.json();
+        allComplaintsAdminCached = list;
+
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        
+        const priColors = {
+          'emergency': '#B91C1C',
+          'high': '#D97706',
+          'medium': '#1E4D31',
+          'low': '#4B5563'
+        };
+
+        const badgeMap = {
+          'open': 'badge-open',
+          'in_progress': 'badge-in_progress',
+          'resolved': 'badge-resolved',
+          'discarded': 'badge-discarded'
+        };
+
+        document.getElementById('complaintTable').innerHTML = list.length
+          ? list.map(c => {
+              const dateVal = new Date(c.created_at + 'Z');
+              const dateFormatted = isNaN(dateVal.getTime()) ? (c.created_at || '-') : `${dateVal.getDate()} ${months[dateVal.getMonth()]} ${dateVal.getFullYear()}`;
+              
+              const cat = c.category || 'General Maintenance';
+              const pri = c.priority || 'medium';
+
+              let assignedHtml = '';
+              if (c.assigned_to_name) {
+                assignedHtml = `<div style="font-size:12px; font-weight:700; color:var(--primary);"><i class="fa-solid fa-user-gear"></i> ${esc(c.assigned_to_name)}</div>`;
+              } else {
+                assignedHtml = `<span class="badge" style="background:#F3F4F6; color:#6B7280;">Unassigned</span>`;
+              }
+
+              let feedbackDisplay = '';
+              if (c.rating) {
+                const stars = '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating);
+                feedbackDisplay = `
+                  <div style="margin-top:6px; padding:6px 10px; background:#FAFBF9; border-radius:6px; border:1px solid var(--border-light); font-size:11px;">
+                    <div style="color:#D9A74A; font-weight:800; font-size:13px;">${stars} (${c.rating}/5)</div>
+                    ${c.feedback ? `<div style="color:var(--text-muted); font-style:italic;">"${esc(c.feedback)}"</div>` : ''}
+                  </div>`;
+              }
+
+              let actions = '';
+              const assignBtn = `<button class="btn btn-sm btn-outline" onclick="openAssignStaffModal(${c.id})" title="Assign Staff"><i class="fa-solid fa-user-gear"></i> Assign</button>`;
+
+              if (c.status === 'open') {
+                actions = `
+                  <div class="actions">
+                    ${assignBtn}
+                    <button class="btn btn-sm btn-warning" onclick="acceptIssue(${c.id})"><i class="fa-solid fa-hand-holding-hand"></i> Accept</button>
+                    <button class="btn btn-sm btn-danger" onclick="discardIssue(${c.id})"><i class="fa-solid fa-ban"></i> Discard</button>
+                  </div>`;
+              } else if (c.status === 'in_progress') {
+                actions = `
+                  <div class="actions">
+                    ${assignBtn}
+                    <button class="btn btn-sm" style="background:#2E7D32;" onclick="resolveIssue(${c.id})"><i class="fa-solid fa-check-double"></i> Resolve</button>
+                    <button class="btn btn-sm btn-danger" onclick="discardIssue(${c.id})"><i class="fa-solid fa-ban"></i> Discard</button>
+                  </div>`;
+              } else if (c.status === 'resolved') {
+                actions = `<span style="font-size:11px;color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-circle-check" style="color:#2E7D32"></i> Resolved ${c.resolved_at ? 'on '+c.resolved_at : ''}</span>`;
+              } else if (c.status === 'discarded') {
+                actions = `
+                  <div class="actions" style="align-items:center;">
+                    <span style="font-size:11px;color:var(--text-muted);margin-right:8px; font-weight:600;"><i class="fa-solid fa-circle-xmark" style="color:#C62828"></i> Discarded</span>
+                    <button class="action-btn del-btn" onclick="deleteComplaint(${c.id})" title="Delete Permanent"><i class="fa-solid fa-trash-can"></i></button>
+                  </div>`;
+              }
+              
+              return `
+                <tr>
+                  <td>
+                    <strong>${esc(c.user_name)}</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">Flat: <strong style="color:var(--primary);">${esc(c.flat_number || '-')}</strong></div>
+                  </td>
+                  <td>
+                    <div style="font-size:11px; font-weight:700; color:var(--primary); text-transform:uppercase;">${esc(cat)}</div>
+                    <strong style="color:var(--text-dark);">${esc(c.title)}</strong>
+                    <div class="complaint-desc">${esc(c.description)}</div>
+                    ${c.resolution ? '<div class="resolution-text"><i class="fa-solid fa-square-check"></i> ' + esc(c.resolution) + '</div>' : ''}
+                    ${feedbackDisplay}
+                  </td>
+                  <td>${assignedHtml}</td>
+                  <td>
+                    <span class="badge ${badgeMap[c.status]}">${c.status.replace('_',' ')}</span>
+                    <div style="margin-top:4px;"><span style="font-size:10px; font-weight:700; background:#F3F4F6; color:${priColors[pri]||'#444'}; padding:2px 6px; border-radius:10px; text-transform:uppercase;">${pri}</span></div>
+                  </td>
+                  <td class="complaint-meta">${dateFormatted}</td>
+                  <td style="text-align:right;">${actions}</td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-clipboard-question"></i><p>No complaints matched your filter.</p></td></tr>`;
+      } catch (err) {
+        console.error("Error loading complaints admin table:", err);
+      }
+    }
+
+    // Legacy alias
+    function loadComplaints(filter) {
+      loadComplaintsAdmin(filter);
     }
 
     let actionId = null;
+
+    // Staff Assignment Modal Handler
+    function openAssignStaffModal(id) {
+      actionId = id;
+      const c = allComplaintsAdminCached.find(x => x.id === id);
+      if (!c) return;
+
+      document.getElementById('assignStaffSummary').innerHTML = `
+        <div><strong>Issue:</strong> ${esc(c.title)} (${esc(c.category || 'General')})</div>
+        <div><strong>Resident:</strong> ${esc(c.user_name)} (Flat ${esc(c.flat_number)})</div>
+      `;
+
+      const sel = document.getElementById('assignStaffSelect');
+      sel.innerHTML = staffUsersCached.length 
+        ? staffUsersCached.map(s => `<option value="${s.id}" data-name="${esc(s.name)}" ${c.assigned_to_id === String(s.id) ? 'selected' : ''}>${esc(s.name)} (${esc(s.email)})</option>`).join('')
+        : '<option value="">No active staff accounts found</option>';
+
+      openModal('assignStaffModal');
+    }
+
+    document.getElementById('assignStaffForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const sel = document.getElementById('assignStaffSelect');
+      const assigned_to_id = sel.value;
+      const assigned_to_name = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].getAttribute('data-name') : '';
+
+      if (!assigned_to_id) return;
+
+      await fetch(API + '/complaints/' + actionId, { 
+        method: 'PATCH', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ assigned_to_id, assigned_to_name, status: 'in_progress' }) 
+      });
+
+      closeModal('assignStaffModal'); 
+      loadComplaintsAdmin(); 
+      showMsg('complaintMsg', `Complaint assigned to ${assigned_to_name} successfully!`, 'success');
+      loadDashboardStats();
+    });
 
     function acceptIssue(id) { 
       actionId = id; 
@@ -2592,10 +3011,10 @@
       await fetch(API + '/complaints/' + actionId, { 
         method: 'PATCH', 
         headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ status: 'in_progress', accepted_by: user.name }) 
+        body: JSON.stringify({ status: 'in_progress', accepted_by: user.name, assigned_to_name: user.name }) 
       });
       closeModal('acceptModal'); 
-      loadComplaints('all'); 
+      loadComplaintsAdmin(); 
       showMsg('complaintMsg', 'Complaint accepted. Issue marked as active.', 'success');
       loadDashboardStats();
     });
@@ -2612,7 +3031,7 @@
         body: JSON.stringify({ status: 'discarded' }) 
       });
       closeModal('discardModal'); 
-      loadComplaints('all'); 
+      loadComplaintsAdmin(); 
       showMsg('complaintMsg', 'Issue discarded. Warning notification sent to resident.', 'success');
       loadDashboardStats();
     });
@@ -2635,7 +3054,7 @@
         body: JSON.stringify({ status: 'resolved', resolution }) 
       });
       closeModal('resolveModal'); 
-      loadComplaints('all'); 
+      loadComplaintsAdmin(); 
       showMsg('complaintMsg', 'Issue marked as successfully resolved.', 'success');
       loadDashboardStats();
     });
@@ -2648,91 +3067,315 @@
       e.preventDefault();
       await fetch(API + '/complaints/' + actionId, { method: 'DELETE' });
       closeModal('deleteModal'); 
-      loadComplaints('all'); 
+      loadComplaintsAdmin(); 
       showMsg('complaintMsg', 'Complaint record permanently deleted.', 'success');
       loadDashboardStats();
     });
 
 
+
     // ── MAINTENANCE SECTION ──────────────────────────────────────────
     let mtEditId = null;
+    let mtCurrentRecordCached = null;
+    let allMaintenanceAdminCached = [];
 
     function initMtFilters() {
       const MathNow = new Date(); 
       const cy = MathNow.getFullYear();
-      const monthSel = document.getElementById('mtFilterMonth');
+      
       const yearSel = document.getElementById('mtFilterYear');
+      const gbYear = document.getElementById('gbYear');
+      const sbYear = document.getElementById('sbYear');
+      
+      let yearOpts = '';
+      for (let y = cy + 1; y >= cy - 5; y--) {
+        yearOpts += `<option value="${y}" ${y === cy ? 'selected' : ''}>${y}</option>`;
+      }
+      yearSel.innerHTML = yearOpts;
+      gbYear.innerHTML = yearOpts;
+      sbYear.innerHTML = yearOpts;
+
+      onMtCycleChange();
+      onGbCycleChange();
+      onSbCycleChange();
+
+      // Populate resident dropdown for single bill
+      populateSingleBillUsers();
+    }
+
+    async function populateSingleBillUsers() {
+      try {
+        const r = await fetch(API + '/users?role=resident');
+        const users = await r.json();
+        const sel = document.getElementById('sbUser');
+        sel.innerHTML = users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.email)})</option>`).join('');
+      } catch (err) {
+        console.error("Error populating resident list for billing:", err);
+      }
+    }
+
+    function onMtCycleChange() {
+      const cycle = document.getElementById('mtFilterCycle').value;
+      const periodSel = document.getElementById('mtFilterPeriod');
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       
-      monthSel.innerHTML = months.map((m, i) => `<option value="${String(i+1).padStart(2,'0')}" ${i===MathNow.getMonth()?'selected':''}>${m}</option>`).join('');
-      yearSel.innerHTML = '';
-      for (let y = cy; y >= cy-5; y--) {
-        yearSel.innerHTML += `<option value="${y}" ${y===cy?'selected':''}>${y}</option>`;
+      if (cycle === 'quarterly') {
+        periodSel.innerHTML = '<option value="all">All Quarters</option><option value="Q1">Q1 (Jan - Mar)</option><option value="Q2">Q2 (Apr - Jun)</option><option value="Q3">Q3 (Jul - Sep)</option><option value="Q4">Q4 (Oct - Dec)</option>';
+      } else if (cycle === 'monthly') {
+        periodSel.innerHTML = '<option value="all">All Months</option>' + months.map((m, i) => `<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
+      } else {
+        periodSel.innerHTML = '<option value="all">All Periods</option>';
+      }
+    }
+
+    function onGbCycleChange() {
+      const cycle = document.getElementById('gbCycle').value;
+      const periodSel = document.getElementById('gbPeriod');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const MathNow = new Date();
+
+      if (cycle === 'quarterly') {
+        periodSel.innerHTML = '<option value="Q1">Q1 (Jan - Mar)</option><option value="Q2">Q2 (Apr - Jun)</option><option value="Q3">Q3 (Jul - Sep)</option><option value="Q4">Q4 (Oct - Dec)</option>';
+        document.getElementById('gbDueDate').value = `${MathNow.getFullYear()}-03-31`;
+      } else {
+        periodSel.innerHTML = months.map((m, i) => `<option value="${String(i+1).padStart(2,'0')}" ${i===MathNow.getMonth()?'selected':''}>${m}</option>`).join('');
+        const curM = String(MathNow.getMonth()+1).padStart(2,'0');
+        document.getElementById('gbDueDate').value = `${MathNow.getFullYear()}-${curM}-15`;
+      }
+    }
+
+    function onSbCycleChange() {
+      const cycle = document.getElementById('sbCycle').value;
+      const periodSel = document.getElementById('sbPeriod');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const MathNow = new Date();
+
+      if (cycle === 'quarterly') {
+        periodSel.innerHTML = '<option value="Q1">Q1 (Jan - Mar)</option><option value="Q2">Q2 (Apr - Jun)</option><option value="Q3">Q3 (Jul - Sep)</option><option value="Q4">Q4 (Oct - Dec)</option>';
+        document.getElementById('sbDueDate').value = `${MathNow.getFullYear()}-03-31`;
+      } else {
+        periodSel.innerHTML = months.map((m, i) => `<option value="${String(i+1).padStart(2,'0')}" ${i===MathNow.getMonth()?'selected':''}>${m}</option>`).join('');
+        const curM = String(MathNow.getMonth()+1).padStart(2,'0');
+        document.getElementById('sbDueDate').value = `${MathNow.getFullYear()}-${curM}-15`;
       }
     }
 
     async function loadMaintenanceAdmin() {
-      const month = document.getElementById('mtFilterMonth').value;
+      const cycle = document.getElementById('mtFilterCycle').value;
+      const period = document.getElementById('mtFilterPeriod').value;
       const year = document.getElementById('mtFilterYear').value;
-      const r = await fetch(API + '/maintenance'); 
-      const all = await r.json();
-      const filtered = all.filter(m => m.month === month && String(m.year) === year);
+      const status = document.getElementById('mtFilterStatus').value;
 
-      const total = filtered.length;
-      const paid = filtered.filter(m => m.status === 'paid').length;
-      const pending = total - paid;
-      
-      document.getElementById('mtTotal').textContent = total;
-      document.getElementById('mtPaid').textContent = paid;
-      document.getElementById('mtPending').textContent = pending;
+      let url = `${API}/maintenance?year=${year}`;
+      if (cycle !== 'all') url += `&billing_cycle=${cycle}`;
+      if (period !== 'all') url += `&period=${period}`;
+      if (status !== 'all') url += `&status=${status}`;
 
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      
-      document.getElementById('mtTable').innerHTML = filtered.length
-        ? filtered.map(m => `
-            <tr>
-              <td><strong>${esc(m.name || 'Resident Account')}</strong></td>
-              <td><span style="font-weight:600; color:var(--primary);">${esc(m.flat_number || '-')}</span></td>
-              <td><strong>${months[parseInt(m.month)-1]} ${m.year}</strong></td>
-              <td><strong>₹${(m.amount || 0).toLocaleString()}</strong></td>
-              <td><span class="badge ${m.status==='paid'?'badge-resolved':'badge-open'}">${m.status}</span></td>
-              <td style="font-size:11px;color:var(--text-muted); font-weight:600;">${m.paid_date || '-'}</td>
-              <td>
-                <button class="action-btn" onclick="editMaintenance(${m.id},'${m.status}')" title="Modify Record"><i class="fa-solid fa-pen-to-square"></i></button>
-              </td>
-            </tr>`).join('')
-        : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No billing records found for this period. Click 'Generate' to initialize.</p></td></tr>`;
+      try {
+        const r = await fetch(url); 
+        const all = await r.json();
+        allMaintenanceAdminCached = all;
+
+        const total = all.length;
+        const paid = all.filter(m => m.status === 'paid').length;
+        const pending = all.filter(m => m.status === 'pending' && !m.is_overdue).length;
+        const overdue = all.filter(m => m.is_overdue || m.computed_status === 'overdue').length;
+        
+        document.getElementById('mtTotal').textContent = total;
+        document.getElementById('mtPaid').textContent = paid;
+        document.getElementById('mtPending').textContent = pending;
+        document.getElementById('mtOverdue').textContent = overdue;
+
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        
+        document.getElementById('mtTable').innerHTML = all.length
+          ? all.map(m => {
+              let periodLabel = m.period;
+              if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+                periodLabel = months[parseInt(m.period)-1] + ' ' + m.year;
+              } else if (m.billing_cycle === 'quarterly') {
+                periodLabel = m.period + ' ' + m.year;
+              }
+
+              const bd = m.breakdown || {};
+              const base = bd.base_fee || m.amount || 0;
+              const water = bd.water_fee || 0;
+              const sec = bd.security_fee || 0;
+              const pen = bd.penalty || 0;
+              const tot = m.amount || (base + water + sec + pen);
+
+              let statusBadge = '';
+              if (m.status === 'paid') {
+                statusBadge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
+              } else if (m.is_overdue || m.computed_status === 'overdue') {
+                statusBadge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;"><i class="fa-solid fa-clock"></i> Overdue</span>';
+              } else {
+                statusBadge = '<span class="badge badge-open" style="background:#FEF3C7; color:#92400E;"><i class="fa-solid fa-hourglass-half"></i> Pending</span>';
+              }
+
+              const paymentInfo = m.status === 'paid' 
+                ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;">${m.payment_mode || 'UPI'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${m.transaction_id || ''}</div>`
+                : `<span style="font-size:11px; color:var(--text-muted);">-</span>`;
+
+              return `
+                <tr>
+                  <td>
+                    <strong>${esc(m.name || 'Resident Account')}</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">Flat: <strong style="color:var(--primary);">${esc(m.flat_number || '-')}</strong> (${esc(m.flat_type || '2 BHK')})</div>
+                  </td>
+                  <td>
+                    <strong>${periodLabel}</strong>
+                    <div style="font-size:10px; text-transform:uppercase; color:var(--text-muted); font-weight:700;">${m.billing_cycle || 'monthly'}</div>
+                  </td>
+                  <td style="font-size:11px; color:var(--text-dark);">
+                    <div>Base: ₹${base.toLocaleString()} | Water: ₹${water.toLocaleString()}</div>
+                    <div>Sec: ₹${sec.toLocaleString()} ${pen ? '| Pen: <span style="color:#C62828">₹'+pen+'</span>' : ''}</div>
+                  </td>
+                  <td><strong style="color:var(--primary); font-size:15px;">₹${tot.toLocaleString()}</strong></td>
+                  <td>
+                    ${statusBadge}
+                    <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Due: ${m.due_date || '-'}</div>
+                  </td>
+                  <td>${paymentInfo}</td>
+                  <td style="text-align:right;">
+                    <div class="actions" style="justify-content:flex-end;">
+                      <button class="btn btn-sm btn-outline" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                      <button class="btn btn-sm" style="background:#1E4D31;" onclick='viewReceipt(${JSON.stringify(m).replace(/'/g,"&#39;")})' title="Official Receipt"><i class="fa-solid fa-receipt"></i></button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No maintenance billing records found for the selected filter criteria.</p></td></tr>`;
+      } catch (err) {
+        console.error("Error loading maintenance admin roll:", err);
+      }
     }
 
-    async function editMaintenance(id, status) {
+    // Modal Triggers
+    function openGenBillsModal() {
+      openModal('genBillsModal');
+    }
+
+    function openSingleBillModal() {
+      populateSingleBillUsers();
+      openModal('singleBillModal');
+    }
+
+    document.getElementById('genBillsForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const billing_cycle = document.getElementById('gbCycle').value;
+      const period = document.getElementById('gbPeriod').value;
+      const year = document.getElementById('gbYear').value;
+      const due_date = document.getElementById('gbDueDate').value;
+      const base_fee = parseFloat(document.getElementById('gbBaseFee').value) || 0;
+      const water_fee = parseFloat(document.getElementById('gbWaterFee').value) || 0;
+      const security_fee = parseFloat(document.getElementById('gbSecurityFee').value) || 0;
+
+      const r = await fetch(API + '/maintenance/bulk', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ billing_cycle, period, year, due_date, base_fee, water_fee, security_fee }) 
+      });
+      const d = await r.json();
+      
+      showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
+      closeModal('genBillsModal');
+      if (d.ok) {
+        loadMaintenanceAdmin();
+        loadDashboardStats();
+      }
+    });
+
+    document.getElementById('singleBillForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const user_id = document.getElementById('sbUser').value;
+      const billing_cycle = document.getElementById('sbCycle').value;
+      const period = document.getElementById('sbPeriod').value;
+      const year = document.getElementById('sbYear').value;
+      const due_date = document.getElementById('sbDueDate').value;
+      const base_fee = parseFloat(document.getElementById('sbBaseFee').value) || 0;
+      const water_fee = parseFloat(document.getElementById('sbWaterFee').value) || 0;
+      const security_fee = parseFloat(document.getElementById('sbSecurityFee').value) || 0;
+      const penalty = parseFloat(document.getElementById('sbPenalty').value) || 0;
+
+      const r = await fetch(API + '/maintenance', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ user_id, billing_cycle, period, year, due_date, base_fee, water_fee, security_fee, penalty }) 
+      });
+      const d = await r.json();
+      
+      showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
+      closeModal('singleBillModal');
+      if (d.ok) {
+        loadMaintenanceAdmin();
+        loadDashboardStats();
+      }
+    });
+
+    function togglePaymentFields() {
+      const status = document.getElementById('mtEditStatus').value;
+      const pGroup = document.getElementById('paymentDetailsGroup');
+      if (status === 'paid') {
+        pGroup.style.display = 'block';
+        if (!document.getElementById('mtPaidDate').value) {
+          document.getElementById('mtPaidDate').value = new Date().toISOString().split('T')[0];
+        }
+        if (!document.getElementById('mtTxnId').value) {
+          document.getElementById('mtTxnId').value = 'TXN' + Math.floor(100000 + Math.random() * 900000);
+        }
+      } else {
+        pGroup.style.display = 'none';
+      }
+    }
+
+    async function editMaintenance(id) {
       mtEditId = id; 
-      document.getElementById('mtEditStatus').value = status; 
+      const record = allMaintenanceAdminCached.find(m => m.id === id);
+      if (!record) return;
+      
+      document.getElementById('mtModalSummary').innerHTML = `
+        <div><strong>Resident:</strong> ${esc(record.name)} (Flat ${esc(record.flat_number)})</div>
+        <div><strong>Period:</strong> ${record.period} ${record.year} (${record.billing_cycle})</div>
+        <div><strong>Total Dues:</strong> ₹${(record.amount || 0).toLocaleString()}</div>
+      `;
+
+      document.getElementById('mtEditStatus').value = record.status; 
+      document.getElementById('mtPaymentMode').value = record.payment_mode || 'UPI';
+      document.getElementById('mtTxnId').value = record.transaction_id || '';
+      document.getElementById('mtPaidDate').value = record.paid_date || new Date().toISOString().split('T')[0];
+
+      togglePaymentFields();
       openModal('mtModal');
     }
 
     document.getElementById('mtForm').addEventListener('submit', async e => {
       e.preventDefault();
       const status = document.getElementById('mtEditStatus').value;
+      const payment_mode = document.getElementById('mtPaymentMode').value;
+      const transaction_id = document.getElementById('mtTxnId').value.trim();
+      const paid_date = document.getElementById('mtPaidDate').value;
+
       await fetch(API + '/maintenance/' + mtEditId, { 
         method: 'PATCH', 
         headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ status }) 
+        body: JSON.stringify({ status, payment_mode, transaction_id, paid_date }) 
       });
       closeModal('mtModal'); 
       loadMaintenanceAdmin(); 
-      showMsg('mtMsg', 'Maintenance collection status updated.', 'success');
+      showMsg('mtMsg', 'Maintenance payment record updated.', 'success');
       loadDashboardStats();
     });
 
     async function bulkMarkPaid() {
-      const month = document.getElementById('mtFilterMonth').value;
+      const cycle = document.getElementById('mtFilterCycle').value;
+      const period = document.getElementById('mtFilterPeriod').value;
       const year = document.getElementById('mtFilterYear').value;
-      const r = await fetch(API + '/maintenance'); 
-      const all = await r.json();
-      const pending = all.filter(m => m.month === month && String(m.year) === year && m.status === 'pending');
+      
+      const pending = allMaintenanceAdminCached.filter(m => m.status === 'pending');
       
       if (pending.length === 0) {
-        showMsg('mtMsg', 'No pending records to clear in this period.', 'error');
+        showMsg('mtMsg', 'No pending records found in the current view to settle.', 'error');
         return;
       }
       
@@ -2742,33 +3385,85 @@
         await fetch(API + '/maintenance/' + m.id, { 
           method: 'PATCH', 
           headers: { 'Content-Type': 'application/json' }, 
-          body: JSON.stringify({ status: 'paid' }) 
+          body: JSON.stringify({ status: 'paid', payment_mode: 'Cash', transaction_id: 'BULK-SETTLED-' + m.id }) 
         }); 
       }
       loadMaintenanceAdmin(); 
-      showMsg('mtMsg', `Success! Marked ${pending.length} maintenance receipts as settled.`, 'success');
+      showMsg('mtMsg', `Success! Settled ${pending.length} maintenance statements.`, 'success');
       loadDashboardStats();
     }
 
-    async function bulkCreateRecords() {
-      const month = document.getElementById('mtFilterMonth').value;
-      const year = document.getElementById('mtFilterYear').value;
-      const amount = prompt('Define flat billing assessment rate (INR) for this cycle:', '2000');
-      if (!amount) return;
+    // Receipt View & PDF Export
+    function viewReceipt(m) {
+      mtCurrentRecordCached = m;
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       
-      const r = await fetch(API + '/maintenance/bulk', { 
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ month, year, amount: parseFloat(amount) }) 
-      });
-      const d = await r.json();
-      
-      showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
-      if (d.ok) {
-        loadMaintenanceAdmin();
-        loadDashboardStats();
+      let periodName = m.period;
+      if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+        periodName = months[parseInt(m.period)-1] + ' ' + m.year;
+      } else {
+        periodName = m.period + ' ' + m.year;
+      }
+
+      document.getElementById('rcptBadge').textContent = m.status === 'paid' ? 'OFFICIAL PAYMENT RECEIPT' : 'MAINTENANCE INVOICE';
+      document.getElementById('rcptBadge').style.background = m.status === 'paid' ? '#E8EFEA' : '#FEF3C7';
+      document.getElementById('rcptBadge').style.color = m.status === 'paid' ? '#1E4D31' : '#92400E';
+
+      document.getElementById('rcptNo').textContent = m.receipt_no || ('INV-' + m.year + '-' + m.id);
+      document.getElementById('rcptDate').textContent = 'Date: ' + (m.paid_date || m.created_at || new Date().toISOString().split('T')[0]);
+
+      document.getElementById('rcptName').textContent = m.name || 'Resident';
+      document.getElementById('rcptFlat').textContent = (m.flat_number || '-') + (m.block ? ' (' + m.block + ')' : '');
+      document.getElementById('rcptFlatType').textContent = m.flat_type || '2 BHK';
+      document.getElementById('rcptPeriod').textContent = periodName;
+      document.getElementById('rcptCycle').textContent = (m.billing_cycle || 'Monthly').toUpperCase();
+      document.getElementById('rcptDueDate').textContent = m.due_date || '-';
+
+      const bd = m.breakdown || {};
+      const base = bd.base_fee || m.amount || 0;
+      const water = bd.water_fee || 0;
+      const sec = bd.security_fee || 0;
+      const pen = bd.penalty || 0;
+      const tot = m.amount || (base + water + sec + pen);
+
+      let bdRows = `
+        <tr style="border-bottom:1px solid #E0E5E1;"><td style="padding:8px 12px;">Base Society Maintenance Fee</td><td style="padding:8px 12px; text-align:right;">₹${base.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+        <tr style="border-bottom:1px solid #E0E5E1;"><td style="padding:8px 12px;">Water & Sanitation Charges</td><td style="padding:8px 12px; text-align:right;">₹${water.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+        <tr style="border-bottom:1px solid #E0E5E1;"><td style="padding:8px 12px;">Security & Facility Services</td><td style="padding:8px 12px; text-align:right;">₹${sec.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+      `;
+      if (pen > 0) {
+        bdRows += `<tr style="border-bottom:1px solid #E0E5E1; color:#C62828;"><td style="padding:8px 12px;">Late Payment Penalty</td><td style="padding:8px 12px; text-align:right;">₹${pen.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>`;
+      }
+      document.getElementById('rcptBreakdown').innerHTML = bdRows;
+      document.getElementById('rcptTotal').textContent = '₹' + tot.toLocaleString(undefined,{minimumFractionDigits:2});
+
+      document.getElementById('rcptMode').textContent = m.payment_mode || (m.status === 'paid' ? 'UPI' : 'Unpaid');
+      document.getElementById('rcptTxnId').textContent = m.transaction_id || (m.status === 'paid' ? 'TXN' + m.id : '-');
+
+      openModal('receiptModal');
+    }
+
+    function printReceipt() {
+      window.print();
+    }
+
+    function downloadReceiptPDF() {
+      const element = document.getElementById('printableReceipt');
+      const rcptNo = document.getElementById('rcptNo').textContent || 'Receipt';
+      const opt = {
+        margin:       10,
+        filename:     `${rcptNo}_MahindraGardens.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      if (window.html2pdf) {
+        html2pdf().set(opt).from(element).save();
+      } else {
+        alert('PDF library is loading, please try printing or retry in a moment.');
       }
     }
+
 
 
     // ── GENERAL UTILITY FUNCTIONS ─────────────────────────────────────

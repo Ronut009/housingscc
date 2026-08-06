@@ -6,6 +6,9 @@
   <title>Mahindra Gardens – Resident Panel</title>
   <link rel="icon" href="static/logo.jpg" type="image/jpeg">
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <!-- html2pdf.js for Receipt PDF downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', sans-serif; background: #F4F5EC; color: #111; display: flex; min-height: 100vh; }
@@ -262,18 +265,51 @@
       <div class="grid">
         <div class="card">
           <div class="card-header">
-            <h3>Raise a Complaint</h3>
+            <h3><i class="fa-solid fa-plus-circle"></i> Raise a Complaint</h3>
           </div>
           <form class="complaint-form" id="complaintForm">
-            <input type="text" id="complaintTitle" placeholder="Subject" required>
-            <textarea id="complaintDesc" placeholder="Describe your issue in detail" required></textarea>
-            <button type="submit" class="btn">Submit Complaint</button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#666; display:block; margin-bottom:4px;">Category</label>
+                <select id="complaintCategory" style="width:100%; padding:10px; border-radius:10px; border:1px solid #E0E1D8; background:#F8F9F2; font-size:13px;" required>
+                  <option value="Plumbing & Water">🚰 Plumbing & Water</option>
+                  <option value="Electrical & Power">⚡ Electrical & Power</option>
+                  <option value="Cleanliness & Waste">🧹 Cleanliness & Waste</option>
+                  <option value="Security & Access">🛡️ Security & Access</option>
+                  <option value="Elevators & Lifts">🛗 Elevators & Lifts</option>
+                  <option value="Noise & Nuisance">🔊 Noise & Nuisance</option>
+                  <option value="Civil & Structure">🏗️ Civil & Structure</option>
+                  <option value="General Maintenance" selected>🔧 General Maintenance</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px; font-weight:700; color:#666; display:block; margin-bottom:4px;">Priority Level</label>
+                <select id="complaintPriority" style="width:100%; padding:10px; border-radius:10px; border:1px solid #E0E1D8; background:#F8F9F2; font-size:13px;" required>
+                  <option value="low">🟢 Low</option>
+                  <option value="medium" selected>🟡 Medium</option>
+                  <option value="high">🟠 High</option>
+                  <option value="emergency">🔴 Emergency</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#666; display:block; margin-bottom:4px;">Subject / Title</label>
+              <input type="text" id="complaintTitle" placeholder="e.g. Water leak in balcony tap" required>
+            </div>
+
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#666; display:block; margin-bottom:4px;">Detailed Description</label>
+              <textarea id="complaintDesc" placeholder="Describe the problem, floor/flat location details..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn" style="background:#1E4D31; color:#fff; padding:12px; font-weight:700; border-radius:10px; cursor:pointer;">Submit Complaint</button>
           </form>
           <div class="message" id="complaintMessage"></div>
         </div>
         <div class="card">
           <div class="card-header">
-            <h3>My Complaints</h3>
+            <h3><i class="fa-solid fa-clipboard-list"></i> My Complaints</h3>
           </div>
           <div class="complaint-filters" id="complaintFilters">
             <button class="btn btn-sm btn-outline active-filter" onclick="filterComplaints('all')">All</button>
@@ -289,18 +325,59 @@
     <!-- MAINTENANCE -->
     <div class="page" id="page-maintenance">
       <div class="page-header">
-        <h1>&#x1F4B0; Maintenance</h1>
-        <p>View your maintenance dues and payment history</p>
+        <h1>&#x1F4B0; Maintenance Dues & Receipts</h1>
+        <p>Track your monthly/quarterly society charges, pay dues online, and download official receipts</p>
       </div>
-      <div class="mt-card" id="maintenanceCard">
-        <div class="mt-status">
-          <span class="mt-status-label">&#x1F3E1; This Month Maintenance</span>
-          <span class="mt-status-badge" id="mtBadge">Loading...</span>
+
+      <div class="mt-card" id="maintenanceCard" style="background:#ffffff; border-radius:16px; padding:24px; box-shadow:0 4px 16px rgba(0,0,0,0.06); border:1px solid #E0E1D8; margin-bottom:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+          <div>
+            <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:#666; letter-spacing:0.5px;">Current Billing Statement</span>
+            <h2 id="mtPeriodTitle" style="font-size:20px; font-weight:800; color:#111; margin-top:4px;">-</h2>
+            <div id="mtDueDateStr" style="font-size:12px; color:#666; margin-top:2px;">Due Date: -</div>
+          </div>
+          <span class="mt-status-badge" id="mtBadge" style="font-size:13px; font-weight:700; padding:6px 14px; border-radius:20px;">Loading...</span>
         </div>
-        <div class="mt-amount" id="mtAmount"></div>
-        <div class="mt-history" id="mtHistory">
-          <div class="mt-history-header">Payment History</div>
-          <div id="mtHistoryList"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; border-top:1px dashed #E0E1D8; padding-top:16px;">
+          <div>
+            <div style="font-size:11px; color:#666; text-transform:uppercase; font-weight:700;">Total Assessment Dues</div>
+            <div class="mt-amount" id="mtAmount" style="font-size:32px; font-weight:800; color:#1E4D31;">₹0</div>
+            <div id="mtBreakdownSummary" style="font-size:12px; color:#666; margin-top:4px;">-</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button id="btnPayOnline" style="display:none; background:#1E4D31; color:#fff; border:none; padding:10px 20px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer; transition:all 0.2s;" onclick="openPayModal()">
+              <i class="fa-solid fa-credit-card"></i> Pay Dues Online
+            </button>
+            <button id="btnViewCurrentInvoice" style="background:#F4F5EC; color:#111; border:1px solid #E0E1D8; padding:10px 18px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer;" onclick="showCurrentInvoice()">
+              View Invoice / Receipt
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment History Card -->
+      <div style="background:#ffffff; border-radius:16px; padding:24px; border:1px solid #E0E1D8;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+          <h3 style="font-size:16px; font-weight:800; color:#111;">Payment & Billing History</h3>
+          
+          <div style="display:flex; gap:8px;">
+            <select id="resFilterCycle" onchange="loadMaintenance()" style="padding:6px 10px; border-radius:8px; border:1px solid #E0E1D8; font-size:12px;">
+              <option value="all">All Cycles</option>
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+            </select>
+            <select id="resFilterStatus" onchange="loadMaintenance()" style="padding:6px 10px; border-radius:8px; border:1px solid #E0E1D8; font-size:12px;">
+              <option value="all">All Statuses</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="overdue">Overdue</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mtHistoryList">
+          <div style="color:#999; text-align:center; padding:20px;">Loading history...</div>
         </div>
       </div>
     </div>
@@ -321,18 +398,106 @@
     </div>
   </div>
 
-  <!-- Invoice Modal -->
-  <div class="modal-overlay" id="invoiceModal">
-    <div class="modal">
-      <button class="modal-close" id="invoiceClose">&times;</button>
-      <div class="invoice-header">
-        <h2>Mahindra Gardens</h2>
-        <p>Sector 62, Noida &middot; Maintenance Invoice</p>
+  <!-- Pay Online Modal -->
+  <div class="modal-overlay" id="payModal">
+    <div class="modal" style="max-width: 480px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;"><i class="fa-solid fa-credit-card"></i> Society Dues Online Payment</h3>
+        <button class="modal-close" id="payModalClose" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
       </div>
-      <div class="invoice-body" id="invoiceBody"></div>
-      <div class="invoice-actions">
-        <button class="btn-download" id="invoiceDownload" disabled>Download PDF</button>
-        <button class="btn-print" id="invoicePrint">Print Invoice</button>
+      <form id="payForm">
+        <div style="background:#F4F5EC; padding:16px; border-radius:12px; margin-bottom:16px; border:1px solid #E0E1D8;">
+          <div style="font-size:12px; color:#666; text-transform:uppercase; font-weight:700;">Statement Dues Amount</div>
+          <div style="font-size:28px; font-weight:800; color:#1E4D31;" id="payModalAmount">₹0.00</div>
+          <div style="font-size:12px; color:#111; font-weight:600; margin-top:4px;" id="payModalPeriod">-</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">Payment Method</label>
+          <select id="payMethod" style="width:100%; padding:10px; border-radius:8px; border:1px solid #CCC; font-size:13px;" required>
+            <option value="UPI">UPI / GPay / PhonePe / Paytm</option>
+            <option value="NetBanking">NetBanking (HDFC, ICICI, SBI)</option>
+            <option value="Card">Credit / Debit Card</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+          <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">UPI ID / Card Reference (Simulated)</label>
+          <input type="text" id="payReference" value="resident@upi" style="width:100%; padding:10px; border-radius:8px; border:1px solid #CCC; font-size:13px;" required>
+        </div>
+
+        <button type="submit" style="width:100%; background:#1E4D31; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:15px; cursor:pointer;">
+          <i class="fa-solid fa-lock"></i> Confirm & Authorize Payment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Complaint Resolution Feedback & Rating Modal -->
+  <div class="modal-overlay" id="feedbackModal">
+    <div class="modal" style="max-width: 480px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;"><i class="fa-solid fa-star" style="color:#D9A74A;"></i> Resolution Feedback</h3>
+        <button class="modal-close" onclick="document.getElementById('feedbackModal').classList.remove('show')" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <form id="feedbackForm">
+        <input type="hidden" id="fbComplaintId">
+        <div style="background:#FAFBF9; padding:12px 16px; border-radius:10px; border:1px solid #E0E1D8; margin-bottom:16px;">
+          <div style="font-size:13px; font-weight:700; color:#111;" id="fbComplaintTitle">-</div>
+          <div style="font-size:11px; color:#666; margin-top:2px;" id="fbComplaintMeta">-</div>
+        </div>
+
+        <div style="text-align:center; margin-bottom:16px;">
+          <label style="display:block; font-size:12px; font-weight:700; color:#666; margin-bottom:8px;">How satisfied are you with the resolution?</label>
+          <div style="display:flex; justify-content:center; gap:8px; font-size:28px; color:#D9A74A; cursor:pointer;" id="starRatingBox">
+            <span class="star-btn" data-val="1" onclick="setRating(1)">★</span>
+            <span class="star-btn" data-val="2" onclick="setRating(2)">★</span>
+            <span class="star-btn" data-val="3" onclick="setRating(3)">★</span>
+            <span class="star-btn" data-val="4" onclick="setRating(4)">★</span>
+            <span class="star-btn" data-val="5" onclick="setRating(5)">★</span>
+          </div>
+          <input type="hidden" id="fbRatingVal" value="5">
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+          <label style="display:block; font-size:12px; font-weight:700; color:#666; margin-bottom:6px;">Feedback Comments (Optional)</label>
+          <textarea id="fbComment" placeholder="Share your experience or note if further action is needed..." style="width:100%; min-height:70px; padding:10px; border-radius:8px; border:1px solid #CCC; font-size:13px; font-family:inherit;"></textarea>
+        </div>
+
+        <button type="submit" style="width:100%; background:#1E4D31; color:#fff; border:none; padding:12px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;">
+          <i class="fa-solid fa-paper-plane"></i> Submit Feedback
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Official Receipt / Invoice Modal -->
+  <div class="modal-overlay" id="invoiceModal">
+    <div class="modal" style="max-width: 640px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0;">Society Maintenance Statement</h3>
+        <button class="modal-close" id="invoiceClose" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- PDF Printable Element Target -->
+      <div id="printableInvoice" style="background:#ffffff; border:2px solid #1E4D31; border-radius:12px; padding:24px; color:#1E2320; font-family:'Inter', sans-serif;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E5E1; padding-bottom:16px; margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0; color:#1E4D31; font-size:22px; font-weight:800;">MAHINDRA GARDENS</h2>
+            <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; Sector 62, Noida</p>
+          </div>
+          <div style="text-align:right;">
+            <span style="display:inline-block; background:#E8EFEA; color:#1E4D31; padding:4px 12px; border-radius:20px; font-weight:700; font-size:11px; text-transform:uppercase;" id="invBadge">STATEMENT</span>
+            <div style="margin-top:6px; font-size:13px; font-weight:700; color:#1E4D31;" id="invNo">INV-2026-001</div>
+          </div>
+        </div>
+
+        <div id="invoiceBody"></div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <button class="btn-print" id="invoicePrint" style="padding:10px 16px; border-radius:8px; border:1px solid #ccc; background:#fff; font-weight:600; cursor:pointer;">Print Statement</button>
+        <button class="btn-download" id="invoiceDownload" style="padding:10px 16px; border-radius:8px; border:none; background:#1E4D31; color:#fff; font-weight:700; cursor:pointer;">Download PDF</button>
       </div>
     </div>
   </div>
@@ -435,7 +600,9 @@
 
     // Complaints
     async function loadComplaints() {
-      const r = await fetch(API + '/complaints?user_id=' + user.id); allComplaints = await r.json();
+      if (!user) return;
+      const r = await fetch(API + '/complaints?user_id=' + user.id);
+      allComplaints = await r.json();
       filterComplaints('all');
     }
 
@@ -445,70 +612,384 @@
         b.classList.remove('active-filter');
         if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + filter + "'")) b.classList.add('active-filter');
       });
-      document.getElementById('complaintList').innerHTML = filtered.map(c =>
-        `<div class="complaint-item"><div class="complaint-item-header"><div class="complaint-item-title">${esc(c.title)}</div><span class="status-badge status-${c.status}">${c.status.replace('_',' ')}</span></div><div class="complaint-item-desc">${esc(c.description)}</div>${c.resolution ? '<div class="complaint-resolution">&#x2713; ' + esc(c.resolution) + '</div>' : ''}<div class="complaint-item-date">${c.created_at}</div></div>`
-      ).join('') || '<div class="empty-state">No complaints found.</div>';
+
+      const priColors = {
+        'emergency': '#B91C1C',
+        'high': '#D97706',
+        'medium': '#1E4D31',
+        'low': '#4B5563'
+      };
+
+      document.getElementById('complaintList').innerHTML = filtered.map(c => {
+        const cat = c.category || 'General Maintenance';
+        const pri = c.priority || 'medium';
+        
+        let assignmentTag = '';
+        if (c.assigned_to_name) {
+          assignmentTag = `<div style="font-size:11px; color:#1E4D31; margin-top:4px; font-weight:600;"><i class="fa-solid fa-user-gear"></i> Assigned to: ${esc(c.assigned_to_name)}</div>`;
+        }
+
+        let resolutionBlock = '';
+        if (c.resolution) {
+          resolutionBlock = `<div class="complaint-resolution" style="background:#E9F4EE; padding:8px 12px; border-radius:6px; margin-top:6px; font-size:12px; border:1px solid #C4E3D2;"><strong style="color:#1E4D31;">✓ Resolution Note:</strong> ${esc(c.resolution)}</div>`;
+        }
+
+        let feedbackBlock = '';
+        if (c.status === 'resolved') {
+          if (c.rating) {
+            const stars = '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating);
+            feedbackBlock = `
+              <div style="margin-top:8px; padding:8px 12px; background:#FAFBF9; border-radius:6px; border:1px solid #E0E1D8; font-size:12px;">
+                <div style="color:#D9A74A; font-weight:800; font-size:14px;">${stars} (${c.rating}/5)</div>
+                ${c.feedback ? `<div style="color:#444; font-style:italic; margin-top:2px;">"${esc(c.feedback)}"</div>` : ''}
+              </div>`;
+          } else {
+            feedbackBlock = `
+              <div style="margin-top:8px;">
+                <button type="button" style="background:#D9A74A; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;" onclick='openFeedbackModal(${JSON.stringify(c).replace(/'/g,"&#39;")})'>
+                  <i class="fa-solid fa-star"></i> Rate Resolution & Feedback
+                </button>
+              </div>`;
+          }
+        }
+
+        return `
+          <div class="complaint-item" style="padding:14px 0; border-bottom:1px solid #F0F1E8;">
+            <div class="complaint-item-header" style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="complaint-item-title" style="font-weight:700; font-size:14px; color:#111;">${esc(c.title)}</div>
+              <span class="status-badge status-${c.status}">${c.status.replace('_',' ')}</span>
+            </div>
+            
+            <div style="display:flex; gap:8px; margin:4px 0;">
+              <span style="font-size:10px; font-weight:700; background:#E8EFEA; color:#1E4D31; padding:2px 8px; border-radius:12px;">${esc(cat)}</span>
+              <span style="font-size:10px; font-weight:700; background:#F3F4F6; color:${priColors[pri]||'#444'}; padding:2px 8px; border-radius:12px; text-transform:uppercase;">${pri}</span>
+            </div>
+
+            <div class="complaint-item-desc" style="font-size:13px; color:#444; margin-top:4px;">${esc(c.description)}</div>
+            ${assignmentTag}
+            ${resolutionBlock}
+            ${feedbackBlock}
+            <div class="complaint-item-date" style="font-size:11px; color:#999; margin-top:6px;">Raised on: ${c.created_at}</div>
+          </div>`;
+      }).join('') || '<div class="empty-state">No complaints found matching this filter.</div>';
     }
 
     document.getElementById('complaintForm').addEventListener('submit', async e => {
       e.preventDefault();
       const title = document.getElementById('complaintTitle').value.trim();
       const desc = document.getElementById('complaintDesc').value.trim();
+      const category = document.getElementById('complaintCategory').value;
+      const priority = document.getElementById('complaintPriority').value;
+
       if (!title || !desc) return;
-      const btn = document.querySelector('#complaintForm .btn'); btn.disabled = true; btn.textContent = 'Submitting...';
+      const btn = document.querySelector('#complaintForm button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Submitting...';
+
       try {
-        const r = await fetch(API + '/complaints', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user.id, user_name: user.name, title, description: desc }) });
+        const r = await fetch(API + '/complaints', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: user.id, user_name: user.name, title, description: desc, category, priority })
+        });
         const d = await r.json();
-        if (d.ok) { document.getElementById('complaintForm').reset(); showMsg('Complaint submitted!', 'success'); loadComplaints(); loadDashboard(); } else { showMsg(d.error, 'error'); }
-      } catch { showMsg('Server error.', 'error'); }
-      finally { btn.disabled = false; btn.textContent = 'Submit Complaint'; }
+        if (d.ok) {
+          document.getElementById('complaintForm').reset();
+          showMsg('Complaint submitted successfully!', 'success');
+          loadComplaints();
+          loadDashboard();
+        } else {
+          showMsg(d.error, 'error');
+        }
+      } catch {
+        showMsg('Server error while submitting complaint.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Submit Complaint';
+      }
     });
 
-    // Maintenance
-    async function loadMaintenance() {
-      const r = await fetch(API + '/maintenance/current?user_id=' + user.id);
-      const row = await r.json();
-      const badge = document.getElementById('mtBadge');
-      const amt = document.getElementById('mtAmount');
-      const card = document.getElementById('maintenanceCard');
-      if (row && row.id) {
-        badge.textContent = row.status === 'paid' ? 'Paid' : 'Pending';
-        badge.className = 'mt-status-badge mt-status-' + row.status;
-        amt.textContent = '\u20B9' + row.amount.toLocaleString();
-        card.classList.add('mt-card-clickable');
-        card.onclick = () => showInvoice(row);
-      } else {
-        badge.textContent = 'No Record';
-        badge.className = 'mt-status-badge';
-        badge.style.background = '#F4F5EC'; badge.style.color = '#666';
-        amt.textContent = '';
-        card.classList.remove('mt-card-clickable');
-        card.onclick = null;
+    // Feedback Modal Logic
+    function setRating(val) {
+      document.getElementById('fbRatingVal').value = val;
+      const btns = document.querySelectorAll('#starRatingBox .star-btn');
+      btns.forEach((btn, idx) => {
+        if (idx < val) btn.style.color = '#D9A74A';
+        else btn.style.color = '#CCC';
+      });
+    }
+
+    function openFeedbackModal(c) {
+      document.getElementById('fbComplaintId').value = c.id;
+      document.getElementById('fbComplaintTitle').textContent = c.title;
+      document.getElementById('fbComplaintMeta').textContent = `Category: ${c.category || 'General'} | Resolved on: ${c.resolved_at || '-'}`;
+      document.getElementById('fbComment').value = '';
+      setRating(5);
+      document.getElementById('feedbackModal').classList.add('show');
+    }
+
+    document.getElementById('feedbackForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const cid = document.getElementById('fbComplaintId').value;
+      const rating = parseInt(document.getElementById('fbRatingVal').value);
+      const feedback = document.getElementById('fbComment').value.trim();
+
+      try {
+        const r = await fetch(API + '/complaints/' + cid, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rating, feedback })
+        });
+        const d = await r.json();
+        document.getElementById('feedbackModal').classList.remove('show');
+        if (d.ok) {
+          alert('Thank you for rating your service experience!');
+          loadComplaints();
+        } else {
+          alert('Failed to submit feedback: ' + d.error);
+        }
+      } catch {
+        alert('Server error submitting feedback.');
       }
-      const r2 = await fetch(API + '/maintenance?user_id=' + user.id);
-      const all = await r2.json();
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      document.getElementById('mtHistoryList').innerHTML = all.length
-        ? all.map(m => `<div class="mt-row"><span class="mt-row-month">${months[parseInt(m.month)-1]} ${m.year}</span><span class="mt-row-status mt-status-${m.status}">${m.status === 'paid' ? 'Paid' : 'Pending'}</span><span class="mt-row-actions"><span class="mt-row-date">${m.paid_date || '-'}</span><button class="btn-invoice" onclick='showInvoice(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Invoice</button></span></div>`).join('')
-        : '<div class="mt-row" style="color:#999;justify-content:center">No records found</div>';
+    });
+
+
+    // Maintenance
+    let currentMaintenanceRecord = null;
+
+    async function loadMaintenance() {
+      if (!user) return;
+      try {
+        const r = await fetch(API + '/maintenance/current?user_id=' + user.id);
+        const row = await r.json();
+        currentMaintenanceRecord = row;
+
+        const badge = document.getElementById('mtBadge');
+        const amt = document.getElementById('mtAmount');
+        const pTitle = document.getElementById('mtPeriodTitle');
+        const dStr = document.getElementById('mtDueDateStr');
+        const bdSum = document.getElementById('mtBreakdownSummary');
+        const btnPay = document.getElementById('btnPayOnline');
+
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        if (row && row.id) {
+          let periodLabel = row.period;
+          if (row.billing_cycle === 'monthly' && !isNaN(parseInt(row.period))) {
+            periodLabel = months[parseInt(row.period)-1] + ' ' + row.year;
+          } else {
+            periodLabel = row.period + ' ' + row.year;
+          }
+
+          pTitle.textContent = `${periodLabel} Assessment (${(row.billing_cycle || 'monthly').toUpperCase()})`;
+          dStr.textContent = `Due Date: ${row.due_date || '-'}`;
+
+          if (row.status === 'paid') {
+            badge.textContent = 'Paid (Settled)';
+            badge.style.background = '#E8EFEA'; badge.style.color = '#1E4D31';
+            btnPay.style.display = 'none';
+          } else if (row.is_overdue || row.computed_status === 'overdue') {
+            badge.textContent = 'Overdue Dues';
+            badge.style.background = '#FEE2E2'; badge.style.color = '#B91C1C';
+            btnPay.style.display = 'inline-block';
+          } else {
+            badge.textContent = 'Pending Payment';
+            badge.style.background = '#FEF3C7'; badge.style.color = '#92400E';
+            btnPay.style.display = 'inline-block';
+          }
+
+          amt.textContent = '₹' + (row.amount || 0).toLocaleString();
+
+          const bd = row.breakdown || {};
+          const base = bd.base_fee || row.amount || 0;
+          const water = bd.water_fee || 0;
+          const sec = bd.security_fee || 0;
+          const pen = bd.penalty || 0;
+          bdSum.textContent = `Breakdown: Base ₹${base} | Water ₹${water} | Security ₹${sec}${pen ? ' | Penalty ₹' + pen : ''}`;
+
+        } else {
+          pTitle.textContent = 'No Dues Pending';
+          dStr.textContent = 'You are all clear with society maintenance payments!';
+          badge.textContent = 'Up to Date';
+          badge.style.background = '#E8EFEA'; badge.style.color = '#1E4D31';
+          amt.textContent = '₹0';
+          bdSum.textContent = 'No pending assessment records.';
+          btnPay.style.display = 'none';
+        }
+
+        // Fetch History
+        const cycle = document.getElementById('resFilterCycle').value;
+        const status = document.getElementById('resFilterStatus').value;
+
+        let histUrl = API + '/maintenance?user_id=' + user.id;
+        if (cycle !== 'all') histUrl += '&billing_cycle=' + cycle;
+        if (status !== 'all') histUrl += '&status=' + status;
+
+        const r2 = await fetch(histUrl);
+        const all = await r2.json();
+
+        document.getElementById('mtHistoryList').innerHTML = all.length
+          ? all.map(m => {
+              let pName = m.period;
+              if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+                pName = months[parseInt(m.period)-1] + ' ' + m.year;
+              } else {
+                pName = m.period + ' ' + m.year;
+              }
+
+              let stBadge = '';
+              if (m.status === 'paid') stBadge = '<span style="color:#1E4D31; font-weight:700; font-size:12px;">✓ Paid</span>';
+              else if (m.is_overdue || m.computed_status === 'overdue') stBadge = '<span style="color:#B91C1C; font-weight:700; font-size:12px;">⚠ Overdue</span>';
+              else stBadge = '<span style="color:#92400E; font-weight:700; font-size:12px;">⌛ Pending</span>';
+
+              return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid #E0E1D8;">
+                  <div>
+                    <div style="font-weight:700; font-size:14px; color:#111;">${pName} (${(m.billing_cycle||'monthly').toUpperCase()})</div>
+                    <div style="font-size:11px; color:#666;">Due: ${m.due_date || '-'} ${m.paid_date ? '&middot; Paid: ' + m.paid_date : ''}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="text-align:right;">
+                      <div style="font-weight:800; font-size:15px; color:#1E4D31;">₹${(m.amount||0).toLocaleString()}</div>
+                      <div>${stBadge}</div>
+                    </div>
+                    <button style="padding:6px 12px; background:#F4F5EC; border:1px solid #E0E1D8; border-radius:8px; font-weight:600; font-size:12px; cursor:pointer;" onclick='showInvoice(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Receipt</button>
+                  </div>
+                </div>`;
+            }).join('')
+          : '<div style="color:#999; text-align:center; padding:20px;">No maintenance history found matching filters.</div>';
+
+      } catch (err) {
+        console.error("Error loading maintenance for resident:", err);
+      }
+    }
+
+    function showCurrentInvoice() {
+      if (currentMaintenanceRecord) showInvoice(currentMaintenanceRecord);
+      else alert('No statement available currently.');
     }
 
     function showInvoice(m) {
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      const statusText = m.status === 'paid' ? 'Paid' : 'Pending';
-      const invNo = 'INV-' + m.year + '-' + m.month + '-' + String(m.user_id).padStart(3,'0');
+      let periodName = m.period;
+      if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+        periodName = months[parseInt(m.period)-1] + ' ' + m.year;
+      } else {
+        periodName = m.period + ' ' + m.year;
+      }
+
+      document.getElementById('invBadge').textContent = m.status === 'paid' ? 'OFFICIAL PAYMENT RECEIPT' : 'MAINTENANCE INVOICE';
+      document.getElementById('invBadge').style.background = m.status === 'paid' ? '#E8EFEA' : '#FEF3C7';
+      document.getElementById('invBadge').style.color = m.status === 'paid' ? '#1E4D31' : '#92400E';
+      document.getElementById('invNo').textContent = m.receipt_no || ('INV-' + m.year + '-' + m.id);
+
+      const bd = m.breakdown || {};
+      const base = bd.base_fee || m.amount || 0;
+      const water = bd.water_fee || 0;
+      const sec = bd.security_fee || 0;
+      const pen = bd.penalty || 0;
+      const tot = m.amount || (base + water + sec + pen);
+
       document.getElementById('invoiceBody').innerHTML = `
-        <div class="invoice-row"><span class="invoice-label">Invoice No.</span><span class="invoice-value">${invNo}</span></div>
-        <div class="invoice-row"><span class="invoice-label">Resident</span><span class="invoice-value">${esc(m.name || user.name)}</span></div>
-        <div class="invoice-row"><span class="invoice-label">Flat Number</span><span class="invoice-value">${m.flat_number || '-'}</span></div>
-        <div class="invoice-row"><span class="invoice-label">Period</span><span class="invoice-value">${months[parseInt(m.month)-1]} ${m.year}</span></div>
-        <div class="invoice-row"><span class="invoice-label">Status</span><span class="invoice-value" style="color:${m.status === 'paid' ? '#15803D' : '#B91C1C'}">${statusText}</span></div>
-        ${m.paid_date ? `<div class="invoice-row"><span class="invoice-label">Paid On</span><span class="invoice-value">${m.paid_date}</span></div>` : ''}
-        <div class="invoice-total"><span>Total Amount</span><span>\u20B9${Number(m.amount).toLocaleString()}</span></div>
-        <div style="text-align:center;margin-top:12px;font-size:11px;color:#999">${m.status === 'paid' ? '&#x2705; This invoice has been paid. Thank you!' : '&#x23F0; Payment pending. Please pay before the due date.'}</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#FAFBF9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:12px; border:1px solid #E0E1D8;">
+          <div>
+            <div><strong>Resident:</strong> ${esc(m.name || user.name)}</div>
+            <div style="margin-top:2px;"><strong>Flat Number:</strong> ${m.flat_number || '-'}</div>
+            <div style="margin-top:2px;"><strong>Flat Type:</strong> ${m.flat_type || '2 BHK'}</div>
+          </div>
+          <div>
+            <div><strong>Period:</strong> ${periodName}</div>
+            <div style="margin-top:2px;"><strong>Billing Cycle:</strong> ${(m.billing_cycle || 'monthly').toUpperCase()}</div>
+            <div style="margin-top:2px;"><strong>Due Date:</strong> ${m.due_date || '-'}</div>
+          </div>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:13px;">
+          <thead>
+            <tr style="background:#1E4D31; color:#fff; text-align:left;">
+              <th style="padding:8px 12px; border-radius:4px 0 0 4px;">Charge Head</th>
+              <th style="padding:8px 12px; text-align:right; border-radius:0 4px 4px 0;">Amount (INR)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Base Society Maintenance Fee</td><td style="padding:8px 12px; text-align:right;">₹${base.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Water & Sanitation Services</td><td style="padding:8px 12px; text-align:right;">₹${water.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Security & Common Area Maintenance</td><td style="padding:8px 12px; text-align:right;">₹${sec.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+            ${pen > 0 ? `<tr style="border-bottom:1px solid #E0E1D8; color:#C62828;"><td style="padding:8px 12px;">Overdue Penalty</td><td style="padding:8px 12px; text-align:right;">₹${pen.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>` : ''}
+          </tbody>
+          <tfoot>
+            <tr style="font-weight:800; font-size:14px; border-top:2px solid #1E4D31;">
+              <td style="padding:10px 12px;">Total Bill Amount</td>
+              <td style="padding:10px 12px; text-align:right; color:#1E4D31;">₹${tot.toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div style="background:#E9F4EE; padding:12px 16px; border-radius:8px; border:1px solid #C4E3D2; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div><strong>Payment Mode:</strong> ${m.payment_mode || (m.status === 'paid' ? 'UPI' : 'Pending')}</div>
+            <div style="margin-top:2px;"><strong>Transaction ID:</strong> ${m.transaction_id || (m.status === 'paid' ? 'TXN' + m.id : '-')}</div>
+            ${m.paid_date ? `<div style="margin-top:2px;"><strong>Paid On:</strong> ${m.paid_date}</div>` : ''}
+          </div>
+          <div style="font-weight:700; color:${m.status === 'paid' ? '#1E4D31' : '#B91C1C'}; text-transform:uppercase;">
+            ${m.status === 'paid' ? '✓ Paid & Settled' : '⌛ Payment Pending'}
+          </div>
+        </div>
       `;
       document.getElementById('invoiceModal').classList.add('show');
     }
+
+    // Pay Online Simulation Modal Logic
+    function openPayModal() {
+      if (!currentMaintenanceRecord) return;
+      document.getElementById('payModalAmount').textContent = '₹' + (currentMaintenanceRecord.amount || 0).toLocaleString();
+      document.getElementById('payModalPeriod').textContent = `Period: ${currentMaintenanceRecord.period} ${currentMaintenanceRecord.year}`;
+      document.getElementById('payModal').classList.add('show');
+    }
+
+    document.getElementById('payModalClose').addEventListener('click', () => document.getElementById('payModal').classList.remove('show'));
+    document.getElementById('payForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!currentMaintenanceRecord) return;
+
+      const payment_mode = document.getElementById('payMethod').value;
+      const transaction_id = 'ONLINE-' + Math.floor(10000000 + Math.random() * 90000000);
+
+      try {
+        const r = await fetch(API + '/maintenance/' + currentMaintenanceRecord.id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'paid', payment_mode, transaction_id, paid_date: new Date().toISOString().split('T')[0] })
+        });
+        const d = await r.json();
+        document.getElementById('payModal').classList.remove('show');
+        if (d.ok) {
+          alert('🎉 Payment successful! Your official society maintenance receipt has been generated.');
+          loadMaintenance();
+          loadDashboard();
+        } else {
+          alert('Payment processing failed: ' + d.error);
+        }
+      } catch (err) {
+        alert('Server connection error during payment.');
+      }
+    });
+
+    // PDF Download Logic
+    document.getElementById('invoiceDownload').addEventListener('click', () => {
+      const element = document.getElementById('printableInvoice');
+      const invNo = document.getElementById('invNo').textContent || 'Statement';
+      const opt = {
+        margin:       10,
+        filename:     `${invNo}_MahindraGardens.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      if (window.html2pdf) {
+        html2pdf().set(opt).from(element).save();
+      } else {
+        alert('PDF generator is ready. Please click print or retry in a moment.');
+      }
+    });
 
     // Fraud warnings
     async function loadFraudWarnings() {
@@ -535,6 +1016,7 @@
     function showMsg(text, type) { const el = document.getElementById('complaintMessage'); el.textContent = text; el.className = 'message ' + type; setTimeout(() => el.className = 'message', 3000); }
     function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
     render();
+
   </script>
 </body>
 </html>

@@ -323,17 +323,54 @@ def delete_event(event_id):
 
 # ── Complaints ────────────────────────────────────────────────────────────
 
+def _enrich_complaint_record(c, residents, users):
+    comp = dict(c)
+    uid = comp.get('user_id', '')
+    r = residents.get(uid)
+    u = users.get(uid)
+    comp['flat_number'] = r['flat_number'] if r else '-'
+    comp['user_name'] = comp.get('user_name') or (u['name'] if u else 'Resident')
+    comp['category'] = comp.get('category', 'General Maintenance')
+    comp['priority'] = comp.get('priority', 'medium')
+    comp['assigned_to_id'] = comp.get('assigned_to_id', '')
+    comp['assigned_to_name'] = comp.get('assigned_to_name') or comp.get('accepted_by', '')
+    comp['assigned_at'] = comp.get('assigned_at', '')
+    comp['rating'] = comp.get('rating', None)
+    comp['feedback'] = comp.get('feedback', '')
+    comp['feedback_at'] = comp.get('feedback_at', '')
+    return comp
+
 @app.route('/api/complaints', methods=['GET'])
 def get_complaints():
     user_id = request.args.get('user_id')
     warnings = request.args.get('warnings')
+    category = request.args.get('category')
+    status = request.args.get('status')
+    assigned_to_id = request.args.get('assigned_to_id')
+    priority = request.args.get('priority')
+
     complaints = _load('complaints')
+    residents = {r['user_id']: r for r in _load('residents')}
+    users = {u['id']: u for u in _load('users')}
+
     if warnings and user_id:
         return jsonify([{'id': c['id'], 'title': c.get('title'), 'resolved_at': c.get('resolved_at')} for c in complaints if c.get('user_id') == user_id and c.get('status') == 'discarded'])
+
+    enriched = [_enrich_complaint_record(c, residents, users) for c in complaints]
+
     if user_id:
-        complaints = [c for c in complaints if c.get('user_id') == user_id]
-    complaints.sort(key=lambda x: x.get('created_at', ''), reverse=True)
-    return jsonify(complaints)
+        enriched = [c for c in enriched if c['user_id'] == user_id]
+    if category and category != 'all':
+        enriched = [c for c in enriched if c['category'] == category]
+    if status and status != 'all':
+        enriched = [c for c in enriched if c['status'] == status]
+    if assigned_to_id and assigned_to_id != 'all':
+        enriched = [c for c in enriched if c['assigned_to_id'] == assigned_to_id or c['assigned_to_name'] == assigned_to_id]
+    if priority and priority != 'all':
+        enriched = [c for c in enriched if c['priority'] == priority]
+
+    enriched.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+    return jsonify(enriched)
 
 @app.route('/api/complaints', methods=['POST'])
 def raise_complaint():
@@ -342,36 +379,100 @@ def raise_complaint():
     user_name = data.get('user_name', '').strip()
     title = data.get('title', '').strip()
     description = data.get('description', '').strip()
+    category = data.get('category', 'General Maintenance').strip()
+    priority = data.get('priority', 'medium').strip()
+
     if not user_id or not title or not description:
         return jsonify({'ok': False, 'error': 'Title and description are required.'}), 400
+
     complaints = _load('complaints')
-    complaints.append({'id': _next_id('complaints'), 'user_id': user_id, 'user_name': user_name, 'title': title, 'description': description, 'status': 'open', 'created_at': _now(), 'resolution': '', 'resolved_at': '', 'accepted_by': '', 'fraud_warning': 0})
+    cid = _next_id('complaints')
+    new_comp = {
+        'id': cid,
+        'user_id': user_id,
+        'user_name': user_name,
+        'title': title,
+        'description': description,
+        'category': category,
+        'priority': priority,
+        'status': 'open',
+        'created_at': _now(),
+        'assigned_to_id': '',
+        'assigned_to_name': '',
+        'assigned_at': '',
+        'accepted_by': '',
+        'resolution': '',
+        'resolved_at': '',
+        'rating': None,
+        'feedback': '',
+        'feedback_at': '',
+        'fraud_warning': 0
+    }
+    complaints.append(new_comp)
     _save('complaints', complaints)
-    return jsonify({'ok': True, 'message': 'Complaint registered successfully!'}), 201
+    return jsonify({'ok': True, 'message': 'Complaint registered successfully!', 'complaint': new_comp}), 201
 
 @app.route('/api/complaints/<int:complaint_id>', methods=['PATCH'])
 def update_complaint(complaint_id):
     data = request.get_json()
-    status = data.get('status')
-    if status not in ('open', 'in_progress', 'resolved', 'discarded'):
-        return jsonify({'ok': False, 'error': 'Invalid status.'}), 400
-    resolution = data.get('resolution', '').strip()
-    accepted_by = data.get('accepted_by', '').strip()
     now = _now()
     complaints = _load('complaints')
+    found = False
+
     for c in complaints:
         if c['id'] == complaint_id:
-            if status == 'resolved' and resolution:
-                c['status'] = status; c['resolution'] = resolution; c['resolved_at'] = now
-            elif status == 'in_progress':
-                c['status'] = status; c['accepted_by'] = accepted_by; c['resolved_at'] = now
-            elif status == 'discarded':
-                c['status'] = status; c['resolved_at'] = now; c['fraud_warning'] = 1
-            else:
+            found = True
+            
+            # Status update
+            if 'status' in data:
+                status = data['status']
+                if status not in ('open', 'in_progress', 'resolved', 'discarded'):
+                    return jsonify({'ok': False, 'error': 'Invalid status.'}), 400
                 c['status'] = status
+                
+                if status == 'resolved':
+                    if 'resolution' in data:
+                        c['resolution'] = data['resolution'].strip()
+                    c['resolved_at'] = now
+                elif status == 'in_progress':
+                    if 'assigned_to_name' in data or 'accepted_by' in data:
+                        staff_name = data.get('assigned_to_name') or data.get('accepted_by', '').strip()
+                        c['assigned_to_name'] = staff_name
+                        c['accepted_by'] = staff_name
+                    if 'assigned_to_id' in data:
+                        c['assigned_to_id'] = data['assigned_to_id']
+                    c['assigned_at'] = now
+                elif status == 'discarded':
+                    c['resolved_at'] = now
+                    c['fraud_warning'] = 1
+
+            # Direct Staff Assignment (without changing status or while setting in_progress)
+            if 'assigned_to_id' in data and 'status' not in data:
+                c['assigned_to_id'] = data['assigned_to_id']
+                c['assigned_to_name'] = data.get('assigned_to_name', '')
+                c['accepted_by'] = data.get('assigned_to_name', '')
+                c['assigned_at'] = now
+                if c['status'] == 'open':
+                    c['status'] = 'in_progress'
+
+            # Resident Rating & Feedback
+            if 'rating' in data:
+                c['rating'] = int(data['rating'])
+                c['feedback'] = data.get('feedback', '').strip()
+                c['feedback_at'] = now
+
+            if 'category' in data:
+                c['category'] = data['category']
+            if 'priority' in data:
+                c['priority'] = data['priority']
+
             break
+
+    if not found:
+        return jsonify({'ok': False, 'error': 'Complaint record not found.'}), 404
+
     _save('complaints', complaints)
-    return jsonify({'ok': True, 'message': 'Complaint updated.'})
+    return jsonify({'ok': True, 'message': 'Complaint updated successfully.'})
 
 @app.route('/api/complaints/<int:complaint_id>', methods=['DELETE'])
 def delete_complaint(complaint_id):
@@ -379,6 +480,7 @@ def delete_complaint(complaint_id):
     complaints = [c for c in complaints if c['id'] != complaint_id]
     _save('complaints', complaints)
     return jsonify({'ok': True, 'message': 'Complaint deleted.'})
+
 
 # ── Residents ─────────────────────────────────────────────────────────────
 
@@ -544,93 +646,264 @@ def update_resident_by_user(user_id):
 
 # ── Maintenance ──────────────────────────────────────────────────────────
 
+def _enrich_maintenance_record(raw_m, users, residents):
+    m = dict(raw_m)
+    now_str = _today()
+    billing_cycle = m.get('billing_cycle', 'monthly')
+    period = str(m.get('period') or m.get('month') or '01')
+    year = str(m.get('year', '2026'))
+    
+    # Breakdown handling
+    bd = m.get('breakdown')
+    if not bd:
+        tot = float(m.get('amount', 0))
+        bd = {'base_fee': tot, 'water_fee': 0.0, 'security_fee': 0.0, 'penalty': 0.0}
+    
+    amount = float(sum(bd.values()))
+    m['amount'] = amount
+    m['breakdown'] = bd
+    m['billing_cycle'] = billing_cycle
+    m['period'] = period
+    m['month'] = m.get('month') or period
+    m['year'] = year
+    
+    due_date = m.get('due_date', '')
+    if not due_date:
+        if billing_cycle == 'monthly':
+            due_date = f"{year}-{period.zfill(2)}-15"
+        else:
+            q_months = {'Q1': '03-31', 'Q2': '06-30', 'Q3': '09-30', 'Q4': '12-31'}
+            due_date = f"{year}-{q_months.get(period, '03-31')}"
+    m['due_date'] = due_date
+
+    status = m.get('status', 'pending')
+    is_overdue = False
+    if status == 'pending' and due_date and due_date < now_str:
+        is_overdue = True
+        m['computed_status'] = 'overdue'
+    else:
+        m['computed_status'] = status
+    m['is_overdue'] = is_overdue
+
+    m['payment_mode'] = m.get('payment_mode') or ('UPI' if status == 'paid' else '')
+    m['transaction_id'] = m.get('transaction_id') or (f"TXN{m.get('id',0):06d}" if status == 'paid' else '')
+    m['receipt_no'] = m.get('receipt_no') or (f"REC-{year}-{m.get('id',0):04d}" if status == 'paid' else '')
+    
+    u = users.get(m.get('user_id', ''))
+    m['name'] = u['name'] if u else 'Resident Account'
+    r = residents.get(m.get('user_id', ''))
+    m['flat_number'] = r['flat_number'] if r else '-'
+    m['block'] = r['block'] if r else '-'
+    m['flat_type'] = r['flat_type'] if r else '-'
+    return m
+
 @app.route('/api/maintenance', methods=['GET'])
 def get_maintenance():
     user_id = request.args.get('user_id')
+    billing_cycle = request.args.get('billing_cycle')
+    period = request.args.get('period')
+    year = request.args.get('year')
+    status = request.args.get('status')
+
     records = _load('maintenance')
     users = {u['id']: u for u in _load('users')}
     residents = {r['user_id']: r for r in _load('residents')}
+    
+    enriched = [_enrich_maintenance_record(m, users, residents) for m in records]
+
     if user_id:
-        records = [m for m in records if m['user_id'] == user_id]
-    records.sort(key=lambda x: (int(x.get('year', 0)), int(x.get('month', 0))), reverse=True)
-    for m in records:
-        u = users.get(m.get('user_id', ''))
-        m['name'] = u['name'] if u else 'Unknown'
-        if not user_id:
-            rr = residents.get(m.get('user_id', ''))
-            m['flat_number'] = rr['flat_number'] if rr else ''
-    return jsonify(records)
+        enriched = [m for m in enriched if m['user_id'] == user_id]
+    if billing_cycle:
+        enriched = [m for m in enriched if m['billing_cycle'] == billing_cycle]
+    if period:
+        enriched = [m for m in enriched if m['period'] == period or m['month'] == period]
+    if year:
+        enriched = [m for m in enriched if str(m['year']) == str(year)]
+    if status:
+        if status == 'overdue':
+            enriched = [m for m in enriched if m['computed_status'] == 'overdue']
+        else:
+            enriched = [m for m in enriched if m['status'] == status]
+
+    enriched.sort(key=lambda x: (int(x.get('year', 0)), str(x.get('period', ''))), reverse=True)
+    return jsonify(enriched)
 
 @app.route('/api/maintenance/current', methods=['GET'])
 def get_current_maintenance():
     user_id = request.args.get('user_id')
     if not user_id:
         return jsonify({'error': 'user_id required'}), 400
-    now = datetime.datetime.now()
-    month = f'{now.month:02d}'
-    year = str(now.year)
+    
     records = _load('maintenance')
-    for m in records:
-        if m['user_id'] == user_id and m['month'] == month and m['year'] == year:
-            user = _get_user_by_uid(user_id)
-            m['name'] = user['name'] if user else ''
-            r = _get_resident_by_uid(user_id)
-            m['flat_number'] = r['flat_number'] if r else ''
-            return jsonify(m)
+    users = {u['id']: u for u in _load('users')}
+    residents = {r['user_id']: r for r in _load('residents')}
+    
+    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if m['user_id'] == user_id]
+    
+    # Priority: pending/overdue records first, then latest record
+    pending = [m for m in user_records if m['status'] == 'pending']
+    if pending:
+        pending.sort(key=lambda x: x['due_date'])
+        return jsonify(pending[0])
+    
+    if user_records:
+        user_records.sort(key=lambda x: (int(x.get('year', 0)), str(x.get('period', ''))), reverse=True)
+        return jsonify(user_records[0])
+        
     return jsonify(None)
 
 @app.route('/api/maintenance', methods=['POST'])
 def create_maintenance():
     data = request.get_json()
     user_id = data.get('user_id')
-    month = data.get('month')
-    year = data.get('year')
-    amount = data.get('amount', 0)
+    billing_cycle = data.get('billing_cycle', 'monthly')
+    period = data.get('period') or data.get('month')
+    year = str(data.get('year', datetime.datetime.now().year))
+    
+    if not user_id or not period or not year:
+        return jsonify({'ok': False, 'error': 'user_id, period (or month), and year are required.'}), 400
+    
+    base_fee = float(data.get('base_fee', data.get('amount', 0)))
+    water_fee = float(data.get('water_fee', 0))
+    security_fee = float(data.get('security_fee', 0))
+    penalty = float(data.get('penalty', 0))
+    
+    bd = {'base_fee': base_fee, 'water_fee': water_fee, 'security_fee': security_fee, 'penalty': penalty}
+    amount = sum(bd.values())
+    
+    due_date = data.get('due_date') or (f"{year}-{period.zfill(2)}-15" if billing_cycle == 'monthly' else f"{year}-03-31")
     status = data.get('status', 'pending')
-    if not user_id or not month or not year:
-        return jsonify({'ok': False, 'error': 'user_id, month, and year are required.'}), 400
+    
     records = _load('maintenance')
     for m in records:
-        if m['user_id'] == user_id and m['month'] == month and m['year'] == year:
-            return jsonify({'ok': False, 'error': 'Maintenance record already exists for this period.'}), 409
-    records.append({'id': _next_id('maintenance'), 'user_id': user_id, 'month': month, 'year': year, 'amount': float(amount), 'status': status, 'paid_date': '', 'created_at': _now()})
+        if m['user_id'] == user_id and m.get('period', m.get('month')) == period and str(m.get('year')) == year and m.get('billing_cycle', 'monthly') == billing_cycle:
+            return jsonify({'ok': False, 'error': f'Maintenance record already exists for period {period} {year}.'}), 409
+            
+    mid = _next_id('maintenance')
+    new_rec = {
+        'id': mid,
+        'user_id': user_id,
+        'billing_cycle': billing_cycle,
+        'period': period,
+        'month': period if billing_cycle == 'monthly' else '',
+        'year': year,
+        'breakdown': bd,
+        'amount': amount,
+        'due_date': due_date,
+        'status': status,
+        'paid_date': _today() if status == 'paid' else '',
+        'payment_mode': data.get('payment_mode', 'UPI' if status == 'paid' else ''),
+        'transaction_id': data.get('transaction_id', f"TXN{mid:06d}" if status == 'paid' else ''),
+        'receipt_no': f"REC-{year}-{mid:04d}" if status == 'paid' else '',
+        'created_at': _now()
+    }
+    records.append(new_rec)
     _save('maintenance', records)
-    return jsonify({'ok': True, 'message': 'Maintenance record created!'}), 201
+    return jsonify({'ok': True, 'message': 'Maintenance record created!', 'record': new_rec}), 201
 
 @app.route('/api/maintenance/<int:mid>', methods=['PATCH'])
 def update_maintenance(mid):
     data = request.get_json()
     status = data.get('status')
-    if status not in ('paid', 'pending'):
+    if status and status not in ('paid', 'pending'):
         return jsonify({'ok': False, 'error': 'Invalid status.'}), 400
-    paid_date = _today() if status == 'paid' else ''
+        
     records = _load('maintenance')
+    found = False
     for m in records:
         if m['id'] == mid:
-            m['status'] = status; m['paid_date'] = paid_date
+            found = True
+            if status:
+                m['status'] = status
+                if status == 'paid':
+                    m['paid_date'] = data.get('paid_date') or _today()
+                    m['payment_mode'] = data.get('payment_mode') or m.get('payment_mode') or 'UPI'
+                    m['transaction_id'] = data.get('transaction_id') or m.get('transaction_id') or f"TXN{mid:06d}"
+                    if not m.get('receipt_no'):
+                        m['receipt_no'] = f"REC-{m.get('year', '2026')}-{mid:04d}"
+                else:
+                    m['paid_date'] = ''
+                    m['payment_mode'] = ''
+                    m['transaction_id'] = ''
+                    m['receipt_no'] = ''
+            
+            if 'breakdown' in data:
+                m['breakdown'] = data['breakdown']
+                m['amount'] = sum(data['breakdown'].values())
+            elif 'amount' in data:
+                m['amount'] = float(data['amount'])
+                m['breakdown'] = {'base_fee': m['amount'], 'water_fee': 0.0, 'security_fee': 0.0, 'penalty': 0.0}
+                
+            if 'due_date' in data:
+                m['due_date'] = data['due_date']
             break
+            
+    if not found:
+        return jsonify({'ok': False, 'error': 'Maintenance record not found.'}), 404
+        
     _save('maintenance', records)
-    return jsonify({'ok': True, 'message': 'Maintenance updated.'})
+    return jsonify({'ok': True, 'message': 'Maintenance record updated successfully.'})
 
 @app.route('/api/maintenance/bulk', methods=['POST'])
 def bulk_create_maintenance():
     data = request.get_json()
-    month = data.get('month')
-    year = data.get('year')
-    amount = data.get('amount', 0)
-    if not month or not year:
-        return jsonify({'ok': False, 'error': 'month and year required.'}), 400
+    billing_cycle = data.get('billing_cycle', 'monthly')
+    period = data.get('period') or data.get('month')
+    year = str(data.get('year', datetime.datetime.now().year))
+    
+    base_fee = float(data.get('base_fee', data.get('amount', 2000)))
+    water_fee = float(data.get('water_fee', 0))
+    security_fee = float(data.get('security_fee', 0))
+    
+    due_date = data.get('due_date') or (f"{year}-{period.zfill(2)}-15" if billing_cycle == 'monthly' else f"{year}-03-31")
+    
+    if not period or not year:
+        return jsonify({'ok': False, 'error': 'period and year required.'}), 400
+        
     residents = _load('residents')
     records = _load('maintenance')
     count = 0
-    existing_set = {(m['user_id'], m['month'], m['year']) for m in records}
+    existing_set = {(m['user_id'], m.get('period', m.get('month')), str(m['year']), m.get('billing_cycle', 'monthly')) for m in records}
+    
     for r in residents:
         uid = r['user_id']
-        if (uid, month, year) not in existing_set:
-            records.append({'id': _next_id('maintenance'), 'user_id': uid, 'month': month, 'year': year, 'amount': float(amount), 'status': 'pending', 'paid_date': '', 'created_at': _now()})
+        if (uid, period, year, billing_cycle) not in existing_set:
+            # Adjust fee based on flat type multiplier if desired
+            flat_type = r.get('flat_type', '2 BHK')
+            mult = 1.0
+            if '3 BHK' in flat_type: mult = 1.2
+            elif 'Villa' in flat_type: mult = 1.5
+            elif '1 BHK' in flat_type: mult = 0.8
+            
+            b_fee = round(base_fee * mult, 2)
+            w_fee = round(water_fee, 2)
+            s_fee = round(security_fee, 2)
+            bd = {'base_fee': b_fee, 'water_fee': w_fee, 'security_fee': s_fee, 'penalty': 0.0}
+            tot_amt = sum(bd.values())
+            
+            mid = _next_id('maintenance')
+            records.append({
+                'id': mid,
+                'user_id': uid,
+                'billing_cycle': billing_cycle,
+                'period': period,
+                'month': period if billing_cycle == 'monthly' else '',
+                'year': year,
+                'breakdown': bd,
+                'amount': tot_amt,
+                'due_date': due_date,
+                'status': 'pending',
+                'paid_date': '',
+                'payment_mode': '',
+                'transaction_id': '',
+                'receipt_no': '',
+                'created_at': _now()
+            })
             count += 1
+            
     _save('maintenance', records)
-    return jsonify({'ok': True, 'message': f'{count} maintenance records created.'})
+    return jsonify({'ok': True, 'message': f'{count} maintenance records created for period {period} ({billing_cycle.title()}).'})
+
 
 @app.route('/')
 def serve_index():

@@ -15,9 +15,12 @@
     "month": "07",
     "year": "2026",
     "amount": 2000.0,
-    "status": "pending",
-    "paid_date": "",
-    "created_at": "2026-07-10 18:11"
+    "status": "paid",
+    "paid_date": "2026-08-06",
+    "created_at": "2026-07-10 18:11",
+    "payment_mode": "UPI",
+    "transaction_id": "ONLINE-53648912",
+    "receipt_no": "REC-2026-0002"
   },
   {
     "id": 3,
@@ -58,5 +61,49 @@
     "status": "paid",
     "paid_date": "2026-06-18",
     "created_at": "2026-05-01"
+  },
+  {
+    "id": 7,
+    "user_id": "R0qITL9xk1Rp46S2xvwsBrEHz3m1",
+    "billing_cycle": "quarterly",
+    "period": "Q3",
+    "month": "",
+    "year": "2026",
+    "breakdown": {
+      "base_fee": 3000.0,
+      "water_fee": 400.0,
+      "security_fee": 300.0,
+      "penalty": 0.0
+    },
+    "amount": 3700.0,
+    "due_date": "2026-09-30",
+    "status": "paid",
+    "paid_date": "2026-08-06",
+    "payment_mode": "Card",
+    "transaction_id": "ONLINE-58028410",
+    "receipt_no": "REC-2026-0007",
+    "created_at": "2026-08-06 15:00"
+  },
+  {
+    "id": 7,
+    "user_id": "VgeDJ43x5eZvKsQ7TLPrsBP9eA53",
+    "billing_cycle": "quarterly",
+    "period": "Q3",
+    "month": "",
+    "year": "2026",
+    "breakdown": {
+      "base_fee": 3600.0,
+      "water_fee": 400.0,
+      "security_fee": 300.0,
+      "penalty": 0.0
+    },
+    "amount": 4300.0,
+    "due_date": "2026-09-30",
+    "status": "pending",
+    "paid_date": "",
+    "payment_mode": "",
+    "transaction_id": "",
+    "receipt_no": "",
+    "created_at": "2026-08-06 15:00"
   }
 ]

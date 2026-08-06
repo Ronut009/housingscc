@@ -658,6 +658,7 @@
           </div>
           <div style="display:flex; gap:8px;" id="filterBtns">
             <button class="btn btn-sm btn-outline active-filter" onclick="loadComplaints('all')">All</button>
+            <button class="btn btn-sm btn-outline" onclick="loadComplaints('my_assigned')">Assigned to Me</button>
             <button class="btn btn-sm btn-outline" onclick="loadComplaints('open')">Open</button>
             <button class="btn btn-sm btn-outline" onclick="loadComplaints('in_progress')">Active</button>
             <button class="btn btn-sm btn-outline" onclick="loadComplaints('resolved')">Resolved</button>
@@ -902,7 +903,13 @@
     async function loadComplaints(filter) {
       const r = await fetch(API + '/complaints'); 
       const list = await r.json();
-      const filtered = filter === 'all' ? list : list.filter(c => c.status === filter);
+      
+      let filtered = list;
+      if (filter === 'my_assigned') {
+        filtered = list.filter(c => String(c.assigned_to_id) === String(user.id) || c.assigned_to_name === user.name || c.accepted_by === user.name);
+      } else if (filter !== 'all') {
+        filtered = list.filter(c => c.status === filter);
+      }
       
       document.querySelectorAll('#filterBtns .btn').forEach(b => { 
         b.classList.remove('active-filter'); 
@@ -912,20 +919,43 @@
       });
       
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const priColors = {
+        'emergency': '#B91C1C',
+        'high': '#D97706',
+        'medium': '#1E4D31',
+        'low': '#4B5563'
+      };
+      const badgeMap = {
+        'open': 'badge-open',
+        'in_progress': 'badge-in_progress',
+        'resolved': 'badge-resolved',
+        'discarded': 'badge-discarded'
+      };
       
       document.getElementById('complaintTable').innerHTML = filtered.length
         ? filtered.map(c => {
             const dateVal = new Date(c.created_at + 'Z');
-            const dateFormatted = isNaN(dateVal.getTime()) ? c.created_at : `${dateVal.getDate()} ${months[dateVal.getMonth()]} ${dateVal.getFullYear()}`;
+            const dateFormatted = isNaN(dateVal.getTime()) ? (c.created_at || '-') : `${dateVal.getDate()} ${months[dateVal.getMonth()]} ${dateVal.getFullYear()}`;
             
-            let actions = '';
-            const badgeMap = {
-              'open': 'badge-open',
-              'in_progress': 'badge-in_progress',
-              'resolved': 'badge-resolved',
-              'discarded': 'badge-discarded'
-            };
+            const cat = c.category || 'General Maintenance';
+            const pri = c.priority || 'medium';
 
+            let assignedHtml = '';
+            if (c.assigned_to_name) {
+              assignedHtml = `<div style="font-size:11px; font-weight:700; color:var(--primary); margin-top:2px;"><i class="fa-solid fa-user-gear"></i> ${esc(c.assigned_to_name)}</div>`;
+            }
+
+            let feedbackDisplay = '';
+            if (c.rating) {
+              const stars = '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating);
+              feedbackDisplay = `
+                <div style="margin-top:6px; padding:6px 10px; background:#FAFBF9; border-radius:6px; border:1px solid var(--border-light); font-size:11px;">
+                  <div style="color:#D9A74A; font-weight:800; font-size:13px;">${stars} (${c.rating}/5)</div>
+                  ${c.feedback ? `<div style="color:var(--text-muted); font-style:italic;">"${esc(c.feedback)}"</div>` : ''}
+                </div>`;
+            }
+
+            let actions = '';
             if (c.status === 'open') {
               actions = `
                 <div class="actions">
@@ -950,13 +980,22 @@
             
             return `
               <tr>
-                <td><strong>${esc(c.user_name)}</strong></td>
                 <td>
-                  <strong style="color:var(--primary);">${esc(c.title)}</strong>
-                  <div class="complaint-desc">${esc(c.description)}</div>
-                  ${c.resolution ? '<div class="resolution-text"><i class="fa-solid fa-square-check"></i> ' + esc(c.resolution) + '</div>' : ''}
+                  <strong>${esc(c.user_name)}</strong>
+                  <div style="font-size:11px; color:var(--text-muted);">Flat: <strong style="color:var(--primary);">${esc(c.flat_number || '-')}</strong></div>
                 </td>
-                <td><span class="badge ${badgeMap[c.status]}">${c.status.replace('_',' ')}</span></td>
+                <td>
+                  <div style="font-size:10px; font-weight:700; color:var(--primary); text-transform:uppercase;">${esc(cat)}</div>
+                  <strong style="color:var(--text-dark);">${esc(c.title)}</strong>
+                  <div class="complaint-desc">${esc(c.description)}</div>
+                  ${assignedHtml}
+                  ${c.resolution ? '<div class="resolution-text"><i class="fa-solid fa-square-check"></i> ' + esc(c.resolution) + '</div>' : ''}
+                  ${feedbackDisplay}
+                </td>
+                <td>
+                  <span class="badge ${badgeMap[c.status]}">${c.status.replace('_',' ')}</span>
+                  <div style="margin-top:4px;"><span style="font-size:10px; font-weight:700; background:#F3F4F6; color:${priColors[pri]||'#444'}; padding:2px 6px; border-radius:10px; text-transform:uppercase;">${pri}</span></div>
+                </td>
                 <td class="complaint-meta">${dateFormatted}</td>
                 <td>${actions}</td>
               </tr>`;
@@ -1051,33 +1090,53 @@
     }
 
 
-    // ── MAINTENANCE SECTION (READ-ONLY) ──────────────────────────────
+    // ── MAINTENANCE SECTION (STAFF ROLL) ──────────────────────────────
     async function loadMaintenanceStaff() {
       const r = await fetch(API + '/maintenance'); 
       const all = await r.json();
-      const now = new Date(); 
-      const month = String(now.getMonth()+1).padStart(2,'0'); 
-      const year = now.getFullYear();
-      
-      const current = all.filter(m => m.month === month && String(m.year) === String(year));
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       
-      document.getElementById('mtTotal').textContent = current.length;
-      document.getElementById('mtPaid').textContent = current.filter(m => m.status === 'paid').length;
-      document.getElementById('mtPending').textContent = current.filter(m => m.status === 'pending').length;
+      const total = all.length;
+      const paid = all.filter(m => m.status === 'paid').length;
+      const pending = all.filter(m => m.status === 'pending' && !m.is_overdue).length;
+      const overdue = all.filter(m => m.is_overdue || m.computed_status === 'overdue').length;
+      
+      document.getElementById('mtTotal').textContent = total;
+      document.getElementById('mtPaid').textContent = paid;
+      document.getElementById('mtPending').textContent = pending + overdue;
       
       document.getElementById('mtTable').innerHTML = all.length
-        ? all.map(m => `
-            <tr>
-              <td><strong>${esc(m.name || 'Resident Account')}</strong></td>
-              <td><span style="font-weight:600; color:var(--primary);">${esc(m.flat_number || '-')}</span></td>
-              <td><strong>${months[parseInt(m.month)-1]} ${m.year}</strong></td>
-              <td><strong>₹${(m.amount || 0).toLocaleString()}</strong></td>
-              <td><span class="badge ${m.status==='paid'?'badge-resolved':'badge-open'}">${m.status}</span></td>
-              <td style="font-size:11px;color:var(--text-muted); font-weight:600;">${m.paid_date || '-'}</td>
-            </tr>`).join('')
+        ? all.map(m => {
+            let periodName = m.period;
+            if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+              periodName = months[parseInt(m.period)-1] + ' ' + m.year;
+            } else {
+              periodName = m.period + ' ' + m.year;
+            }
+
+            let badge = '';
+            if (m.status === 'paid') badge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
+            else if (m.is_overdue || m.computed_status === 'overdue') badge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;">Overdue</span>';
+            else badge = '<span class="badge badge-open">Pending</span>';
+
+            const bd = m.breakdown || {};
+            const base = bd.base_fee || m.amount || 0;
+            const water = bd.water_fee || 0;
+            const sec = bd.security_fee || 0;
+
+            return `
+              <tr>
+                <td><strong>${esc(m.name || 'Resident Account')}</strong></td>
+                <td><span style="font-weight:600; color:var(--primary);">${esc(m.flat_number || '-')}</span> (${esc(m.flat_type || '2 BHK')})</td>
+                <td><strong>${periodName}</strong> <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">${m.billing_cycle || 'monthly'}</div></td>
+                <td><strong>₹${(m.amount || 0).toLocaleString()}</strong> <div style="font-size:10px; color:var(--text-muted);">Base ₹${base} | Wtr ₹${water} | Sec ₹${sec}</div></td>
+                <td>${badge}</td>
+                <td style="font-size:11px;color:var(--text-muted); font-weight:600;">${m.paid_date ? m.paid_date + ' (' + (m.payment_mode || 'UPI') + ')' : 'Due: ' + (m.due_date || '-')}</td>
+              </tr>`;
+          }).join('')
         : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No payment records found.</p></td></tr>`;
     }
+
 
 
     // ── GENERAL UTILITY FUNCTIONS ─────────────────────────────────────
