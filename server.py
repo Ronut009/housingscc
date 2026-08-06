@@ -122,7 +122,20 @@ def signup():
 
     if role == 'resident':
         residents = _load('residents')
-        residents.append({'id': _next_id('residents'), 'user_id': uid, 'flat_number': 'TBD', 'family_members': 1, 'occupation': '', 'phone': ''})
+        residents.append({
+            'id': _next_id('residents'),
+            'user_id': uid,
+            'flat_number': 'TBD',
+            'block': 'Block A',
+            'floor': '1st Floor',
+            'flat_type': '2 BHK',
+            'family_members': 1,
+            'family_members_list': '',
+            'occupation': '',
+            'phone': '',
+            'resident_type': 'owner',
+            'occupancy_status': 'occupied'
+        })
         _save('residents', residents)
 
     return jsonify({'ok': True, 'message': 'Account created successfully!', 'user': {'id': uid, 'name': name, 'email': email, 'role': role}}), 201
@@ -378,6 +391,12 @@ def get_residents():
         u = users.get(r.get('user_id', ''))
         r['name'] = u['name'] if u else 'Unknown'
         r['email'] = u['email'] if u else ''
+        r['block'] = r.get('block', 'Block A')
+        r['floor'] = r.get('floor', '1st Floor')
+        r['flat_type'] = r.get('flat_type', '2 BHK')
+        r['family_members_list'] = r.get('family_members_list', '')
+        r['resident_type'] = r.get('resident_type', 'owner')
+        r['occupancy_status'] = r.get('occupancy_status', 'occupied')
     return jsonify(residents)
 
 @app.route('/api/residents', methods=['POST'])
@@ -385,15 +404,35 @@ def add_resident():
     data = request.get_json()
     user_id = data.get('user_id')
     flat_number = data.get('flat_number', '').strip().upper()
+    block = data.get('block', 'Block A').strip()
+    floor = data.get('floor', '1st Floor').strip()
+    flat_type = data.get('flat_type', '2 BHK').strip()
     family_members = data.get('family_members', 1)
+    family_members_list = data.get('family_members_list', '').strip()
     occupation = data.get('occupation', '').strip()
     phone = data.get('phone', '').strip()
+    resident_type = data.get('resident_type', 'owner').strip()
+    occupancy_status = data.get('occupancy_status', 'occupied').strip()
+
     if not user_id or not flat_number:
         return jsonify({'ok': False, 'error': 'User and flat number are required.'}), 400
     if _get_resident_by_uid(user_id):
         return jsonify({'ok': False, 'error': 'Resident already exists for this user.'}), 409
     residents = _load('residents')
-    residents.append({'id': _next_id('residents'), 'user_id': user_id, 'flat_number': flat_number, 'family_members': family_members, 'occupation': occupation, 'phone': phone})
+    residents.append({
+        'id': _next_id('residents'),
+        'user_id': user_id,
+        'flat_number': flat_number,
+        'block': block,
+        'floor': floor,
+        'flat_type': flat_type,
+        'family_members': family_members,
+        'family_members_list': family_members_list,
+        'occupation': occupation,
+        'phone': phone,
+        'resident_type': resident_type,
+        'occupancy_status': occupancy_status
+    })
     _save('residents', residents)
     return jsonify({'ok': True, 'message': 'Resident added!'}), 201
 
@@ -401,15 +440,31 @@ def add_resident():
 def update_resident(resident_id):
     data = request.get_json()
     flat_number = data.get('flat_number', '').strip().upper()
+    block = data.get('block', 'Block A').strip()
+    floor = data.get('floor', '1st Floor').strip()
+    flat_type = data.get('flat_type', '2 BHK').strip()
     family_members = data.get('family_members', 1)
+    family_members_list = data.get('family_members_list', '').strip()
     occupation = data.get('occupation', '').strip()
     phone = data.get('phone', '').strip()
+    resident_type = data.get('resident_type', 'owner').strip()
+    occupancy_status = data.get('occupancy_status', 'occupied').strip()
+
     if not flat_number:
         return jsonify({'ok': False, 'error': 'Flat number is required.'}), 400
     residents = _load('residents')
     for r in residents:
         if r['id'] == resident_id:
-            r['flat_number'] = flat_number; r['family_members'] = family_members; r['occupation'] = occupation; r['phone'] = phone
+            r['flat_number'] = flat_number
+            r['block'] = block
+            r['floor'] = floor
+            r['flat_type'] = flat_type
+            r['family_members'] = family_members
+            r['family_members_list'] = family_members_list
+            r['occupation'] = occupation
+            r['phone'] = phone
+            r['resident_type'] = resident_type
+            r['occupancy_status'] = occupancy_status
             break
     _save('residents', residents)
     return jsonify({'ok': True, 'message': 'Resident updated!'})
@@ -429,15 +484,28 @@ def get_resident_by_user(user_id):
     user = _get_user_by_uid(user_id)
     r['name'] = user['name'] if user else ''
     r['email'] = user['email'] if user else ''
+    r['block'] = r.get('block', 'Block A')
+    r['floor'] = r.get('floor', '1st Floor')
+    r['flat_type'] = r.get('flat_type', '2 BHK')
+    r['family_members_list'] = r.get('family_members_list', '')
+    r['resident_type'] = r.get('resident_type', 'owner')
+    r['occupancy_status'] = r.get('occupancy_status', 'occupied')
     return jsonify(r)
 
 @app.route('/api/resident/<user_id>', methods=['PUT'])
 def update_resident_by_user(user_id):
     data = request.get_json()
     flat_number = data.get('flat_number', '').strip().upper()
+    block = data.get('block', 'Block A').strip()
+    floor = data.get('floor', '1st Floor').strip()
+    flat_type = data.get('flat_type', '2 BHK').strip()
     occupation = data.get('occupation', '').strip()
     phone = data.get('phone', '').strip()
     family_members = data.get('family_members', 1)
+    family_members_list = data.get('family_members_list', '').strip()
+    resident_type = data.get('resident_type', 'owner').strip()
+    occupancy_status = data.get('occupancy_status', 'occupied').strip()
+
     if not flat_number:
         return jsonify({'ok': False, 'error': 'Flat number is required.'}), 400
     residents = _load('residents')
@@ -445,10 +513,32 @@ def update_resident_by_user(user_id):
     if existing:
         for r in residents:
             if r['id'] == existing['id']:
-                r['flat_number'] = flat_number; r['family_members'] = family_members; r['occupation'] = occupation; r['phone'] = phone
+                r['flat_number'] = flat_number
+                r['block'] = block
+                r['floor'] = floor
+                r['flat_type'] = flat_type
+                r['family_members'] = family_members
+                r['family_members_list'] = family_members_list
+                r['occupation'] = occupation
+                r['phone'] = phone
+                r['resident_type'] = resident_type
+                r['occupancy_status'] = occupancy_status
                 break
     else:
-        residents.append({'id': _next_id('residents'), 'user_id': user_id, 'flat_number': flat_number, 'family_members': family_members, 'occupation': occupation, 'phone': phone})
+        residents.append({
+            'id': _next_id('residents'),
+            'user_id': user_id,
+            'flat_number': flat_number,
+            'block': block,
+            'floor': floor,
+            'flat_type': flat_type,
+            'family_members': family_members,
+            'family_members_list': family_members_list,
+            'occupation': occupation,
+            'phone': phone,
+            'resident_type': resident_type,
+            'occupancy_status': occupancy_status
+        })
     _save('residents', residents)
     return jsonify({'ok': True, 'message': 'Profile updated!'})
 

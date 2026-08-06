@@ -1392,16 +1392,17 @@
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Flat</th>
+                  <th>Resident</th>
+                  <th>Flat Details</th>
+                  <th>Type</th>
+                  <th>Occupancy</th>
                   <th>Family Members</th>
-                  <th>Occupation</th>
-                  <th>Phone</th>
+                  <th>Occupation & Contact</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody id="residentTable">
-                <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</td></tr>
+                <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1576,31 +1577,87 @@
 
   <!-- ── MODALS ──────────────────────────────────────────────────────── -->
   
-  <!-- Add Resident Modal -->
+  <!-- Add/Edit Resident Modal -->
   <div class="modal-overlay" id="residentModal">
-    <div class="modal">
+    <div class="modal" style="max-width: 580px;">
       <h3 id="residentModalTitle"><i class="fa-solid fa-user-plus"></i> Add Resident</h3>
       <form id="residentForm">
         <div class="form-group" id="residentUserGroup">
           <label>Select User</label>
           <select id="rUser" required></select>
         </div>
-        <div class="form-group">
-          <label>Flat Number</label>
-          <input type="text" id="rFlat" placeholder="e.g. A-101" required>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Block / Wing</label>
+            <select id="rBlock">
+              <option value="Block A">Block A</option>
+              <option value="Block B">Block B</option>
+              <option value="Block C">Block C</option>
+              <option value="Block D">Block D</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Flat Number</label>
+            <input type="text" id="rFlat" placeholder="e.g. 101" required>
+          </div>
         </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Floor</label>
+            <input type="text" id="rFloor" placeholder="e.g. 1st Floor" value="1st Floor">
+          </div>
+          <div class="form-group">
+            <label>Flat Type</label>
+            <select id="rFlatType">
+              <option value="1 BHK">1 BHK</option>
+              <option value="2 BHK" selected>2 BHK</option>
+              <option value="3 BHK">3 BHK</option>
+              <option value="4 BHK / Penthouse">4 BHK / Penthouse</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Residency Type</label>
+            <select id="rResidentType">
+              <option value="owner" selected>Owner</option>
+              <option value="tenant">Tenant</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Occupancy Status</label>
+            <select id="rOccupancyStatus">
+              <option value="occupied" selected>Occupied</option>
+              <option value="vacant">Vacant</option>
+              <option value="under_maintenance">Under Maintenance</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Occupation</label>
+            <input type="text" id="rOccupation" placeholder="e.g. Architect, Engineer">
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="text" id="rPhone" placeholder="e.g. 9876543210">
+          </div>
+        </div>
+
         <div class="form-group">
-          <label>Family Members</label>
+          <label>Family Count</label>
           <input type="number" id="rFamily" value="1" min="1">
         </div>
+
         <div class="form-group">
-          <label>Occupation</label>
-          <input type="text" id="rOccupation" placeholder="e.g. Architect, Professor">
+          <label>Family Member Names & Relations</label>
+          <input type="text" id="rFamilyList" placeholder="e.g. Priya (Spouse), Aarav (Son)">
         </div>
-        <div class="form-group">
-          <label>Phone Number</label>
-          <input type="text" id="rPhone" placeholder="e.g. 9876543210">
-        </div>
+
         <div class="form-actions">
           <button type="button" class="btn btn-outline" onclick="closeModal('residentModal')">Cancel</button>
           <button type="submit" class="btn" id="residentSubmit">Save Resident</button>
@@ -2179,14 +2236,39 @@
     async function loadResidents() {
       const r = await fetch(API + '/residents'); 
       const list = await r.json();
+      
+      const statusBadge = (s) => {
+        if (s === 'vacant') return '<span class="badge badge-discarded" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Vacant</span>';
+        if (s === 'under_maintenance') return '<span class="badge badge-in_progress" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Under Maint.</span>';
+        return '<span class="badge badge-resolved" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Occupied</span>';
+      };
+
+      const typeBadge = (t) => {
+        if (t === 'tenant') return '<span style="background:#EBF5FF; color:#1D4ED8; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Tenant</span>';
+        return '<span style="background:#F0FDF4; color:#166534; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Owner</span>';
+      };
+
       document.getElementById('residentTable').innerHTML = list.length
         ? list.map(res => `
             <tr>
-              <td><strong>${esc(res.name)}</strong></td>
-              <td><span style="font-weight: 600; color: var(--primary);">${esc(res.flat_number)}</span></td>
-              <td>${res.family_members}</td>
-              <td>${esc(res.occupation || '-')}</td>
-              <td>${esc(res.phone || '-')}</td>
+              <td>
+                <strong>${esc(res.name)}</strong>
+                <div style="font-size:11px; color:var(--text-muted);">${esc(res.email || '-')}</div>
+              </td>
+              <td>
+                <span style="font-weight: 700; color: var(--primary);">${esc(res.block || 'Block A')} ${esc(res.flat_number)}</span>
+                <div style="font-size:11px; color:var(--text-muted);">${esc(res.flat_type || '2 BHK')} &bull; ${esc(res.floor || '1st Floor')}</div>
+              </td>
+              <td>${typeBadge(res.resident_type)}</td>
+              <td>${statusBadge(res.occupancy_status)}</td>
+              <td>
+                <strong>${res.family_members} Member(s)</strong>
+                ${res.family_members_list ? `<div style="font-size:11px; color:var(--text-muted); max-width:180px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;" title="${esc(res.family_members_list)}">${esc(res.family_members_list)}</div>` : ''}
+              </td>
+              <td>
+                <div>${esc(res.occupation || '-')}</div>
+                <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${esc(res.phone || '-')}</div>
+              </td>
               <td>
                 <div class="actions">
                   <button class="action-btn" onclick="editResident(${res.id})" title="Edit Details"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -2194,7 +2276,7 @@
                 </div>
               </td>
             </tr>`).join('')
-        : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
+        : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
     }
 
     async function loadUserSelect() {
@@ -2209,7 +2291,13 @@
       const body = { 
         user_id: +document.getElementById('rUser').value, 
         flat_number: document.getElementById('rFlat').value, 
-        family_members: +document.getElementById('rFamily').value, 
+        block: document.getElementById('rBlock').value,
+        floor: document.getElementById('rFloor').value,
+        flat_type: document.getElementById('rFlatType').value,
+        resident_type: document.getElementById('rResidentType').value,
+        occupancy_status: document.getElementById('rOccupancyStatus').value,
+        family_members: +document.getElementById('rFamily').value,
+        family_members_list: document.getElementById('rFamilyList').value,
         occupation: document.getElementById('rOccupation').value, 
         phone: document.getElementById('rPhone').value 
       };
@@ -2248,9 +2336,15 @@
       document.getElementById('residentModalTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Edit Resident Details';
       document.getElementById('residentUserGroup').style.display = 'none';
       document.getElementById('rFlat').value = res.flat_number;
-      document.getElementById('rFamily').value = res.family_members;
-      document.getElementById('rOccupation').value = res.occupation;
-      document.getElementById('rPhone').value = res.phone;
+      document.getElementById('rBlock').value = res.block || 'Block A';
+      document.getElementById('rFloor').value = res.floor || '1st Floor';
+      document.getElementById('rFlatType').value = res.flat_type || '2 BHK';
+      document.getElementById('rResidentType').value = res.resident_type || 'owner';
+      document.getElementById('rOccupancyStatus').value = res.occupancy_status || 'occupied';
+      document.getElementById('rFamily').value = res.family_members || 1;
+      document.getElementById('rFamilyList').value = res.family_members_list || '';
+      document.getElementById('rOccupation').value = res.occupation || '';
+      document.getElementById('rPhone').value = res.phone || '';
       
       openModal('residentModal');
     }

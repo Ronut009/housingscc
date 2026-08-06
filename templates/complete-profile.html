@@ -52,24 +52,80 @@
         <label>Full Name</label>
         <input type="text" id="displayName" disabled>
       </div>
-      <div class="input-group">
-        <label>Flat Number *</label>
-        <input type="text" id="flatNumber" placeholder="e.g. A-101" required>
+      
+      <div class="input-row">
+        <div class="input-group">
+          <label>Block / Wing *</label>
+          <select id="block" style="width:100%; padding:14px 18px; border:1px solid #E0E1D8; border-radius:50px; font-size:14px; outline:none;" required>
+            <option value="Block A">Block A</option>
+            <option value="Block B">Block B</option>
+            <option value="Block C">Block C</option>
+            <option value="Block D">Block D</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Flat Number *</label>
+          <input type="text" id="flatNumber" placeholder="e.g. 101" required>
+        </div>
       </div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label>Floor</label>
+          <input type="text" id="floor" placeholder="e.g. 1st Floor" value="1st Floor">
+        </div>
+        <div class="input-group">
+          <label>Flat Layout / Type</label>
+          <select id="flatType" style="width:100%; padding:14px 18px; border:1px solid #E0E1D8; border-radius:50px; font-size:14px; outline:none;">
+            <option value="1 BHK">1 BHK</option>
+            <option value="2 BHK" selected>2 BHK</option>
+            <option value="3 BHK">3 BHK</option>
+            <option value="4 BHK / Penthouse">4 BHK / Penthouse</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label>Residency Type</label>
+          <select id="residentType" style="width:100%; padding:14px 18px; border:1px solid #E0E1D8; border-radius:50px; font-size:14px; outline:none;">
+            <option value="owner" selected>Owner</option>
+            <option value="tenant">Tenant</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Occupancy Status</label>
+          <select id="occupancyStatus" style="width:100%; padding:14px 18px; border:1px solid #E0E1D8; border-radius:50px; font-size:14px; outline:none;">
+            <option value="occupied" selected>Occupied</option>
+            <option value="vacant">Vacant</option>
+            <option value="under_maintenance">Under Maintenance</option>
+          </select>
+        </div>
+      </div>
+
       <div class="input-row">
         <div class="input-group">
           <label>Occupation</label>
-          <input type="text" id="occupation" placeholder="e.g. Engineer">
+          <input type="text" id="occupation" placeholder="e.g. Engineer, Business">
         </div>
         <div class="input-group">
-          <label>Family Members</label>
+          <label>Phone Number</label>
+          <input type="tel" id="phone" placeholder="e.g. 9876543210">
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label>Family Count</label>
           <input type="number" id="familyMembers" placeholder="e.g. 3" min="1" value="1">
         </div>
       </div>
+
       <div class="input-group">
-        <label>Phone Number</label>
-        <input type="tel" id="phone" placeholder="e.g. 9876543210">
+        <label>Family Member Names & Relations</label>
+        <input type="text" id="familyMembersList" placeholder="e.g. Priya Sharma (Spouse), Aarav Sharma (Son)">
       </div>
+
       <button type="submit" class="btn-primary">Save & Continue</button>
     </form>
 
@@ -90,12 +146,38 @@
 
     document.getElementById('displayName').value = user.name || '';
 
+    // Load existing profile if any
+    (async () => {
+      try {
+        const r = await fetch(API + '/resident/' + user.id);
+        const data = await r.json();
+        if (data && data.flat_number && data.flat_number !== 'TBD') {
+          document.getElementById('flatNumber').value = data.flat_number || '';
+          document.getElementById('block').value = data.block || 'Block A';
+          document.getElementById('floor').value = data.floor || '1st Floor';
+          document.getElementById('flatType').value = data.flat_type || '2 BHK';
+          document.getElementById('residentType').value = data.resident_type || 'owner';
+          document.getElementById('occupancyStatus').value = data.occupancy_status || 'occupied';
+          document.getElementById('occupation').value = data.occupation || '';
+          document.getElementById('phone').value = data.phone || '';
+          document.getElementById('familyMembers').value = data.family_members || 1;
+          document.getElementById('familyMembersList').value = data.family_members_list || '';
+        }
+      } catch {}
+    })();
+
     document.getElementById('profileForm').addEventListener('submit', async e => {
       e.preventDefault();
       const flatNumber = document.getElementById('flatNumber').value.trim();
+      const block = document.getElementById('block').value;
+      const floor = document.getElementById('floor').value.trim();
+      const flatType = document.getElementById('flatType').value;
+      const residentType = document.getElementById('residentType').value;
+      const occupancyStatus = document.getElementById('occupancyStatus').value;
       const occupation = document.getElementById('occupation').value.trim();
       const phone = document.getElementById('phone').value.trim();
       const familyMembers = parseInt(document.getElementById('familyMembers').value) || 1;
+      const familyMembersList = document.getElementById('familyMembersList').value.trim();
 
       if (!flatNumber) {
         showMsg('Flat number is required.', 'error');
@@ -110,7 +192,18 @@
         const res = await fetch(API + '/resident/' + user.id, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ flat_number: flatNumber, occupation, phone, family_members: familyMembers })
+          body: JSON.stringify({
+            flat_number: flatNumber,
+            block,
+            floor,
+            flat_type: flatType,
+            resident_type: residentType,
+            occupancy_status: occupancyStatus,
+            occupation,
+            phone,
+            family_members: familyMembers,
+            family_members_list: familyMembersList
+          })
         });
         const data = await res.json();
         if (data.ok) {
