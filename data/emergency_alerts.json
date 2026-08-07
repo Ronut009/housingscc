@@ -1,29 +1,12 @@
 [
   {
     "id": 1,
-    "title": "🚨 Water Pipeline Burst in Block B",
-    "message": "Emergency water pipe maintenance is ongoing in Block B. Main water supply paused until 9:00 PM. Drinking water tankers stationed near Gate 2.",
-    "alert_level": "Critical",
-    "broadcast_by": "Estate Manager",
-    "created_at": "2026-08-06 18:50",
+    "title": "FIRE BREAKOUT IN BLOCK B (LEVEL 4)",
+    "message": "Smoke & fire detected on Floor 4, Block B. Main fire alarms & sprinklers activated! All Block B & Block A residents must evacuate immediately via emergency stairwells to Gate 1.",
+    "alert_level": "High Risk",
+    "broadcast_by": "Admin User",
+    "created_at": "2026-08-07 22:52",
     "is_active": true,
-    "responses": [
-      {
-        "user_id": "test_uid_123",
-        "name": "Resident",
-        "flat_number": "N/A",
-        "status": "safe",
-        "note": "All safe in flat A-204",
-        "updated_at": "2026-08-06 19:20"
-      },
-      {
-        "user_id": "R0qITL9xk1Rp46S2xvwsBrEHz3m1",
-        "name": "Ronit Jaiswal",
-        "flat_number": "105",
-        "status": "help",
-        "note": "",
-        "updated_at": "2026-08-06 22:14"
-      }
-    ]
+    "responses": []
   }
 ]

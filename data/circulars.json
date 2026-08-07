@@ -1,83 +1,17 @@
 [
   {
-    "id": 1,
-    "ref_no": "CIRC/2026/001",
-    "title": "Revised Society Bye-Laws & Pet Owner Guidelines",
-    "subject": "Rules regarding leash policy, designated pet zones, and common area cleanliness.",
-    "category": "Rules & Governance",
-    "issuing_authority": "Managing Committee",
-    "issue_date": "2026-07-15",
-    "effective_date": "2026-08-01",
-    "file_url": "#",
-    "file_name": "Society_Pet_Policy_2026.pdf",
-    "posted_by": "Admin",
-    "created_at": "2026-08-06 18:50",
-    "acknowledgements": []
-  },
-  {
-    "id": 2,
-    "ref_no": "CIRC/2026/002",
-    "title": "Rooftop Solar Installation & Grid Connection Directive",
-    "subject": "Guidelines and schedule for rooftop solar panel installations and electrical load checks.",
-    "category": "Infrastructure",
-    "issuing_authority": "Secretary Office",
-    "issue_date": "2026-07-28",
-    "effective_date": "2026-08-10",
-    "file_url": "#",
-    "file_name": "Solar_Installation_Directive_2026.pdf",
-    "posted_by": "Secretary",
-    "created_at": "2026-08-06 18:50",
-    "acknowledgements": []
-  },
-  {
     "id": 3,
     "ref_no": "CIRC/2026/003",
-    "title": "Monsoon Drainage Guidelines 2026",
-    "subject": "Directive on balcony water drainage during heavy rainfall",
-    "category": "Infrastructure",
-    "issuing_authority": "Estate Manager",
-    "issue_date": "2026-08-06",
-    "effective_date": "2026-08-10",
-    "file_url": "#",
-    "file_name": "Monsoon_Directive_2026.pdf",
-    "posted_by": "Admin",
-    "created_at": "2026-08-06 19:18",
+    "title": "Independence Day Celebration",
+    "category": "Infrastructure & Projects",
+    "issue_date": "2026-08-07",
+    "effective_date": "2026-08-15",
+    "file_url": "/static/uploads/mahindra_gardens_independence_day_circular.pdf",
+    "file_name": "mahindra_gardens_independence_day_circular.pdf",
+    "posted_by": "Admin User",
+    "created_at": "2026-08-07 23:00",
     "acknowledgements": [
-      "test_uid_123"
-    ]
-  },
-  {
-    "id": 4,
-    "ref_no": "CIRC/2026/004",
-    "title": "Monsoon Drainage Guidelines 2026",
-    "subject": "Directive on balcony water drainage during heavy rainfall",
-    "category": "Infrastructure",
-    "issuing_authority": "Estate Manager",
-    "issue_date": "2026-08-06",
-    "effective_date": "2026-08-10",
-    "file_url": "#",
-    "file_name": "Monsoon_Directive_2026.pdf",
-    "posted_by": "Admin",
-    "created_at": "2026-08-06 19:18",
-    "acknowledgements": [
-      "test_uid_123"
-    ]
-  },
-  {
-    "id": 5,
-    "ref_no": "CIRC/2026/005",
-    "title": "Monsoon Drainage Guidelines 2026",
-    "subject": "Directive on balcony water drainage during heavy rainfall",
-    "category": "Infrastructure",
-    "issuing_authority": "Estate Manager",
-    "issue_date": "2026-08-06",
-    "effective_date": "2026-08-10",
-    "file_url": "#",
-    "file_name": "Monsoon_Directive_2026.pdf",
-    "posted_by": "Admin",
-    "created_at": "2026-08-06 19:21",
-    "acknowledgements": [
-      "test_uid_123"
+      "VgeDJ43x5eZvKsQ7TLPrsBP9eA53"
     ]
   }
 ]

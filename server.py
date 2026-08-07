@@ -1,6 +1,10 @@
-import os, datetime, json
-from flask import Flask, request, jsonify, send_from_directory
+import os, datetime, json, queue
+from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
+from werkzeug.utils import secure_filename
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app, origins='*')
@@ -9,9 +13,29 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE, 'data')
 TEMPLATES_DIR = os.path.join(BASE, 'templates')
 STATIC_DIR = os.path.join(BASE, 'static')
+UPLOAD_DIR = os.path.join(STATIC_DIR, 'uploads')
 os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-FIREBASE_API_KEY = "AIzaSyAEtvIqs0Vw-b8CWU9jSLsUAFANOjbDpEs"
+FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "AIzaSyAEtvIqs0Vw-b8CWU9jSLsUAFANOjbDpEs")
+ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
+
+listeners = []
+
+def notify_listeners(event_type, data):
+    dead = []
+    for q in listeners:
+        try:
+            q.put_nowait({'event': event_type, 'data': data})
+        except Exception:
+            dead.append(q)
+    for q in dead:
+        if q in listeners:
+            listeners.remove(q)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 
 # ── JSON file helpers ────────────────────────────────────────────────────
 
@@ -246,6 +270,49 @@ def forgot_password():
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 
+# ── File Uploads & Real-Time Streaming ────────────────────────────────────
+
+@app.route('/api/upload', methods=['POST'])
+def upload_file():
+    if 'file' not in request.files:
+        return jsonify({'ok': False, 'error': 'No file attachment provided.'}), 400
+    file = request.files['file']
+    if not file or file.filename == '':
+        return jsonify({'ok': False, 'error': 'No selected file.'}), 400
+    if allowed_file(file.filename):
+        orig_name = secure_filename(file.filename)
+        ext = orig_name.rsplit('.', 1)[1].lower()
+        ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+        unique_name = f"{ts}_{orig_name}"
+        save_path = os.path.join(UPLOAD_DIR, unique_name)
+        file.save(save_path)
+        file_url = f"/static/uploads/{unique_name}"
+        return jsonify({
+            'ok': True,
+            'url': file_url,
+            'file_name': orig_name,
+            'message': 'File uploaded successfully!'
+        }), 201
+    return jsonify({'ok': False, 'error': 'Invalid file format. Allowed formats: PDF, JPG, JPEG, PNG, WEBP.'}), 400
+
+@app.route('/api/stream')
+def sse_stream():
+    def event_generator():
+        q = queue.Queue()
+        listeners.append(q)
+        try:
+            while True:
+                try:
+                    msg = q.get(timeout=25)
+                    yield f"event: {msg['event']}\ndata: {json.dumps(msg['data'])}\n\n"
+                except queue.Empty:
+                    yield "event: ping\ndata: {}\n\n"
+        except GeneratorExit:
+            if q in listeners:
+                listeners.remove(q)
+    return Response(event_generator(), mimetype='text/event-stream')
+
+
 # ── Users ─────────────────────────────────────────────────────────────────
 
 @app.route('/api/users', methods=['GET'])
@@ -292,7 +359,7 @@ def get_notices():
     if search:
         notices = [n for n in notices if search in n['title'].lower() or search in n['content'].lower()]
 
-    notices.sort(key=lambda x: (not x.get('is_pinned', False), x.get('created_at', '')), reverse=True)
+    notices.sort(key=lambda x: (bool(x.get('is_pinned', False)), x.get('created_at', '')), reverse=True)
     return jsonify(notices)
 
 @app.route('/api/notices', methods=['POST'])
@@ -359,6 +426,13 @@ def delete_notice(notice_id):
     _save('notices', notices)
     return jsonify({'ok': True, 'message': 'Notice deleted!'})
 
+@app.route('/api/notices/clear-all', methods=['DELETE'])
+def clear_all_notices():
+    _save('notices', [])
+    notify_listeners('notice', {})
+    return jsonify({'ok': True, 'message': 'All notices cleared successfully!'})
+
+
 
 # ── Emergency Alerts ──────────────────────────────────────────────────────
 
@@ -380,7 +454,7 @@ def create_emergency_alert():
     data = request.get_json()
     title = data.get('title', '').strip()
     message = data.get('message', '').strip()
-    alert_level = data.get('alert_level', 'Critical').strip()
+    alert_level = data.get('alert_level', 'High Risk').strip()
     broadcast_by = data.get('broadcast_by', 'Admin').strip()
     
     if not title or not message:
@@ -399,7 +473,9 @@ def create_emergency_alert():
     }
     alerts.append(new_alert)
     _save('emergency_alerts', alerts)
+    notify_listeners('emergency_alert', new_alert)
     return jsonify({'ok': True, 'message': 'Emergency alert broadcasted immediately!', 'alert': new_alert}), 201
+
 
 @app.route('/api/emergency-alerts/<int:alert_id>/resolve', methods=['PATCH'])
 def resolve_emergency_alert(alert_id):
@@ -415,6 +491,21 @@ def resolve_emergency_alert(alert_id):
         return jsonify({'ok': False, 'error': 'Emergency alert not found.'}), 404
     _save('emergency_alerts', alerts)
     return jsonify({'ok': True, 'message': 'Emergency alert resolved.'})
+
+@app.route('/api/emergency-alerts/clear-all', methods=['DELETE'])
+def clear_all_emergency_alerts():
+    _save('emergency_alerts', [])
+    notify_listeners('emergency_alert', {})
+    return jsonify({'ok': True, 'message': 'All emergency alerts cleared successfully!'})
+
+@app.route('/api/emergency-alerts/<int:alert_id>', methods=['DELETE'])
+def delete_emergency_alert(alert_id):
+    alerts = _load('emergency_alerts')
+    alerts = [a for a in alerts if str(a['id']) != str(alert_id)]
+    _save('emergency_alerts', alerts)
+    notify_listeners('emergency_alert', {})
+    return jsonify({'ok': True, 'message': 'Emergency alert deleted successfully.'})
+
 
 @app.route('/api/emergency-alerts/<int:alert_id>/respond', methods=['POST'])
 def respond_emergency_alert(alert_id):
@@ -557,6 +648,12 @@ def delete_event(event_id):
     _save('events', events)
     return jsonify({'ok': True, 'message': 'Event deleted!'})
 
+@app.route('/api/events/clear-all', methods=['DELETE'])
+def clear_all_events():
+    _save('events', [])
+    return jsonify({'ok': True, 'message': 'All scheduled events cleared successfully!'})
+
+
 @app.route('/api/events/<int:event_id>/rsvp', methods=['POST'])
 def rsvp_event(event_id):
     data = request.get_json()
@@ -638,17 +735,16 @@ def get_circulars():
 def create_circular():
     data = request.get_json()
     title = data.get('title', '').strip()
-    subject = data.get('subject', '').strip()
-    category = data.get('category', 'General').strip()
-    issuing_authority = data.get('issuing_authority', 'Managing Committee').strip()
-    issue_date = data.get('issue_date') or _today()
+    subject = data.get('subject', '').strip() or title
+    category = data.get('category', 'Rules & Governance').strip()
+    issuing_authority = data.get('issuing_authority', '').strip() or 'Managing Committee'
     effective_date = data.get('effective_date') or _today()
     file_url = data.get('file_url', '#').strip()
-    file_name = data.get('file_name', 'Official_Circular.pdf').strip()
+    file_name = data.get('file_name', 'Circular_Document.pdf').strip()
     posted_by = data.get('posted_by', 'Admin').strip()
     
-    if not title or not subject:
-        return jsonify({'ok': False, 'error': 'Title and subject are required.'}), 400
+    if not title:
+        return jsonify({'ok': False, 'error': 'Title is required.'}), 400
         
     circulars = _load('circulars')
     ref_no = data.get('ref_no') or _generate_circular_ref_no()
@@ -660,7 +756,7 @@ def create_circular():
         'subject': subject,
         'category': category,
         'issuing_authority': issuing_authority,
-        'issue_date': issue_date,
+        'issue_date': _today(),
         'effective_date': effective_date,
         'file_url': file_url,
         'file_name': file_name,
@@ -670,7 +766,8 @@ def create_circular():
     }
     circulars.append(new_circular)
     _save('circulars', circulars)
-    return jsonify({'ok': True, 'message': 'Official circular published!', 'circular': new_circular}), 201
+    notify_listeners('circular', new_circular)
+    return jsonify({'ok': True, 'message': 'Official circular published successfully!', 'circular': new_circular}), 201
 
 @app.route('/api/circulars/<int:circular_id>', methods=['PUT'])
 def update_circular(circular_id):
@@ -953,8 +1050,9 @@ def update_resident(resident_id):
     if not flat_number:
         return jsonify({'ok': False, 'error': 'Flat number is required.'}), 400
     residents = _load('residents')
+    found = False
     for r in residents:
-        if r['id'] == resident_id:
+        if str(r['id']) == str(resident_id):
             r['flat_number'] = flat_number
             r['block'] = block
             r['floor'] = floor
@@ -965,9 +1063,13 @@ def update_resident(resident_id):
             r['phone'] = phone
             r['resident_type'] = resident_type
             r['occupancy_status'] = occupancy_status
+            found = True
             break
+    if not found:
+        return jsonify({'ok': False, 'error': 'Resident record not found.'}), 404
     _save('residents', residents)
-    return jsonify({'ok': True, 'message': 'Resident updated!'})
+    notify_listeners('resident', {})
+    return jsonify({'ok': True, 'message': 'Resident details updated successfully!'})
 
 @app.route('/api/residents/<int:resident_id>', methods=['DELETE'])
 def delete_resident(resident_id):
@@ -1110,7 +1212,7 @@ def get_maintenance():
     enriched = [_enrich_maintenance_record(m, users, residents) for m in records]
 
     if user_id:
-        enriched = [m for m in enriched if m['user_id'] == user_id]
+        enriched = [m for m in enriched if str(m['user_id']) == str(user_id)]
     if billing_cycle:
         enriched = [m for m in enriched if m['billing_cycle'] == billing_cycle]
     if period:
@@ -1136,7 +1238,7 @@ def get_current_maintenance():
     users = {u['id']: u for u in _load('users')}
     residents = {r['user_id']: r for r in _load('residents')}
     
-    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if m['user_id'] == user_id]
+    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if str(m['user_id']) == str(user_id)]
     
     # Priority: pending/overdue records first, then latest record
     pending = [m for m in user_records if m['status'] == 'pending']
@@ -1174,7 +1276,7 @@ def create_maintenance():
     
     records = _load('maintenance')
     for m in records:
-        if m['user_id'] == user_id and m.get('period', m.get('month')) == period and str(m.get('year')) == year and m.get('billing_cycle', 'monthly') == billing_cycle:
+        if str(m['user_id']) == str(user_id) and m.get('period', m.get('month')) == period and str(m.get('year')) == year and m.get('billing_cycle', 'monthly') == billing_cycle:
             return jsonify({'ok': False, 'error': f'Maintenance record already exists for period {period} {year}.'}), 409
             
     mid = _next_id('maintenance')
@@ -1197,17 +1299,19 @@ def create_maintenance():
     }
     records.append(new_rec)
     _save('maintenance', records)
+    notify_listeners('maintenance', new_rec)
     return jsonify({'ok': True, 'message': 'Maintenance record created!', 'record': new_rec}), 201
 
 @app.route('/api/maintenance/<int:mid>', methods=['PATCH'])
 def update_maintenance(mid):
     data = request.get_json()
     status = data.get('status')
-    if status and status not in ('paid', 'pending'):
+    if status and status not in ('paid', 'pending', 'overdue'):
         return jsonify({'ok': False, 'error': 'Invalid status.'}), 400
         
     records = _load('maintenance')
     found = False
+    updated_rec = None
     for m in records:
         if m['id'] == mid:
             found = True
@@ -1234,12 +1338,14 @@ def update_maintenance(mid):
                 
             if 'due_date' in data:
                 m['due_date'] = data['due_date']
+            updated_rec = m
             break
             
     if not found:
         return jsonify({'ok': False, 'error': 'Maintenance record not found.'}), 404
         
     _save('maintenance', records)
+    notify_listeners('maintenance', updated_rec or {'id': mid})
     return jsonify({'ok': True, 'message': 'Maintenance record updated successfully.'})
 
 @app.route('/api/maintenance/bulk', methods=['POST'])
@@ -1261,11 +1367,11 @@ def bulk_create_maintenance():
     residents = _load('residents')
     records = _load('maintenance')
     count = 0
-    existing_set = {(m['user_id'], m.get('period', m.get('month')), str(m['year']), m.get('billing_cycle', 'monthly')) for m in records}
+    existing_set = {(str(m['user_id']), m.get('period', m.get('month')), str(m['year']), m.get('billing_cycle', 'monthly')) for m in records}
     
     for r in residents:
         uid = r['user_id']
-        if (uid, period, year, billing_cycle) not in existing_set:
+        if (str(uid), period, year, billing_cycle) not in existing_set:
             # Adjust fee based on flat type multiplier if desired
             flat_type = r.get('flat_type', '2 BHK')
             mult = 1.0
@@ -1300,6 +1406,7 @@ def bulk_create_maintenance():
             count += 1
             
     _save('maintenance', records)
+    notify_listeners('maintenance', {'bulk': True, 'count': count})
     return jsonify({'ok': True, 'message': f'{count} maintenance records created for period {period} ({billing_cycle.title()}).'})
 
 

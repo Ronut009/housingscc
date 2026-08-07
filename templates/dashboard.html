@@ -237,24 +237,6 @@
       </div>
     </div>
 
-    <!-- STICKY EMERGENCY ALERT BANNER -->
-    <div id="emergencyTopBanner" style="display:none; background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%); color: #fff; padding: 14px 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <span style="font-size: 24px;">🚨</span>
-          <div>
-            <strong style="font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px;" id="bannerAlertTitle">EMERGENCY ALERT BROADCAST</strong>
-            <div style="font-size: 13px; margin-top: 2px; opacity: 0.95;" id="bannerAlertMsg">Loading emergency details...</div>
-          </div>
-        </div>
-        <div style="display:flex; align-items:center;">
-          <button onclick="dismissEmergencyBanner()" style="background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.4); padding:8px 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;">
-            <i class="fa-solid fa-check"></i> Acknowledge
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- NOTICE BOARD & INTEGRATED CIRCULARS -->
     <div class="page" id="page-notices">
       <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
@@ -271,6 +253,7 @@
 
       <!-- SUB TAB 1: NOTICES -->
       <div id="subtab-notices">
+        <div id="noticeBoardEmergencyContainer"></div>
         <div class="card" style="margin-bottom:16px; padding:14px 20px;">
           <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;" id="catFilterButtons">
@@ -544,6 +527,21 @@
     </div>
   </div>
 
+  <!-- Document Preview Modal (Resident) -->
+  <div class="modal-overlay" id="circularDocModal" style="display:none; z-index:9999;">
+    <div class="modal" style="max-width:850px; width:90%; padding:20px; border-radius:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #E5E7EB; padding-bottom:10px;">
+        <h3 style="margin:0; font-size:16px; color:#1E4D31; display:flex; align-items:center; gap:8px;" id="docModalTitle">
+          <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> Official Document Viewer
+        </h3>
+        <button class="modal-close" onclick="closeModal('circularDocModal')" style="position:static; background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
+      </div>
+      <div id="docViewerContainer" style="width:100%; min-height:550px; background:#F9FAFB; border-radius:10px; overflow:hidden; border:1px solid #E5E7EB; display:flex; align-items:center; justify-content:center;">
+        <!-- Embedded document content -->
+      </div>
+    </div>
+  </div>
+
   <!-- Official Receipt / Invoice Modal -->
   <div class="modal-overlay" id="invoiceModal">
     <div class="modal" style="max-width: 640px; padding: 24px;">
@@ -576,7 +574,9 @@
   </div>
 
   <script>
-    const API = 'http://localhost:5000/api';
+    const API = (window.location.origin && window.location.origin.startsWith('http') && window.location.port === '5000') 
+      ? window.location.origin + '/api' 
+      : 'http://127.0.0.1:5000/api';
     let user = null;
     let allComplaints = [];
 
@@ -1122,47 +1122,151 @@
       loadComplaints();
       loadMaintenance();
       loadFraudWarnings();
+      initSSE();
     }
 
-    // ── Emergency Alerts Immediate Login Check ────────────────────────────
+    // ── Real-Time Event Listener (SSE) ──────────────────────────────────
+    function initSSE() {
+      if (!!window.EventSource) {
+        const source = new EventSource(API + '/stream');
+        source.addEventListener('emergency_alert', () => {
+          checkEmergencyAlerts();
+          loadEmergencyLog();
+        });
+        source.addEventListener('notice', () => {
+          loadNotices();
+          loadDashboard();
+        });
+        source.addEventListener('circular', () => {
+          loadCirculars();
+        });
+        source.addEventListener('resident', () => {
+          loadDashboard();
+        });
+      }
+    }
+
+    // ── Emergency Alerts Check (High Risk Popup & Medium/Low Notice Banners) ──
     async function checkEmergencyAlerts() {
       try {
-        const r = await fetch(API + '/emergency-alerts/active');
+        const r = await fetch(API + '/emergency-alerts/active', {
+          headers: { 'X-User-ID': user ? user.id : '' }
+        });
         const activeAlerts = await r.json();
         if (activeAlerts && activeAlerts.length > 0) {
-          activeEmergencyAlert = activeAlerts[0];
-          
-          // Display Sticky Top Banner
-          document.getElementById('emergencyTopBanner').style.display = 'block';
-          document.getElementById('bannerAlertTitle').textContent = activeEmergencyAlert.title;
-          document.getElementById('bannerAlertMsg').textContent = activeEmergencyAlert.message;
+          // Filter High Risk / Critical alerts for Popup Modal
+          const highRiskAlerts = activeAlerts.filter(a => {
+            const lvl = (a.alert_level || 'High Risk').toLowerCase();
+            return lvl.includes('high') || lvl.includes('critical');
+          });
 
-          // Auto-trigger full screen Emergency Modal on login/page load if not dismissed
-          if (!sessionStorage.getItem('emergency_dismissed_' + activeEmergencyAlert.id)) {
-            document.getElementById('modalAlertBadge').textContent = (activeEmergencyAlert.alert_level || 'CRITICAL').toUpperCase() + ' ALERT';
-            document.getElementById('modalAlertTitle').textContent = activeEmergencyAlert.title;
-            document.getElementById('modalAlertMsg').textContent = activeEmergencyAlert.message;
-            document.getElementById('emergencyLoginModal').style.display = 'flex';
+          // Filter Medium & Low Risk alerts for Notice Board Banner Cards
+          const mediumLowAlerts = activeAlerts.filter(a => {
+            const lvl = (a.alert_level || '').toLowerCase();
+            return lvl.includes('medium') || lvl.includes('low') || lvl.includes('warning') || lvl.includes('info');
+          });
+
+          renderEmergencyNoticeBoardCards(mediumLowAlerts);
+
+          if (highRiskAlerts.length > 0) {
+            const targetAlert = highRiskAlerts[0];
+            activeEmergencyAlert = targetAlert;
+
+            const isAckLocal = localStorage.getItem('emergency_ack_' + targetAlert.id);
+            const isAckBackend = (targetAlert.responses || []).some(r => String(r.user_id) === String(user.id));
+
+            // Only show modal if NOT already acknowledged or responded to
+            if (!isAckLocal && !isAckBackend) {
+              document.getElementById('modalAlertBadge').textContent = (targetAlert.alert_level || 'HIGH RISK').toUpperCase() + ' EMERGENCY';
+              document.getElementById('modalAlertTitle').textContent = targetAlert.title;
+              document.getElementById('modalAlertMsg').textContent = targetAlert.message;
+              document.getElementById('emergencyLoginModal').style.display = 'flex';
+            }
           }
         } else {
-          document.getElementById('emergencyTopBanner').style.display = 'none';
+          renderEmergencyNoticeBoardCards([]);
         }
       } catch (err) {
         console.error('Emergency alert check failed:', err);
       }
     }
 
-    function closeEmergencyModal() {
-      document.getElementById('emergencyLoginModal').style.display = 'none';
-      dismissEmergencyBanner();
+    function renderEmergencyNoticeBoardCards(alerts) {
+      const container = document.getElementById('noticeBoardEmergencyContainer');
+      if (!container) return;
+
+      if (!alerts || alerts.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = alerts.map(a => {
+        const lvl = (a.alert_level || '').toLowerCase();
+        const isMedium = lvl.includes('medium') || lvl.includes('warning');
+        
+        const bg = isMedium ? '#FFF7ED' : '#FEFCE8';
+        const border = isMedium ? '#F97316' : '#EAB308';
+        const headerColor = isMedium ? '#C2410C' : '#A16207';
+        const badgeText = isMedium ? '🟠 MEDIUM RISK EMERGENCY' : '🟡 LOW RISK ADVISORY';
+        const icon = isMedium ? 'fa-triangle-exclamation' : 'fa-circle-info';
+        
+        const isAckLocal = localStorage.getItem('emergency_ack_' + a.id);
+        const isAckBackend = (a.responses || []).some(r => user && String(r.user_id) === String(user.id));
+        const isAck = isAckLocal || isAckBackend;
+
+        const ackBtn = isAck
+          ? `<span style="color:#059669; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:4px;"><i class="fa-solid fa-circle-check"></i> Acknowledged</span>`
+          : `<button onclick="acknowledgeEmergencyNoticeBoard(${a.id})" style="background:${border}; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-check"></i> Acknowledge Alert</button>`;
+
+        return `
+          <div style="background:${bg}; border-left:6px solid ${border}; border-radius:12px; padding:16px 20px; margin-bottom:16px; border-top:1px solid ${border}44; border-right:1px solid ${border}44; border-bottom:1px solid ${border}44; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+              <div>
+                <span style="background:${border}; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; text-transform:uppercase;">${badgeText}</span>
+                <h4 style="margin:8px 0 4px; font-size:16px; color:${headerColor}; font-weight:800; display:flex; align-items:center; gap:8px;">
+                  <i class="fa-solid ${icon}"></i> ${esc(a.title)}
+                </h4>
+                <div style="font-size:13px; color:#4B5563; line-height:1.5;">${esc(a.message)}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px; color:#9CA3AF; margin-bottom:8px;">${a.created_at}</div>
+                ${ackBtn}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function dismissEmergencyBanner() {
-      if (activeEmergencyAlert) {
-        sessionStorage.setItem('emergency_dismissed_' + activeEmergencyAlert.id, 'true');
+    async function acknowledgeEmergencyNoticeBoard(alertId) {
+      if (!user) return;
+      localStorage.setItem('emergency_ack_' + alertId, 'true');
+      try {
+        await fetch(API + `/emergency-alerts/${alertId}/respond`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-User-ID': user.id },
+          body: JSON.stringify({ user_id: user.id, status: 'safe', note: 'Acknowledged on Notice Board' })
+        });
+        checkEmergencyAlerts();
+        loadEmergencyLog();
+      } catch (err) {
+        console.error('Acknowledgment error:', err);
       }
-      document.getElementById('emergencyTopBanner').style.display = 'none';
-      activeEmergencyAlert = null;
+    }
+
+    async function closeEmergencyModal() {
+      document.getElementById('emergencyLoginModal').style.display = 'none';
+      if (activeEmergencyAlert && user) {
+        localStorage.setItem('emergency_ack_' + activeEmergencyAlert.id, 'true');
+        try {
+          await fetch(API + `/emergency-alerts/${activeEmergencyAlert.id}/respond`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-User-ID': user.id },
+            body: JSON.stringify({ user_id: user.id, status: 'safe', note: 'Acknowledged modal prompt' })
+          });
+        } catch (e) {}
+        activeEmergencyAlert = null;
+      }
     }
 
 
@@ -1191,7 +1295,7 @@
 
     async function loadNotices() {
       try {
-        const r = await fetch(API + '/notices');
+        const r = await fetch(API + '/notices', { headers: { 'X-User-ID': user ? user.id : '' } });
         allNoticesData = await r.json();
         document.getElementById('noticeCount').textContent = allNoticesData.length;
         renderNoticesList();
@@ -1211,6 +1315,9 @@
         list = list.filter(n => (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q));
       }
 
+      // Sort pinned notices to top ALWAYS
+      list.sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0));
+
       const priBadgeMap = {
         'Urgent': '<span style="background:#FEE2E2; color:#DC2626; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #FCA5A5;">🚨 URGENT</span>',
         'High': '<span style="background:#FEF3C7; color:#D97706; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #FCD34D;">⚡ HIGH</span>',
@@ -1220,12 +1327,19 @@
 
       document.getElementById('noticeList').innerHTML = list.map(n => {
         const priTag = priBadgeMap[n.priority] || priBadgeMap['Medium'];
-        const pinnedTag = n.is_pinned ? `<span style="background:#DBEAFE; color:#1E40AF; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; border:1px solid #BFDBFE; margin-left:6px;"><i class="fa-solid fa-thumbtack"></i> PINNED</span>` : '';
+        const pinnedTag = n.is_pinned ? `<span style="background:#1E4D31; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; margin-left:6px;"><i class="fa-solid fa-thumbtack"></i> PINNED TO TOP</span>` : '';
         const catTag = `<span style="background:#E0E1D8; color:#374151; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:6px;">${esc(n.category || 'General')}</span>`;
-        const attachBtn = n.attachment_url ? `<a href="${n.attachment_url}" target="_blank" style="display:inline-block; margin-top:8px; font-size:12px; color:#1E4D31; font-weight:700; text-decoration:none;"><i class="fa-solid fa-paperclip"></i> View Attachment</a>` : '';
+        
+        let attachBtn = '';
+        if (n.attachment_url && n.attachment_url !== '#') {
+          const isPdf = n.attachment_url.toLowerCase().endsWith('.pdf');
+          attachBtn = `<a href="${n.attachment_url}" target="_blank" download style="display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:6px 14px; background:#E9F4EE; color:#1E4D31; border:1px solid #C4E3D2; border-radius:6px; font-size:12px; font-weight:700; text-decoration:none;">
+            <i class="fa-solid ${isPdf ? 'fa-file-pdf' : 'fa-image'}" style="color:${isPdf ? '#DC2626' : '#2563EB'};"></i> ${isPdf ? '📄 View / Download PDF' : '🖼️ View Attachment'}
+          </a>`;
+        }
 
         return `
-          <div class="notice-item" style="padding:16px; border-bottom:1px solid #F0F1E8;">
+          <div class="notice-item" style="padding:16px; border-bottom:1px solid #F0F1E8; ${n.is_pinned ? 'background:#FBFDFB;' : ''}">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
               <div class="notice-title" style="font-size:15px; font-weight:700; color:#111;">
                 ${esc(n.title)} ${priTag} ${pinnedTag} ${catTag}
@@ -1247,7 +1361,7 @@
     // ── Integrated Official Circulars ─────────────────────────────────────
     async function loadCirculars() {
       try {
-        const r = await fetch(API + '/circulars');
+        const r = await fetch(API + '/circulars', { headers: { 'X-User-ID': user ? user.id : '' } });
         const circulars = await r.json();
         document.getElementById('circularCount').textContent = circulars.length;
         renderCircularsList(circulars);
@@ -1264,38 +1378,36 @@
       const q = (document.getElementById('circularSearchInput') ? document.getElementById('circularSearchInput').value : '').toLowerCase();
       let filtered = list;
       if (q) {
-        filtered = filtered.filter(c => (c.title || '').toLowerCase().includes(q) || (c.ref_no || '').toLowerCase().includes(q) || (c.subject || '').toLowerCase().includes(q));
+        filtered = filtered.filter(c => (c.title || '').toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q));
       }
 
       document.getElementById('circularList').innerHTML = filtered.map(c => {
         const isAck = (c.acknowledgements || []).includes(user ? user.id : '');
         const ackBtn = isAck
           ? `<span style="color:#059669; font-weight:700; font-size:12px; display:inline-flex; align-items:center; gap:4px;"><i class="fa-solid fa-circle-check"></i> Acknowledged</span>`
-          : `<button onclick="acknowledgeCircular(${c.id})" style="background:#1E4D31; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-check-double"></i> Mark as Read & Acknowledged</button>`;
+          : `<button onclick="acknowledgeCircular('${c.id}')" style="background:#1E4D31; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-check-double"></i> Mark as Read & Acknowledged</button>`;
+
+        const fileBtn = `<button onclick='openCircularViewer(${JSON.stringify(c).replace(/'/g, "&#39;")})' style="background:#F4F5EC; color:#1E4D31; border:1px solid #C4E3D2; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.file_name || 'View / Read Circular Document')}
+        </button>`;
 
         return `
           <div style="padding:18px; border-bottom:1px solid #E0E1D8; background:#fff; margin-bottom:10px; border-radius:10px; border:1px solid #E5E7EB;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
               <div>
-                <span style="background:#1E4D31; color:#fff; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px; font-family:monospace;">${esc(c.ref_no)}</span>
-                <span style="background:#F3F4F6; color:#374151; font-size:11px; font-weight:700; padding:3px 8px; border-radius:6px; margin-left:6px;">${esc(c.category || 'Rules')}</span>
+                <span style="background:#E9F4EE; color:#1E4D31; font-size:11px; font-weight:700; padding:3px 10px; border-radius:6px;">${esc(c.category || 'Rules')}</span>
                 <h4 style="margin:8px 0 4px; font-size:16px; color:#111; font-weight:700;">${esc(c.title)}</h4>
-                <div style="font-size:13px; color:#4B5563;">${esc(c.subject)}</div>
               </div>
               <div style="text-align:right; font-size:11px; color:#6B7280;">
-                <div>Issued: <strong>${c.issue_date}</strong></div>
-                <div>Effective: <strong>${c.effective_date}</strong></div>
+                <div>Effective Date: <strong>${c.effective_date || '-'}</strong></div>
               </div>
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; pt:12px; border-top:1px dashed #E5E7EB; flex-wrap:wrap; gap:10px;">
-              <div style="font-size:12px; color:#666;">
-                Authority: <strong>${esc(c.issuing_authority || 'Managing Committee')}</strong>
-              </div>
               <div style="display:flex; gap:12px; align-items:center;">
-                <a href="${c.file_url || '#'}" target="_blank" onclick="event.preventDefault(); alert('📄 Viewing official document: ' + '${esc(c.file_name || 'Circular.pdf')}');" style="background:#F4F5EC; color:#1E4D31; border:1px solid #C4E3D2; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
-                  <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> Download / View PDF
-                </a>
+                ${fileBtn}
+              </div>
+              <div>
                 ${ackBtn}
               </div>
             </div>
@@ -1303,6 +1415,73 @@
         `;
       }).join('') || '<div class="empty-state">No official circulars published.</div>';
     }
+
+    function openCircularViewer(c) {
+      document.getElementById('docModalTitle').innerHTML = `<i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.title || 'Official Circular Document')}`;
+      const container = document.getElementById('docViewerContainer');
+      const url = c.file_url || '';
+      
+      if (url && url !== '#' && !url.startsWith('blob:')) {
+        container.innerHTML = `<iframe src="${url}" style="width:100%; height:550px; border:none;"></iframe>`;
+      } else {
+        container.innerHTML = `
+          <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
+            <div style="text-align:center; border-bottom:2px solid #E0E5E1; padding-bottom:18px; margin-bottom:22px;">
+              <div style="font-size:24px; font-weight:900; color:#1E4D31; letter-spacing:-0.5px;">MAHINDRA GARDENS</div>
+              <div style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px; margin-top:2px;">Residents' Welfare Society</div>
+              <div style="display:inline-block; background:#1E4D31; color:#fff; font-size:12px; font-weight:800; padding:4px 16px; border-radius:20px; margin-top:12px; text-transform:uppercase; letter-spacing:1px;">OFFICIAL CIRCULAR</div>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#4B5563; margin-bottom:20px; font-weight:600; background:#F8FAFC; padding:10px 14px; border-radius:8px;">
+              <div>Ref No: <strong>${esc(c.ref_no || 'MG/RWA/ID/2026/08')}</strong></div>
+              <div>Effective: <strong>${esc(c.effective_date || '15 August 2026')}</strong></div>
+            </div>
+
+            <div style="background:#F4F5EC; border-left:5px solid #1E4D31; padding:16px 20px; border-radius:8px; margin-bottom:24px;">
+              <h3 style="margin:0 0 6px; color:#1E4D31; font-size:20px; font-weight:800;">${esc(c.title || '79th Independence Day Celebration')}</h3>
+              <div style="font-size:13px; color:#374151; font-weight:600;">Category: <span style="background:#E9F4EE; color:#1E4D31; padding:2px 8px; border-radius:6px;">${esc(c.category || 'Rules & Governance')}</span></div>
+            </div>
+
+            <div style="margin-bottom:28px;">
+              <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:20px;">
+                <tr style="border-bottom:1px solid #E5E7EB;">
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; width:100px; background:#E9F4EE;">DATE</td>
+                  <td style="padding:10px; color:#111;">Saturday, 15 August 2026</td>
+                </tr>
+                <tr style="border-bottom:1px solid #E5E7EB;">
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">TIME</td>
+                  <td style="padding:10px; color:#111;">8:00 AM onwards (Assemble by 7:50 AM)</td>
+                </tr>
+                <tr style="border-bottom:1px solid #E5E7EB;">
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">VENUE</td>
+                  <td style="padding:10px; color:#111;">Central Lawn, Mahindra Gardens</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">PROGRAMME</td>
+                  <td style="padding:10px; color:#111;">Flag hoisting, national anthem, cultural performances & refreshments</td>
+                </tr>
+              </table>
+              
+              <div style="font-size:14px; color:#374151; line-height:1.6;">
+                <p><strong>Dear Residents,</strong></p>
+                <p>You and your family are warmly invited to join this community celebration. Let us come together in pride, unity, and respect for our nation.</p>
+                <p style="color:#1E4D31; font-weight:800; font-size:16px;">Jai Hind!</p>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; pt:16px;">
+              <div style="text-align:right; background:#F8FAFC; padding:12px 20px; border-radius:10px; border:1px solid #E2E8F0;">
+                <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#6B7280; letter-spacing:0.5px;">ISSUED BY</div>
+                <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Ronit Jaiswal')}</div>
+                <div style="font-size:11px; color:#6B7280; font-weight:600;">Society Head, Mahindra Gardens</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      openModal('circularDocModal');
+    }
+
 
     async function acknowledgeCircular(circularId) {
       if (!user) return;

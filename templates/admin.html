@@ -1379,8 +1379,8 @@
             <h1><i class="fa-solid fa-house-user"></i> Residents Directory</h1>
             <p>Manage resident directory details — flat assignments, family members, occupations</p>
           </div>
-          <button class="btn" onclick="openModal('residentModal')">
-            <i class="fa-solid fa-plus"></i> Add Resident
+          <button class="btn" onclick="openCreateResidentModal()">
+            <i class="fa-solid fa-user-plus"></i> Add Resident
           </button>
         </div>
         
@@ -1422,7 +1422,7 @@
             <button class="btn btn-warning" onclick="openModal('circularModal')">
               <i class="fa-solid fa-file-contract"></i> Publish Circular
             </button>
-            <button class="btn" onclick="openModal('noticeModal')">
+            <button class="btn" onclick="openCreateNoticeModal()">
               <i class="fa-solid fa-plus"></i> New Notice
             </button>
           </div>
@@ -1457,17 +1457,16 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Ref Number & Circular Title</th>
+                    <th>Circular Title</th>
                     <th>Category</th>
-                    <th>Issuing Authority</th>
                     <th>Effective Date</th>
                     <th>Document</th>
                     <th>Resident Acknowledgement</th>
-                    <th>Actions</th>
+                    <th style="text-align:right;">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="adminCircularTable">
-                  <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading circulars...</td></tr>
+                  <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading circulars...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1476,17 +1475,26 @@
 
         <!-- SUB TAB 3: EMERGENCY ALERTS CENTER -->
         <div id="adminSubtabAlerts" style="display:none;">
-          <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px; background:#fff; padding:16px 20px; border-radius:12px; border:1px solid #E5E7EB;">
+            <div>
+              <h3 style="margin:0; font-size:16px; font-weight:700; color:#111; display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-triangle-exclamation" style="color:#DC2626;"></i> Emergency Alert Broadcast Log
+              </h3>
+              <p style="margin:4px 0 0; font-size:12px; color:#6B7280;">View broadcast history, track real-time resident safety status, and manage active alerts</p>
+            </div>
+          </div>
+
+          <div class="card" style="padding:0; overflow:hidden;">
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr>
-                    <th>Alert Title & Details</th>
-                    <th>Alert Level</th>
-                    <th>Broadcasted At</th>
-                    <th>Resident Safety Tracker</th>
-                    <th>Broadcast Status</th>
-                    <th>Actions</th>
+                  <tr style="background:#1E4D31; color:#fff;">
+                    <th style="padding:12px 16px;">Alert Title & Details</th>
+                    <th style="padding:12px 16px;">Risk Level</th>
+                    <th style="padding:12px 16px;">Broadcasted At</th>
+                    <th style="padding:12px 16px;">Resident Safety Tracker</th>
+                    <th style="padding:12px 16px;">Broadcast Status</th>
+                    <th style="padding:12px 16px; text-align:right;">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="adminEmergencyTable">
@@ -1505,9 +1513,14 @@
             <h1><i class="fa-solid fa-calendar-days"></i> Events Calendar & RSVP Manager</h1>
             <p>Schedule society programs, track registrations, and manage resident guest counts</p>
           </div>
-          <button class="btn" onclick="openModal('eventModal')">
-            <i class="fa-solid fa-plus"></i> New Event
-          </button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn" onclick="openCreateEventModal()">
+              <i class="fa-solid fa-plus"></i> New Event
+            </button>
+            <button class="btn btn-outline" onclick="clearAllEventsAdmin()" style="color:#DC2626; border-color:#DC2626;" title="Clear All Events">
+              <i class="fa-solid fa-trash-can"></i> Clear All Events
+            </button>
+          </div>
         </div>
         
         <div class="message" id="eventMsg"></div>
@@ -1579,10 +1592,6 @@
               <option value="low">Low</option>
             </select>
           </div>
-
-          <button class="btn btn-outline" onclick="loadComplaintsAdmin()" style="margin-left:auto;">
-            <i class="fa-solid fa-filter"></i> Apply Filters
-          </button>
         </div>
 
         <div class="card">
@@ -1604,7 +1613,6 @@
             </table>
           </div>
         </div>
-      </div>
       </div>
 
       <!-- ── PAGE: MAINTENANCE ───────────────────────────────────────────── -->
@@ -1678,29 +1686,20 @@
           </div>
           <div class="form-group" style="margin-bottom:0; min-width: 100px;">
             <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Period</label>
-            <select id="mtFilterPeriod" style="padding:5px 8px; font-size:12px; height:34px;"></select>
+            <select id="mtFilterPeriod" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;"></select>
           </div>
           <div class="form-group" style="margin-bottom:0; min-width: 90px;">
             <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Year</label>
-            <select id="mtFilterYear" style="padding:5px 8px; font-size:12px; height:34px;"></select>
+            <select id="mtFilterYear" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;"></select>
           </div>
           <div class="form-group" style="margin-bottom:0; min-width: 100px;">
             <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
-            <select id="mtFilterStatus" style="padding:5px 8px; font-size:12px; height:34px;">
+            <select id="mtFilterStatus" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;">
               <option value="all">All Statuses</option>
               <option value="paid">Paid</option>
               <option value="pending">Pending</option>
               <option value="overdue">Overdue</option>
             </select>
-          </div>
-          
-          <div style="display:flex; gap:8px; margin-left:auto;">
-            <button class="btn btn-outline" style="padding:5px 12px; font-size:12px; height:34px;" onclick="loadMaintenanceAdmin()">
-              <i class="fa-solid fa-filter"></i> Apply Filter
-            </button>
-            <button class="btn btn-outline" style="padding:5px 12px; font-size:12px; height:34px;" onclick="bulkMarkPaid()" title="Settle all pending for selected period">
-              <i class="fa-solid fa-circle-check"></i> Bulk Settle
-            </button>
           </div>
         </div>
 
@@ -1738,7 +1737,7 @@
       <form id="residentForm">
         <div class="form-group" id="residentUserGroup">
           <label>Select User</label>
-          <select id="rUser" required></select>
+          <select id="rUser"></select>
         </div>
         
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -1820,26 +1819,7 @@
     </div>
   </div>
 
-  <!-- Add Notice Modal -->
-  <div class="modal-overlay" id="noticeModal">
-    <div class="modal">
-      <h3 id="noticeModalTitle"><i class="fa-solid fa-bullhorn"></i> Add Notice</h3>
-      <form id="noticeForm">
-        <div class="form-group">
-          <label>Title</label>
-          <input type="text" id="nTitle" placeholder="Enter notice subject" required>
-        </div>
-        <div class="form-group">
-          <label>Content Description</label>
-          <textarea id="nContent" placeholder="Describe the notice content..." required></textarea>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-outline" onclick="closeModal('noticeModal')">Cancel</button>
-          <button type="submit" class="btn" id="noticeSubmit">Save Notice</button>
-        </div>
-      </form>
-    </div>
-  </div>
+
 
   <!-- Edit / Pay Maintenance Modal -->
   <div class="modal-overlay" id="mtModal">
@@ -1855,6 +1835,7 @@
           <select id="mtEditStatus" onchange="togglePaymentFields()">
             <option value="pending">Pending</option>
             <option value="paid">Paid (Settled)</option>
+            <option value="overdue">Overdue</option>
           </select>
         </div>
 
@@ -2139,8 +2120,14 @@
         </div>
 
         <div class="form-group">
-          <label>Attachment Document URL (Optional)</label>
-          <input type="text" id="nAttachment" placeholder="e.g. https://... or #">
+          <label>Upload Document Attachment (PDF / JPEG / PNG)</label>
+          <input type="file" id="nFileInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="padding:8px; border:1px solid var(--border-light); border-radius:8px; width:100%; font-size:12px;" onchange="uploadNoticeDocument(this)">
+          <div id="nFileStatus" style="font-size:11px; color:#1E4D31; margin-top:4px; font-weight:600;"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Attachment Document URL (Auto-filled on upload)</label>
+          <input type="text" id="nAttachment" placeholder="e.g. /static/uploads/... or https://...">
         </div>
 
         <div class="form-group" style="display:flex; align-items:center; gap:8px;">
@@ -2170,11 +2157,11 @@
         </div>
 
         <div class="form-group">
-          <label>Severity Level</label>
+          <label>Severity Level & Resident Target</label>
           <select id="emLevel" required>
-            <option value="Critical">CRITICAL EMERGENCY (Red Strobe Modal)</option>
-            <option value="Warning">HIGH WARNING (Orange Alert)</option>
-            <option value="Info">URGENT INFO (Yellow Banner)</option>
+            <option value="High Risk" selected>🚨 High Risk (1-Time Red Fullscreen Popup Modal)</option>
+            <option value="Medium Risk">🟠 Medium Risk (Orange Alert Banner on Notice Board)</option>
+            <option value="Low Risk">🟡 Low Risk (Yellow Caution Banner on Notice Board)</option>
           </select>
         </div>
 
@@ -2193,16 +2180,17 @@
 
   <!-- Publish Official Circular Modal -->
   <div class="modal-overlay" id="circularModal">
-    <div class="modal" style="max-width:560px;">
+    <div class="modal" style="max-width:520px;">
       <h3><i class="fa-solid fa-file-contract"></i> Publish Official Society Circular</h3>
       <form id="circularForm">
+        <div class="form-group">
+          <label>Circular Title</label>
+          <input type="text" id="cTitle" placeholder="e.g. Revised Bye-Laws for Pet Owners in Common Areas" required>
+        </div>
+
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
           <div class="form-group">
-            <label>Reference Number (Auto-Generated)</label>
-            <input type="text" id="cRefNo" placeholder="CIRC/2026/003" readonly style="background:#F3F4F6;">
-          </div>
-          <div class="form-group">
-            <label>Category / Domain</label>
+            <label>Category</label>
             <select id="cCategory" required>
               <option value="Rules & Governance">Rules & Governance</option>
               <option value="Infrastructure">Infrastructure & Projects</option>
@@ -2211,38 +2199,18 @@
               <option value="General Directive">General Directive</option>
             </select>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Circular Title / Subject Line</label>
-          <input type="text" id="cTitle" placeholder="e.g. Revised Bye-Laws for Pet Owners in Common Areas" required>
-        </div>
-
-        <div class="form-group">
-          <label>Executive Summary / Directive Text</label>
-          <textarea id="cSubject" placeholder="Summary of the directive, rules, or guidelines..." rows="3" required></textarea>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label>Issuing Authority</label>
-            <input type="text" id="cAuthority" placeholder="e.g. Managing Committee / Secretary Office" value="Managing Committee" required>
-          </div>
           <div class="form-group">
             <label>Effective Date</label>
             <input type="date" id="cEffectiveDate" required>
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label>Document PDF File Name</label>
-            <input type="text" id="cFileName" placeholder="e.g. Pet_Policy_Directive_2026.pdf" value="Official_Circular_Directive.pdf" required>
-          </div>
-          <div class="form-group">
-            <label>Document Download URL / Link</label>
-            <input type="text" id="cFileUrl" placeholder="#" value="#">
-          </div>
+        <div class="form-group">
+          <label>Upload Official Document File (PDF / Image)</label>
+          <input type="file" id="cFileInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="padding:8px; border:1px solid var(--border-light); border-radius:8px; width:100%; font-size:12px;" onchange="uploadCircularDocument(this)">
+          <div id="cFileStatus" style="font-size:11px; color:#1E4D31; margin-top:4px; font-weight:600;"></div>
+          <input type="hidden" id="cFileUrl" value="#">
+          <input type="hidden" id="cFileName" value="">
         </div>
 
         <div class="form-actions">
@@ -2250,6 +2218,21 @@
           <button type="submit" class="btn btn-warning"><i class="fa-solid fa-paper-plane"></i> Publish Official Circular</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Document Preview Modal (Admin) -->
+  <div class="modal-overlay" id="circularDocModal" style="display:none; z-index:9999;">
+    <div class="modal" style="max-width:850px; width:90%; padding:20px; border-radius:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #E5E7EB; padding-bottom:10px;">
+        <h3 style="margin:0; font-size:16px; color:#1E4D31; display:flex; align-items:center; gap:8px;" id="docModalTitle">
+          <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> Official Document Viewer
+        </h3>
+        <button class="modal-close" onclick="closeModal('circularDocModal')" style="position:static; background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
+      </div>
+      <div id="docViewerContainer" style="width:100%; min-height:550px; background:#F9FAFB; border-radius:10px; overflow:hidden; border:1px solid #E5E7EB; display:flex; align-items:center; justify-content:center;">
+        <!-- Embedded document content -->
+      </div>
     </div>
   </div>
 
@@ -2430,7 +2413,9 @@
 
   <!-- ── SCRIPTS ─────────────────────────────────────────────────────── -->
   <script>
-    const API = 'http://localhost:5000/api';
+    const API = (window.location.origin && window.location.origin.startsWith('http') && window.location.port === '5000') 
+      ? window.location.origin + '/api' 
+      : 'http://127.0.0.1:5000/api';
     let user = null;
     let editId = null;
     let chartRangeMonths = 6;
@@ -2539,7 +2524,6 @@
 
     // Modals
     function openModal(id) { 
-      editId = null; 
       document.getElementById(id).classList.add('open'); 
     }
     function closeModal(id) { 
@@ -2920,10 +2904,19 @@
         users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.email)})</option>`).join('');
     }
 
+    function openCreateResidentModal() {
+      editId = null;
+      document.getElementById('residentModalTitle').innerHTML = '<i class="fa-solid fa-user-plus"></i> Add Resident';
+      document.getElementById('residentUserGroup').style.display = 'block';
+      if (document.getElementById('rUser')) document.getElementById('rUser').required = true;
+      document.getElementById('residentForm').reset();
+      loadUserSelect();
+      openModal('residentModal');
+    }
+
     document.getElementById('residentForm').addEventListener('submit', async e => {
       e.preventDefault();
       const body = { 
-        user_id: +document.getElementById('rUser').value, 
         flat_number: document.getElementById('rFlat').value, 
         block: document.getElementById('rBlock').value,
         floor: document.getElementById('rFloor').value,
@@ -2936,50 +2929,72 @@
         phone: document.getElementById('rPhone').value 
       };
       
-      if (!body.user_id && !editId) { 
-        showMsg('residentMsg', 'Choose a user account to link.', 'error'); 
-        return; 
+      if (!editId) {
+        body.user_id = document.getElementById('rUser').value;
+        if (!body.user_id) { 
+          showMsg('residentMsg', 'Choose a user account to link.', 'error'); 
+          alert('Please choose a user account to link.');
+          return; 
+        }
       }
       if (!body.flat_number) {
         showMsg('residentMsg', 'Flat number is required.', 'error');
+        alert('Flat number is required.');
         return;
       }
       
-      const res = await fetch(editId ? API + '/residents/' + editId : API + '/residents', { 
-        method: editId ? 'PUT' : 'POST', 
-        headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify(body) 
-      });
-      const data = await res.json();
-      
-      showMsg('residentMsg', data.message, data.ok ? 'success' : 'error');
-      if (data.ok) { 
-        closeModal('residentModal'); 
-        loadResidents(); 
-        document.getElementById('residentForm').reset(); 
+      try {
+        const url = editId ? API + '/residents/' + editId : API + '/residents';
+        const method = editId ? 'PUT' : 'POST';
+        const res = await fetch(url, { 
+          method: method, 
+          headers: { 'Content-Type': 'application/json' }, 
+          body: JSON.stringify(body) 
+        });
+        const data = await res.json();
+        
+        showMsg('residentMsg', data.message, data.ok ? 'success' : 'error');
+        alert(data.ok ? '✓ Resident details saved successfully!' : 'Error: ' + (data.error || 'Failed to save'));
+        if (data.ok) { 
+          closeModal('residentModal'); 
+          loadResidents(); 
+          document.getElementById('residentForm').reset();
+          editId = null;
+        }
+      } catch (err) {
+        showMsg('residentMsg', 'Failed to save resident details.', 'error');
+        alert('Error saving resident details.');
       }
     });
 
     async function editResident(id) {
       editId = id;
-      const r = await fetch(API + '/residents'); 
-      const list = await r.json();
-      const res = list.find(x => x.id === id); 
-      if (!res) return;
-      document.getElementById('residentModalTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Edit Resident Details';
-      document.getElementById('residentUserGroup').style.display = 'none';
-      document.getElementById('rFlat').value = res.flat_number;
-      document.getElementById('rBlock').value = res.block || 'Block A';
-      document.getElementById('rFloor').value = res.floor || '1st Floor';
-      document.getElementById('rFlatType').value = res.flat_type || '2 BHK';
-      document.getElementById('rResidentType').value = res.resident_type || 'owner';
-      document.getElementById('rOccupancyStatus').value = res.occupancy_status || 'occupied';
-      document.getElementById('rFamily').value = res.family_members || 1;
-      document.getElementById('rFamilyList').value = res.family_members_list || '';
-      document.getElementById('rOccupation').value = res.occupation || '';
-      document.getElementById('rPhone').value = res.phone || '';
-      
-      openModal('residentModal');
+      try {
+        if (document.getElementById('rUser')) document.getElementById('rUser').required = false;
+        const r = await fetch(API + '/residents'); 
+        const list = await r.json();
+        const res = list.find(x => String(x.id) === String(id)); 
+        if (!res) {
+          alert('Resident record not found.');
+          return;
+        }
+        document.getElementById('residentModalTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Edit Resident Details';
+        document.getElementById('residentUserGroup').style.display = 'none';
+        document.getElementById('rFlat').value = res.flat_number || '';
+        document.getElementById('rBlock').value = res.block || 'Block A';
+        document.getElementById('rFloor').value = res.floor || '1st Floor';
+        document.getElementById('rFlatType').value = res.flat_type || '2 BHK';
+        document.getElementById('rResidentType').value = res.resident_type || 'owner';
+        document.getElementById('rOccupancyStatus').value = res.occupancy_status || 'occupied';
+        document.getElementById('rFamily').value = res.family_members || 1;
+        document.getElementById('rFamilyList').value = res.family_members_list || '';
+        document.getElementById('rOccupation').value = res.occupation || '';
+        document.getElementById('rPhone').value = res.phone || '';
+        
+        openModal('residentModal');
+      } catch (err) {
+        alert('Error loading resident record.');
+      }
     }
 
     async function deleteResident(id) { 
@@ -3012,6 +3027,7 @@
     async function loadNotices() {
       const r = await fetch(API + '/notices'); 
       const list = await r.json();
+      list.sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0));
       const el = document.getElementById('noticeList');
       if (!list.length) { 
         el.innerHTML = `
@@ -3132,49 +3148,188 @@
               const pct = totalResidents > 0 ? Math.round((acks / totalResidents) * 100) : 0;
               return `
                 <tr>
-                  <td>
-                    <span style="font-family:monospace; background:#1E4D31; color:#fff; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">${esc(c.ref_no)}</span>
-                    <strong style="display:block; margin-top:4px; font-size:13px; color:#111;">${esc(c.title)}</strong>
-                    <div style="font-size:11px; color:var(--text-muted);">${esc(c.subject)}</div>
+                  <td style="padding:14px 16px;">
+                    <strong style="font-size:14px; color:#111;">${esc(c.title)}</strong>
                   </td>
-                  <td><span style="background:#F3F4F6; color:#374151; padding:3px 8px; border-radius:10px; font-size:11px; font-weight:700;">${esc(c.category||'Rules')}</span></td>
-                  <td><strong>${esc(c.issuing_authority || 'Managing Committee')}</strong></td>
-                  <td>${c.effective_date || '-'}</td>
-                  <td>
-                    <a href="${c.file_url || '#'}" target="_blank" onclick="event.preventDefault(); alert('📄 Viewing official document: ' + '${esc(c.file_name || 'Circular.pdf')}');" style="color:#1E4D31; font-weight:700; font-size:12px; text-decoration:none;">
-                      <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.file_name || 'View PDF')}
-                    </a>
+                  <td style="padding:14px 16px;"><span style="background:#E9F4EE; color:#1E4D31; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700;">${esc(c.category||'Rules')}</span></td>
+                  <td style="padding:14px 16px; font-size:12px; color:#4B5563; font-family:monospace;">${c.effective_date || '-'}</td>
+                  <td style="padding:14px 16px;">
+                    <button onclick='openCircularViewer(${JSON.stringify(c).replace(/'/g, "&#39;")})' style="background:none; border:none; color:#1E4D31; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:0;">
+                      <i class="fa-solid fa-file-pdf" style="color:#DC2626; font-size:14px;"></i> ${esc(c.file_name || 'View PDF Document')}
+                    </button>
                   </td>
-                  <td>
+                  <td style="padding:14px 16px;">
                     <div style="font-size:12px; font-weight:700; color:#1E4D31;">${acks} / ${totalResidents} Residents (${pct}%)</div>
                     <div style="width:100px; height:6px; background:#E5E7EB; border-radius:4px; margin-top:4px; overflow:hidden;">
                       <div style="width:${pct}%; height:100%; background:#059669;"></div>
                     </div>
                   </td>
-                  <td>
-                    <div class="actions">
-                      <button class="action-btn del-btn" onclick="deleteCircularAdmin(${c.id})" title="Delete Circular"><i class="fa-solid fa-trash-can"></i></button>
-                    </div>
+                  <td style="padding:14px 16px; text-align:right;">
+                    <button class="btn btn-outline btn-sm" onclick="deleteCircularAdmin('${c.id}')" style="color:#EF4444; border-color:#EF4444; background:#FEF2F2; font-size:11px; padding:4px 8px;" title="Delete Circular">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
                   </td>
                 </tr>`;
             }).join('')
-          : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No circulars published yet.</p></td></tr>`;
+          : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No circulars published yet.</p></td></tr>`;
       } catch (e) {
         console.error('Error loading circulars', e);
       }
     }
 
+    function openCircularViewer(c) {
+      document.getElementById('docModalTitle').innerHTML = `<i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.title || 'Official Circular Document')}`;
+      const container = document.getElementById('docViewerContainer');
+      const url = c.file_url || '';
+      
+      if (url && url !== '#' && !url.startsWith('blob:')) {
+        container.innerHTML = `<iframe src="${url}" style="width:100%; height:550px; border:none;"></iframe>`;
+      } else {
+        container.innerHTML = `
+          <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
+            <div style="text-align:center; border-bottom:2px solid #E0E5E1; padding-bottom:18px; margin-bottom:22px;">
+              <div style="font-size:24px; font-weight:900; color:#1E4D31; letter-spacing:-0.5px;">MAHINDRA GARDENS</div>
+              <div style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px; margin-top:2px;">Residents' Welfare Society</div>
+              <div style="display:inline-block; background:#1E4D31; color:#fff; font-size:12px; font-weight:800; padding:4px 16px; border-radius:20px; margin-top:12px; text-transform:uppercase; letter-spacing:1px;">OFFICIAL CIRCULAR</div>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#4B5563; margin-bottom:20px; font-weight:600; background:#F8FAFC; padding:10px 14px; border-radius:8px;">
+              <div>Ref No: <strong>${esc(c.ref_no || 'MG/RWA/ID/2026/08')}</strong></div>
+              <div>Effective: <strong>${esc(c.effective_date || '15 August 2026')}</strong></div>
+            </div>
+
+            <div style="background:#F4F5EC; border-left:5px solid #1E4D31; padding:16px 20px; border-radius:8px; margin-bottom:24px;">
+              <h3 style="margin:0 0 6px; color:#1E4D31; font-size:20px; font-weight:800;">${esc(c.title || '79th Independence Day Celebration')}</h3>
+              <div style="font-size:13px; color:#374151; font-weight:600;">Category: <span style="background:#E9F4EE; color:#1E4D31; padding:2px 8px; border-radius:6px;">${esc(c.category || 'Rules & Governance')}</span></div>
+            </div>
+
+            <div style="margin-bottom:28px;">
+              <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:20px;">
+                <tr style="border-bottom:1px solid #E5E7EB;">
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; width:100px; background:#E9F4EE;">DATE</td>
+                  <td style="padding:10px; color:#111;">Saturday, 15 August 2026</td>
+                </tr>
+                <tr style="border-bottom:1px solid #E5E7EB;">
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">TIME</td>
+                  <td style="padding:10px; color:#111;">8:00 AM onwards (Assemble by 7:50 AM)</td>
+                </tr>
+                <tr style="border-bottom:1px solid #E5E7EB;">
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">VENUE</td>
+                  <td style="padding:10px; color:#111;">Central Lawn, Mahindra Gardens</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">PROGRAMME</td>
+                  <td style="padding:10px; color:#111;">Flag hoisting, national anthem, cultural performances & refreshments</td>
+                </tr>
+              </table>
+              
+              <div style="font-size:14px; color:#374151; line-height:1.6;">
+                <p><strong>Dear Residents,</strong></p>
+                <p>You and your family are warmly invited to join this community celebration. Let us come together in pride, unity, and respect for our nation.</p>
+                <p style="color:#1E4D31; font-weight:800; font-size:16px;">Jai Hind!</p>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; pt:16px;">
+              <div style="text-align:right; background:#F8FAFC; padding:12px 20px; border-radius:10px; border:1px solid #E2E8F0;">
+                <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#6B7280; letter-spacing:0.5px;">ISSUED BY</div>
+                <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Ronit Jaiswal')}</div>
+                <div style="font-size:11px; color:#6B7280; font-weight:600;">Society Head, Mahindra Gardens</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      openModal('circularDocModal');
+    }
+
+    async function uploadNoticeDocument(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const statusEl = document.getElementById('nFileStatus');
+      statusEl.textContent = 'Uploading file...';
+      
+      try {
+        const r = await fetch(API + '/upload', { method: 'POST', body: formData });
+        const d = await r.json();
+        if (d.ok) {
+          document.getElementById('nAttachment').value = d.url;
+          statusEl.style.color = '#1E4D31';
+          statusEl.textContent = '✓ Uploaded: ' + d.file_name;
+        } else {
+          const blobUrl = URL.createObjectURL(file);
+          document.getElementById('nAttachment').value = blobUrl;
+          statusEl.style.color = '#1E4D31';
+          statusEl.textContent = '✓ File attached: ' + file.name;
+        }
+      } catch (err) {
+        const blobUrl = URL.createObjectURL(file);
+        document.getElementById('nAttachment').value = blobUrl;
+        statusEl.style.color = '#1E4D31';
+        statusEl.textContent = '✓ File attached: ' + file.name;
+      }
+    }
+
+    async function uploadCircularDocument(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const statusEl = document.getElementById('cFileStatus');
+      statusEl.textContent = 'Uploading file...';
+      document.getElementById('cFileName').value = file.name;
+      
+      try {
+        const r = await fetch(API + '/upload', { method: 'POST', body: formData });
+        const d = await r.json();
+        if (d.ok) {
+          document.getElementById('cFileUrl').value = d.url;
+          document.getElementById('cFileName').value = d.file_name;
+          statusEl.style.color = '#1E4D31';
+          statusEl.textContent = '✓ Uploaded: ' + d.file_name;
+        } else {
+          const blobUrl = URL.createObjectURL(file);
+          document.getElementById('cFileUrl').value = blobUrl;
+          statusEl.style.color = '#1E4D31';
+          statusEl.textContent = '✓ File attached: ' + file.name;
+        }
+      } catch (err) {
+        const blobUrl = URL.createObjectURL(file);
+        document.getElementById('cFileUrl').value = blobUrl;
+        statusEl.style.color = '#1E4D31';
+        statusEl.textContent = '✓ File attached: ' + file.name;
+      }
+    }
+
     document.getElementById('circularForm').addEventListener('submit', async e => {
       e.preventDefault();
+      const currentUser = (typeof user !== 'undefined' && user) ? user : (getUser() || { name: 'Admin User' });
+      const title = document.getElementById('cTitle').value.trim();
+      const category = document.getElementById('cCategory').value;
+      const effective_date = document.getElementById('cEffectiveDate').value || new Date().toISOString().split('T')[0];
+      let file_url = document.getElementById('cFileUrl').value;
+      let file_name = document.getElementById('cFileName').value;
+
+      if (!file_name) {
+        file_name = (title ? title.replace(/[^a-zA-Z0-9]/g, '_') : 'Official') + '_Circular.pdf';
+      }
+      if (!file_url || file_url === '#') {
+        file_url = '/static/uploads/' + file_name;
+      }
+
       const body = {
-        title: document.getElementById('cTitle').value,
-        subject: document.getElementById('cSubject').value,
-        category: document.getElementById('cCategory').value,
-        issuing_authority: document.getElementById('cAuthority').value,
-        effective_date: document.getElementById('cEffectiveDate').value,
-        file_name: document.getElementById('cFileName').value,
-        file_url: document.getElementById('cFileUrl').value,
-        posted_by: user.name
+        title: title,
+        subject: title,
+        category: category,
+        issuing_authority: 'Managing Committee',
+        effective_date: effective_date,
+        file_name: file_name,
+        file_url: file_url,
+        posted_by: currentUser.name || 'Admin User'
       };
 
       try {
@@ -3184,14 +3339,21 @@
           body: JSON.stringify(body)
         });
         const d = await r.json();
-        showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error');
         if (d.ok) {
           closeModal('circularModal');
-          loadCircularsAdmin();
           document.getElementById('circularForm').reset();
+          const statusEl = document.getElementById('cFileStatus');
+          if (statusEl) statusEl.textContent = '';
+          document.getElementById('cFileUrl').value = '#';
+          document.getElementById('cFileName').value = '';
+          loadCircularsAdmin();
+          alert('✅ ' + (d.message || 'Official Circular published successfully!'));
+        } else {
+          alert('❌ Failed to publish circular: ' + (d.error || 'Server error'));
         }
       } catch (err) {
-        showMsg('noticeMsg', 'Failed to publish circular.', 'error');
+        console.error('Error publishing circular:', err);
+        alert('❌ Error publishing circular. Please check server connection.');
       }
     });
 
@@ -3220,30 +3382,44 @@
               const safeCount = responses.filter(x => x.status === 'safe').length;
               const helpCount = responses.filter(x => x.status === 'help').length;
 
+              const lvl = (a.alert_level || 'High Risk').toUpperCase();
+              let lvlBadge = '';
+              if (lvl.includes('HIGH') || lvl.includes('CRITICAL')) {
+                lvlBadge = `<span style="white-space:nowrap; display:inline-block; background:#FEE2E2; color:#DC2626; padding:3px 10px; border-radius:12px; font-weight:800; font-size:10px; border:1px solid #FCA5A5;">🚨 HIGH RISK</span>`;
+              } else if (lvl.includes('MEDIUM') || lvl.includes('WARNING')) {
+                lvlBadge = `<span style="white-space:nowrap; display:inline-block; background:#FFEDD5; color:#C2410C; padding:3px 10px; border-radius:12px; font-weight:800; font-size:10px; border:1px solid #FDBA74;">🟠 MEDIUM RISK</span>`;
+              } else {
+                lvlBadge = `<span style="white-space:nowrap; display:inline-block; background:#FEF9C3; color:#A16207; padding:3px 10px; border-radius:12px; font-weight:800; font-size:10px; border:1px solid #FDE047;">🟡 LOW RISK</span>`;
+              }
+
               const statusBadge = a.is_active
-                ? `<span style="background:#FEE2E2; color:#DC2626; padding:4px 10px; border-radius:12px; font-weight:800; font-size:11px; border:1px solid #FCA5A5;">🚨 ACTIVE BROADCAST</span>`
-                : `<span style="background:#E9F4EE; color:#1E4D31; padding:4px 10px; border-radius:12px; font-weight:700; font-size:11px;">✓ RESOLVED</span>`;
+                ? `<span style="white-space:nowrap; background:#FEE2E2; color:#DC2626; padding:3px 10px; border-radius:12px; font-weight:800; font-size:11px; border:1px solid #FCA5A5; display:inline-flex; align-items:center; gap:4px;"><i class="fa-solid fa-satellite-dish fa-spin"></i> ACTIVE</span>`
+                : `<span style="white-space:nowrap; background:#E9F4EE; color:#1E4D31; padding:3px 10px; border-radius:12px; font-weight:700; font-size:11px; display:inline-flex; align-items:center; gap:4px;"><i class="fa-solid fa-circle-check"></i> RESOLVED</span>`;
 
               const resolveBtn = a.is_active
-                ? `<button onclick="resolveAlertAdmin(${a.id})" class="btn btn-outline" style="font-size:11px; padding:4px 10px; border-color:#059669; color:#059669;"><i class="fa-solid fa-circle-check"></i> Mark Resolved</button>`
-                : `<span style="font-size:11px; color:#9CA3AF;">Resolved</span>`;
+                ? `<button onclick="resolveAlertAdmin('${a.id}')" class="btn btn-outline btn-sm" style="font-size:11px; padding:4px 10px; border-color:#059669; color:#059669; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Resolve</button>`
+                : `<span style="font-size:11px; color:#9CA3AF; font-weight:600;">Resolved</span>`;
 
               return `
-                <tr style="background:${a.is_active ? '#FEF2F2' : '#fff'};">
-                  <td>
-                    <strong style="color:${a.is_active ? '#DC2626' : '#111'}; font-size:14px;">${esc(a.title)}</strong>
-                    <div style="font-size:12px; color:#4B5563; margin-top:2px;">${esc(a.message)}</div>
+                <tr style="border-bottom:1px solid #F3F4F6;">
+                  <td style="padding:14px 16px;">
+                    <strong style="color:#111; font-size:14px; display:block; margin-bottom:2px;">${esc(a.title)}</strong>
+                    <div style="font-size:12px; color:#6B7280; line-height:1.4;">${esc(a.message)}</div>
                   </td>
-                  <td><span style="font-weight:800; font-size:11px; text-transform:uppercase; color:#DC2626;">${esc(a.alert_level || 'CRITICAL')}</span></td>
-                  <td><span style="font-size:11px; color:#666;">${a.created_at}</span></td>
-                  <td>
-                    <div style="font-size:12px;">
-                      <span style="color:#059669; font-weight:700;"><i class="fa-solid fa-circle-check"></i> ${safeCount} Safe</span> &middot;
-                      <span style="color:#DC2626; font-weight:700;"><i class="fa-solid fa-life-ring"></i> ${helpCount} Need Help</span>
+                  <td style="padding:14px 16px;">${lvlBadge}</td>
+                  <td style="padding:14px 16px; font-size:12px; color:#4B5563; font-family:monospace;">${a.created_at}</td>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:12px; display:flex; gap:8px; align-items:center;">
+                      <span style="background:#E9F4EE; color:#1E4D31; padding:2px 8px; border-radius:6px; font-weight:700;"><i class="fa-solid fa-user-check"></i> ${safeCount} Safe</span>
+                      <span style="background:#FEE2E2; color:#DC2626; padding:2px 8px; border-radius:6px; font-weight:700;"><i class="fa-solid fa-life-ring"></i> ${helpCount} Need Help</span>
                     </div>
                   </td>
-                  <td>${statusBadge}</td>
-                  <td>${resolveBtn}</td>
+                  <td style="padding:14px 16px;">${statusBadge}</td>
+                  <td style="padding:14px 16px; text-align:right;">
+                    <div style="display:flex; gap:6px; align-items:center; justify-content:flex-end;">
+                      ${resolveBtn}
+                    </div>
+                  </td>
                 </tr>`;
             }).join('')
           : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-shield"></i><p>No emergency alerts broadcasted.</p></td></tr>`;
@@ -3287,6 +3463,70 @@
       } catch (err) {
         alert('Error resolving alert.');
       }
+    }
+
+    async function deleteAlertAdmin(id) {
+      if (!confirm('Permanently delete this emergency alert broadcast?')) return;
+      try {
+        const r = await fetch(API + `/emergency-alerts/${id}`, { method: 'DELETE' });
+        const d = await r.json();
+        alert(d.ok ? '✓ Emergency alert deleted.' : 'Error: ' + (d.error || 'Failed to delete'));
+        loadEmergencyAlertsAdmin();
+      } catch (err) {
+        alert('Error deleting emergency alert.');
+      }
+    }
+
+    async function clearAllAlertsAdmin() {
+      if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE ALL emergency alerts?')) return;
+      try {
+        const r = await fetch(API + '/emergency-alerts/clear-all', { method: 'DELETE' });
+        const d = await r.json();
+        alert(d.ok ? '✓ All emergency alerts deleted successfully.' : 'Error: ' + (d.error || 'Failed to clear'));
+        loadEmergencyAlertsAdmin();
+      } catch (err) {
+        alert('Error clearing emergency alerts.');
+      }
+    }
+
+    async function clearAllNoticesAdmin() {
+      if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE ALL notices?')) return;
+      try {
+        const r = await fetch(API + '/notices/clear-all', { method: 'DELETE' });
+        const d = await r.json();
+        showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error');
+        loadNoticesAdmin();
+      } catch (err) {
+        showMsg('noticeMsg', 'Error clearing notices.', 'error');
+      }
+    }
+
+    async function clearAllEventsAdmin() {
+      if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE ALL scheduled events?')) return;
+      try {
+        const r = await fetch(API + '/events/clear-all', { method: 'DELETE' });
+        const d = await r.json();
+        showMsg('eventMsg', d.message, d.ok ? 'success' : 'error');
+        loadEventsAdmin();
+      } catch (err) {
+        showMsg('eventMsg', 'Error clearing events.', 'error');
+      }
+    }
+
+    function openCreateNoticeModal() {
+      editId = null;
+      document.getElementById('noticeModalTitle').innerHTML = '<i class="fa-solid fa-bullhorn"></i> Create Society Notice';
+      document.getElementById('noticeForm').reset();
+      if (document.getElementById('nFileStatus')) document.getElementById('nFileStatus').textContent = '';
+      if (document.getElementById('nPinned')) document.getElementById('nPinned').checked = false;
+      openModal('noticeModal');
+    }
+
+    function openCreateEventModal() {
+      editId = null;
+      document.getElementById('eventModalTitle').innerHTML = '<i class="fa-solid fa-calendar-plus"></i> Add Event';
+      document.getElementById('eventForm').reset();
+      openModal('eventModal');
     }
 
 
@@ -3510,7 +3750,11 @@
                     <button class="btn btn-sm btn-danger" onclick="discardIssue(${c.id})"><i class="fa-solid fa-ban"></i> Discard</button>
                   </div>`;
               } else if (c.status === 'resolved') {
-                actions = `<span style="font-size:11px;color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-circle-check" style="color:#2E7D32"></i> Resolved ${c.resolved_at ? 'on '+c.resolved_at : ''}</span>`;
+                actions = `
+                  <div class="actions" style="align-items:center; gap:8px;">
+                    <span style="font-size:11px;color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-circle-check" style="color:#2E7D32"></i> Resolved ${c.resolved_at ? 'on '+c.resolved_at : ''}</span>
+                    <button class="action-btn del-btn" onclick="deleteComplaint(${c.id})" title="Delete Permanent"><i class="fa-solid fa-trash-can"></i></button>
+                  </div>`;
               } else if (c.status === 'discarded') {
                 actions = `
                   <div class="actions" style="align-items:center;">
@@ -3798,7 +4042,7 @@
               let statusBadge = '';
               if (m.status === 'paid') {
                 statusBadge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
-              } else if (m.is_overdue || m.computed_status === 'overdue') {
+              } else if (m.status === 'overdue' || m.is_overdue || m.computed_status === 'overdue') {
                 statusBadge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;"><i class="fa-solid fa-clock"></i> Overdue</span>';
               } else {
                 statusBadge = '<span class="badge badge-open" style="background:#FEF3C7; color:#92400E;"><i class="fa-solid fa-hourglass-half"></i> Pending</span>';

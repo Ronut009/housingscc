@@ -5,9 +5,12 @@
     "month": "07",
     "year": "2026",
     "amount": 2000.0,
-    "status": "pending",
-    "paid_date": "",
-    "created_at": "2026-07-10 18:11"
+    "status": "paid",
+    "paid_date": "2026-08-07",
+    "created_at": "2026-07-10 18:11",
+    "payment_mode": "NetBanking",
+    "transaction_id": "TXN998877",
+    "receipt_no": "REC-2026-0001"
   },
   {
     "id": 2,
@@ -78,9 +81,9 @@
     "amount": 3700.0,
     "due_date": "2026-09-30",
     "status": "paid",
-    "paid_date": "2026-08-06",
-    "payment_mode": "Card",
-    "transaction_id": "ONLINE-58028410",
+    "paid_date": "2026-08-07",
+    "payment_mode": "UPI",
+    "transaction_id": "ONLINE-32407531",
     "receipt_no": "REC-2026-0007",
     "created_at": "2026-08-06 15:00"
   },
@@ -105,5 +108,27 @@
     "transaction_id": "",
     "receipt_no": "",
     "created_at": "2026-08-06 15:00"
+  },
+  {
+    "id": 8,
+    "user_id": "R0qITL9xk1Rp46S2xvwsBrEHz3m1",
+    "billing_cycle": "monthly",
+    "period": "08",
+    "month": "08",
+    "year": "2026",
+    "breakdown": {
+      "base_fee": 1500.0,
+      "water_fee": 300.0,
+      "security_fee": 200.0,
+      "penalty": 0.0
+    },
+    "amount": 2000.0,
+    "due_date": "2026-08-08",
+    "status": "paid",
+    "paid_date": "2026-08-07",
+    "payment_mode": "UPI",
+    "transaction_id": "TXN000008",
+    "receipt_no": "REC-2026-0008",
+    "created_at": "2026-08-07 22:27"
   }
 ]
