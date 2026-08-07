@@ -1,5 +1,16 @@
 
-firebase-key.json
+# Secrets & Environment variables
 .env
+*.env
+backend/.env
+firebase-key.json
+
+# Python runtime & virtual environments
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# User uploaded files
 static/uploads/
+frontend/static/uploads/

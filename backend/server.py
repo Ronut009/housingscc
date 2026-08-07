@@ -6,16 +6,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = Flask(__name__)
-CORS(app, origins='*')
-
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE, 'data')
-TEMPLATES_DIR = os.path.join(BASE, 'templates')
-STATIC_DIR = os.path.join(BASE, 'static')
+FRONTEND_DIR = os.path.abspath(os.path.join(BASE, '..', 'frontend'))
+TEMPLATES_DIR = os.path.join(FRONTEND_DIR, 'templates')
+STATIC_DIR = os.path.join(FRONTEND_DIR, 'static')
 UPLOAD_DIR = os.path.join(STATIC_DIR, 'uploads')
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, template_folder=TEMPLATES_DIR)
+CORS(app, origins='*')
 
 FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "AIzaSyAEtvIqs0Vw-b8CWU9jSLsUAFANOjbDpEs")
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
@@ -1401,11 +1402,13 @@ def serve_index():
 
 @app.route('/<path:filename>')
 def serve_static(filename):
+    if os.path.exists(os.path.join(TEMPLATES_DIR, filename)):
+        return send_from_directory(TEMPLATES_DIR, filename)
+    if os.path.exists(os.path.join(FRONTEND_DIR, filename)):
+        return send_from_directory(FRONTEND_DIR, filename)
+    if os.path.exists(os.path.join(STATIC_DIR, filename)):
+        return send_from_directory(STATIC_DIR, filename)
     return send_from_directory(TEMPLATES_DIR, filename)
-
-@app.route('/static/<path:filename>')
-def serve_assets(filename):
-    return send_from_directory(STATIC_DIR, filename)
 
 if __name__ == '__main__':
     print('Server running with Firebase Auth + JSON storage')
