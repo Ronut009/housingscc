@@ -22,5 +22,11 @@
     "name": "Anish Donde",
     "email": "anish@test.com",
     "role": "staff"
+  },
+  {
+    "id": "j5gb5Ays6wULhP7OOXbZUQnZUSe2",
+    "name": "Jiten Adhangle",
+    "email": "jiten@test.com",
+    "role": "resident"
   }
 ]

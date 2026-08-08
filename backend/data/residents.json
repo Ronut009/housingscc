@@ -26,5 +26,19 @@
     "phone": "9867182917",
     "resident_type": "owner",
     "occupancy_status": "occupied"
+  },
+  {
+    "id": 6,
+    "user_id": "j5gb5Ays6wULhP7OOXbZUQnZUSe2",
+    "flat_number": "103",
+    "block": "Block C",
+    "floor": "1st Floor",
+    "flat_type": "2 BHK",
+    "family_members": 2,
+    "family_members_list": "Jiten,Vansh",
+    "occupation": "Civil Engineer",
+    "phone": "9769696451",
+    "resident_type": "tenant",
+    "occupancy_status": "occupied"
   }
 ]
