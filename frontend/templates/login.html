@@ -1,71 +1,436 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rivali Park - Sign In</title>
+  <title>Mahindra Gardens - Sign In</title>
   <link rel="icon" href="static/logo.jpg" type="image/jpeg">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap"
+    rel="stylesheet">
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', sans-serif; background: #F4F5EC; height: 100vh; display: flex; overflow: hidden; animation: fadeIn 0.6s ease; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .split { display: flex; width: 100%; height: 100vh; }
-    .left { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 64px; background: linear-gradient(135deg, #F4F5EC 0%, #EEF0E4 100%); }
-    .left-inner { width: 100%; max-width: 420px; background: #fff; border: 1px solid #E0E1D8; border-radius: 24px; padding: 36px 40px; box-shadow: 0 8px 40px rgba(0,0,0,0.06); animation: slideUp 0.5s ease; }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-    .logo { display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
-    .logo-icon { width: 80px; height: 80px; background: #1E4D31; border-radius: 18px; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 6px 24px rgba(30,77,49,0.2); }
-    .logo-icon img { width: 80px; height: 80px; object-fit: cover; display: block; }
-    h1 { font-size: 30px; font-weight: 800; color: #111; letter-spacing: -0.5px; }
-    .subtitle { font-size: 15px; color: #666; margin-top: 6px; margin-bottom: 32px; }
-    .role-toggle { display: flex; gap: 0; background: #E8E9E0; border-radius: 50px; padding: 4px; margin-bottom: 28px; }
-    .role-btn { flex: 1; padding: 10px 0; border: none; background: transparent; border-radius: 50px; font-size: 13px; font-weight: 600; color: #666; cursor: pointer; transition: all 0.25s; }
-    .role-btn.active { background: #fff; color: #1E4D31; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-    .input-group { position: relative; margin-bottom: 18px; }
-    .input-group .icon { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #999; font-size: 16px; pointer-events: none; }
-    .input-group input { width: 100%; padding: 16px 18px 16px 50px; background: #fff; border: 1px solid #E0E1D8; border-radius: 50px; font-size: 14px; color: #111; outline: none; transition: all 0.2s; font-family: inherit; }
-    .input-group input:focus { border-color: #1E4D31; box-shadow: 0 0 0 3px rgba(30,77,49,0.1); }
-    .input-group input::placeholder { color: #aaa; }
-    .password-wrap { position: relative; }
-    .toggle-pw { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #999; cursor: pointer; font-size: 16px; padding: 4px; }
-    .forgot-row { display: flex; justify-content: flex-end; margin: -10px 0 22px; }
-    .forgot-row a { font-size: 13px; color: #1E4D31; text-decoration: none; font-weight: 600; }
-    .forgot-row a:hover { text-decoration: underline; }
-    .btn-primary { width: 100%; padding: 16px; background: #1E4D31; border: none; border-radius: 50px; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.25s; font-family: inherit; }
-    .btn-primary:hover { background: #163d27; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(30,77,49,0.25); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-    .signup-link { text-align: center; margin-top: 22px; font-size: 14px; color: #666; }
-    .signup-link a { color: #1E4D31; font-weight: 600; text-decoration: none; }
-    .signup-link a:hover { text-decoration: underline; }
-    .message { padding: 12px 16px; border-radius: 12px; font-size: 13px; display: none; text-align: center; margin-top: 16px; }
-    .message.error { display: block; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; }
-    .message.success { display: block; background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; }
-    .auth-form { display: none; }
-    .auth-form.active { display: block; }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #F4F5EC;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      animation: fadeIn 0.6s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .split {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+    }
+
+    .left {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 64px;
+      background: linear-gradient(135deg, #F4F5EC 0%, #EEF0E4 100%);
+    }
+
+    .left-inner {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border: 1px solid #E0E1D8;
+      border-radius: 24px;
+      padding: 36px 40px;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.06);
+      animation: slideUp 0.5s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .logo-icon {
+      width: 80px;
+      height: 80px;
+      background: #1E4D31;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 6px 24px rgba(30, 77, 49, 0.2);
+    }
+
+    .logo-icon img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      display: block;
+    }
+
+    h1 {
+      font-size: 30px;
+      font-weight: 800;
+      color: #111;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: #666;
+      margin-top: 6px;
+      margin-bottom: 32px;
+    }
+
+    .role-toggle {
+      display: flex;
+      gap: 0;
+      background: #E8E9E0;
+      border-radius: 50px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+
+    .role-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      background: transparent;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .role-btn.active {
+      background: #fff;
+      color: #1E4D31;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .input-group .icon {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #999;
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 16px 18px 16px 50px;
+      background: #fff;
+      border: 1px solid #E0E1D8;
+      border-radius: 50px;
+      font-size: 14px;
+      color: #111;
+      outline: none;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .input-group input:focus {
+      border-color: #1E4D31;
+      box-shadow: 0 0 0 3px rgba(30, 77, 49, 0.1);
+    }
+
+    .input-group input::placeholder {
+      color: #aaa;
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #999;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px;
+    }
+
+    .forgot-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: -10px 0 22px;
+    }
+
+    .forgot-row a {
+      font-size: 13px;
+      color: #1E4D31;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .forgot-row a:hover {
+      text-decoration: underline;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: #1E4D31;
+      border: none;
+      border-radius: 50px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s;
+      font-family: inherit;
+    }
+
+    .btn-primary:hover {
+      background: #163d27;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(30, 77, 49, 0.25);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .signup-link {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .signup-link a {
+      color: #1E4D31;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .signup-link a:hover {
+      text-decoration: underline;
+    }
+
+    .message {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    .message.error {
+      display: block;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #B91C1C;
+    }
+
+    .message.success {
+      display: block;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #15803D;
+    }
+
+    .auth-form {
+      display: none;
+    }
+
+    .auth-form.active {
+      display: block;
+    }
 
     /* Right pane */
-    .right { flex: 1; background: url('static/bg.jpg') center/cover; display: flex; flex-direction: column; justify-content: center; padding: 48px; position: relative; }
-    .right::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(30,77,49,0.2) 0%, transparent 50%); pointer-events: none; }
-    .right-inner { position: relative; z-index: 2; max-width: 460px; }
-    .right h2 { font-size: 24px; font-weight: 700; color: #fff; line-height: 1.4; margin-bottom: 24px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); animation: slideUp 0.6s ease; }
-    .testimonial-wrap { position: relative; min-height: 290px; }
-    .testimonial { background: #1E4D31; border-radius: 20px; padding: 24px 28px; position: absolute; width: 100%; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; box-shadow: 0 8px 30px rgba(30,77,49,0.3); }
-    .testimonial.active { opacity: 1; pointer-events: auto; }
-    .quote-mark { font-size: 48px; color: #fff; font-weight: 800; line-height: 0.6; margin-bottom: 12px; }
-    .testimonial-text { font-size: 16px; line-height: 1.7; color: rgba(255,255,255,0.9); font-weight: 400; }
-    .testimonial-author { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
-    .testimonial-avatar { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 16px; }
-    .testimonial-name { font-size: 14px; font-weight: 600; color: #fff; }
-    .testimonial-location { font-size: 12px; color: rgba(255,255,255,0.6); }
-    .testimonial-dots { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
-    .testimonial-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4); border: none; cursor: pointer; transition: all 0.3s; padding: 0; }
-    .testimonial-dot.active { background: #fff; width: 24px; border-radius: 4px; }
-    @media (max-width: 768px) { .split { flex-direction: column; } .right { display: none; } .left { padding: 32px 24px; } }
+    .right {
+      flex: 1;
+      background: url('static/bg.jpg') center/cover;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px;
+      position: relative;
+    }
+
+    .right::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(30, 77, 49, 0.2) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .right-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 460px;
+    }
+
+    .right h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+      margin-bottom: 24px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      animation: slideUp 0.6s ease;
+    }
+
+    .testimonial-wrap {
+      position: relative;
+      min-height: 290px;
+    }
+
+    .testimonial {
+      background: #1E4D31;
+      border-radius: 20px;
+      padding: 24px 28px;
+      position: absolute;
+      width: 100%;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+      box-shadow: 0 8px 30px rgba(30, 77, 49, 0.3);
+    }
+
+    .testimonial.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .quote-mark {
+      font-size: 48px;
+      color: #fff;
+      font-weight: 800;
+      line-height: 0.6;
+      margin-bottom: 12px;
+    }
+
+    .testimonial-text {
+      font-size: 16px;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 400;
+    }
+
+    .testimonial-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .testimonial-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .testimonial-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .testimonial-location {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .testimonial-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .testimonial-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.4);
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      padding: 0;
+    }
+
+    .testimonial-dot.active {
+      background: #fff;
+      width: 24px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 768px) {
+      .split {
+        flex-direction: column;
+      }
+
+      .right {
+        display: none;
+      }
+
+      .left {
+        padding: 32px 24px;
+      }
+    }
   </style>
 </head>
+
 <body>
   <div class="split">
     <div class="left">
@@ -143,7 +508,8 @@
         <div class="testimonial-wrap" id="testimonialWrap">
           <div class="testimonial active">
             <div class="quote-mark">&ldquo;</div>
-            <div class="testimonial-text">Mahindra Gardens has transformed the way we connect with our neighbours. From maintenance requests to community events, everything is just a click away.</div>
+            <div class="testimonial-text">Mahindra Gardens has transformed the way we connect with our neighbours. From
+              maintenance requests to community events, everything is just a click away.</div>
             <div class="testimonial-author">
               <div class="testimonial-avatar">P</div>
               <div>
@@ -154,7 +520,9 @@
           </div>
           <div class="testimonial">
             <div class="quote-mark">&ldquo;</div>
-            <div class="testimonial-text">The society events organised here have brought our community closer than ever. Diwali celebrations, yoga camps, and weekend markets &mdash; there&rsquo;s always something happening!</div>
+            <div class="testimonial-text">The society events organised here have brought our community closer than ever.
+              Diwali celebrations, yoga camps, and weekend markets &mdash; there&rsquo;s always something happening!
+            </div>
             <div class="testimonial-author">
               <div class="testimonial-avatar" style="background:linear-gradient(135deg,#3B82F6,#1D4ED8)">R</div>
               <div>
@@ -165,7 +533,8 @@
           </div>
           <div class="testimonial">
             <div class="quote-mark">&ldquo;</div>
-            <div class="testimonial-text">Raising a complaint used to be a hassle. Now I just log in, submit it, and track its status in real time. The transparency is incredible.</div>
+            <div class="testimonial-text">Raising a complaint used to be a hassle. Now I just log in, submit it, and
+              track its status in real time. The transparency is incredible.</div>
             <div class="testimonial-author">
               <div class="testimonial-avatar" style="background:linear-gradient(135deg,#EC4899,#BE185D)">A</div>
               <div>
@@ -176,7 +545,8 @@
           </div>
           <div class="testimonial">
             <div class="quote-mark">&ldquo;</div>
-            <div class="testimonial-text">The maintenance tracking feature is a lifesaver. I can check my dues and payment history anytime, no more running to the office for receipts.</div>
+            <div class="testimonial-text">The maintenance tracking feature is a lifesaver. I can check my dues and
+              payment history anytime, no more running to the office for receipts.</div>
             <div class="testimonial-author">
               <div class="testimonial-avatar" style="background:linear-gradient(135deg,#8B5CF6,#6D28D9)">V</div>
               <div>
@@ -187,7 +557,8 @@
           </div>
           <div class="testimonial">
             <div class="quote-mark">&ldquo;</div>
-            <div class="testimonial-text">Our notice board is finally organised. Important announcements, waste collection schedules, power cuts &mdash; I never miss a thing anymore.</div>
+            <div class="testimonial-text">Our notice board is finally organised. Important announcements, waste
+              collection schedules, power cuts &mdash; I never miss a thing anymore.</div>
             <div class="testimonial-author">
               <div class="testimonial-avatar" style="background:linear-gradient(135deg,#10B981,#047857)">S</div>
               <div>
@@ -198,7 +569,8 @@
           </div>
           <div class="testimonial">
             <div class="quote-mark">&ldquo;</div>
-            <div class="testimonial-text">Moving in was stressful, but the resident directory helped us connect with neighbours instantly. Our kids found playmates within a week!</div>
+            <div class="testimonial-text">Moving in was stressful, but the resident directory helped us connect with
+              neighbours instantly. Our kids found playmates within a week!</div>
             <div class="testimonial-author">
               <div class="testimonial-avatar" style="background:linear-gradient(135deg,#F97316,#EA580C)">A</div>
               <div>
@@ -324,7 +696,7 @@
     }
 
     // Testimonial carousel
-    (function() {
+    (function () {
       const wrap = document.getElementById('testimonialWrap');
       const testimonials = wrap.querySelectorAll('.testimonial');
       const dotsContainer = document.getElementById('testimonialDots');
@@ -353,4 +725,5 @@
     })();
   </script>
 </body>
+
 </html>
