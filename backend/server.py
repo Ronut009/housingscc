@@ -18,7 +18,13 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, template_folder=TEMPLATES_DIR)
 CORS(app, origins='*')
 
-FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "AIzaSyAEtvIqs0Vw-b8CWU9jSLsUAFANOjbDpEs")
+FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "")
+FIREBASE_AUTH_DOMAIN = os.environ.get("FIREBASE_AUTH_DOMAIN", "")
+FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "")
+FIREBASE_STORAGE_BUCKET = os.environ.get("FIREBASE_STORAGE_BUCKET", "")
+FIREBASE_MESSAGING_SENDER_ID = os.environ.get("FIREBASE_MESSAGING_SENDER_ID", "")
+FIREBASE_APP_ID = os.environ.get("FIREBASE_APP_ID", "")
+
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
 listeners = []
@@ -62,6 +68,19 @@ def _next_id(name):
     items = _load(name)
     ids = [x.get('id', 0) for x in items]
     return max(ids) + 1 if ids else 1
+
+@app.route('/api/config', methods=['GET'])
+def get_config():
+    return jsonify({
+        'firebase': {
+            'apiKey': FIREBASE_API_KEY,
+            'authDomain': FIREBASE_AUTH_DOMAIN,
+            'projectId': FIREBASE_PROJECT_ID,
+            'storageBucket': FIREBASE_STORAGE_BUCKET,
+            'messagingSenderId': FIREBASE_MESSAGING_SENDER_ID,
+            'appId': FIREBASE_APP_ID
+        }
+    })
 
 # ── Firebase Auth helpers (REST API only, no Admin SDK) ──────────────────
 

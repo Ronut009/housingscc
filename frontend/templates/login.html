@@ -589,16 +589,20 @@
   <script>
     const API = window.location.origin + '/api';
     let currentRole = 'resident';
+    let auth = null;
 
-    firebase.initializeApp({
-      apiKey: "AIzaSyAEtvIqs0Vw-b8CWU9jSLsUAFANOjbDpEs",
-      authDomain: "mahindra-gardens.firebaseapp.com",
-      projectId: "mahindra-gardens",
-      storageBucket: "mahindra-gardens.firebasestorage.app",
-      messagingSenderId: "532932152041",
-      appId: "1:532932152041:web:3007d6c3bf0897297e3e78"
-    });
-    const auth = firebase.auth();
+    (async function initConfig() {
+      try {
+        const res = await fetch(API + '/config');
+        const data = await res.json();
+        if (data.firebase && data.firebase.apiKey) {
+          firebase.initializeApp(data.firebase);
+          auth = firebase.auth();
+        }
+      } catch (err) {
+        console.warn('Firebase init deferred or server config unavailable:', err);
+      }
+    })();
 
     document.querySelectorAll('.role-btn').forEach(b => {
       b.addEventListener('click', () => {
