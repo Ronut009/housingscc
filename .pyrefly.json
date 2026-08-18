@@ -1,0 +1,6 @@
+{
+  "search_paths": [
+    ".venv/Lib/site-packages",
+    "backend"
+  ]
+}

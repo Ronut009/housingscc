@@ -1,0 +1,7 @@
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+extraPaths = [".venv/Lib/site-packages", "backend"]
+
+[tool.pyrefly]
+search_paths = [".venv/Lib/site-packages", "backend"]

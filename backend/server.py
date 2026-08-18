@@ -3,10 +3,9 @@ from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
-
-load_dotenv()
-
 BASE = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE, '.env'))
+load_dotenv()
 DATA_DIR = os.path.join(BASE, 'data')
 FRONTEND_DIR = os.path.abspath(os.path.join(BASE, '..', 'frontend'))
 TEMPLATES_DIR = os.path.join(FRONTEND_DIR, 'templates')
@@ -282,7 +281,7 @@ def upload_file():
     if 'file' not in request.files:
         return jsonify({'ok': False, 'error': 'No file attachment provided.'}), 400
     file = request.files['file']
-    if not file or file.filename == '':
+    if not file or not file.filename:
         return jsonify({'ok': False, 'error': 'No selected file.'}), 400
     if allowed_file(file.filename):
         orig_name = secure_filename(file.filename)
@@ -1217,13 +1216,13 @@ def get_maintenance():
     enriched = [_enrich_maintenance_record(m, users, residents) for m in records]
 
     if user_id:
-        enriched = [m for m in enriched if str(m['user_id']) == str(user_id)]
+        enriched = [m for m in enriched if str(m['user_id']) == user_id]
     if billing_cycle:
         enriched = [m for m in enriched if m['billing_cycle'] == billing_cycle]
     if period:
         enriched = [m for m in enriched if m['period'] == period or m['month'] == period]
     if year:
-        enriched = [m for m in enriched if str(m['year']) == str(year)]
+        enriched = [m for m in enriched if str(m['year']) == year]
     if status:
         if status == 'overdue':
             enriched = [m for m in enriched if m['computed_status'] == 'overdue']
@@ -1243,7 +1242,7 @@ def get_current_maintenance():
     users = {u['id']: u for u in _load('users')}
     residents = {r['user_id']: r for r in _load('residents')}
     
-    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if str(m['user_id']) == str(user_id)]
+    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if str(m['user_id']) == user_id]
     
     # Priority: pending/overdue records first, then latest record
     pending = [m for m in user_records if m['status'] == 'pending']
