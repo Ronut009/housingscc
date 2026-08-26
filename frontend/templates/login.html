@@ -587,7 +587,9 @@
   </div>
 
   <script>
-    const API = window.location.origin + '/api';
+    const API = (window.location.origin && window.location.origin.startsWith('http')) 
+      ? window.location.origin + '/api' 
+      : 'http://127.0.0.1:5000/api';
     let currentRole = 'resident';
     let auth = null;
 

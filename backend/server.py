@@ -34,7 +34,7 @@ app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, templ
 CORS(app, origins='*')
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_SECRET_KEY", os.environ.get("SUPABASE_ANON_KEY", "")))
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
