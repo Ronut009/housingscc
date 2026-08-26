@@ -1,3 +1,14 @@
+[project]
+name = "housingscc"
+version = "0.1.0"
+dependencies = [
+    "flask",
+    "flask-cors",
+    "werkzeug",
+    "python-dotenv",
+    "requests"
+]
+
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
