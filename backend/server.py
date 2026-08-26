@@ -1,4 +1,4 @@
-import os, datetime, json, queue
+import os, datetime, json, queue, urllib.parse
 from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
@@ -11,8 +11,16 @@ FRONTEND_DIR = os.path.abspath(os.path.join(BASE, '..', 'frontend'))
 TEMPLATES_DIR = os.path.join(FRONTEND_DIR, 'templates')
 STATIC_DIR = os.path.join(FRONTEND_DIR, 'static')
 UPLOAD_DIR = os.path.join(STATIC_DIR, 'uploads')
-os.makedirs(DATA_DIR, exist_ok=True)
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+try:
+    os.makedirs(DATA_DIR, exist_ok=True)
+except Exception:
+    pass
+
+try:
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+except Exception:
+    pass
 
 app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, template_folder=TEMPLATES_DIR)
 CORS(app, origins='*')
@@ -23,6 +31,9 @@ FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "")
 FIREBASE_STORAGE_BUCKET = os.environ.get("FIREBASE_STORAGE_BUCKET", "")
 FIREBASE_MESSAGING_SENDER_ID = os.environ.get("FIREBASE_MESSAGING_SENDER_ID", "")
 FIREBASE_APP_ID = os.environ.get("FIREBASE_APP_ID", "")
+FIREBASE_DATABASE_URL = os.environ.get("FIREBASE_DATABASE_URL", "")
+if not FIREBASE_DATABASE_URL and FIREBASE_PROJECT_ID:
+    FIREBASE_DATABASE_URL = f"https://{FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com"
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
@@ -43,19 +54,59 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-# ── JSON file helpers ────────────────────────────────────────────────────
+# ── Database helpers (Local JSON + Cloud DB Fallback) ───────────────────
 
 def _load(name):
+    if FIREBASE_DATABASE_URL and (FIREBASE_PROJECT_ID or os.environ.get("VERCEL")):
+        try:
+            import requests
+            url = f"{FIREBASE_DATABASE_URL.rstrip('/')}/{name}.json"
+            if FIREBASE_API_KEY:
+                url += f"?auth={FIREBASE_API_KEY}"
+            resp = requests.get(url, timeout=5)
+            if resp.status_code == 200:
+                val = resp.json()
+                if val is not None:
+                    if isinstance(val, dict):
+                        return list(val.values())
+                    elif isinstance(val, list):
+                        return val
+        except Exception as e:
+            print(f"Cloud DB load fallback for {name}: {e}")
     path = os.path.join(DATA_DIR, f'{name}.json')
     if not os.path.exists(path):
         return []
-    with open(path, 'r', encoding='utf-8') as f:
-        return json.load(f)
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return []
 
 def _save(name, data):
-    path = os.path.join(DATA_DIR, f'{name}.json')
-    with open(path, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    if FIREBASE_DATABASE_URL and (FIREBASE_PROJECT_ID or os.environ.get("VERCEL")):
+        try:
+            import requests
+            url = f"{FIREBASE_DATABASE_URL.rstrip('/')}/{name}.json"
+            if FIREBASE_API_KEY:
+                url += f"?auth={FIREBASE_API_KEY}"
+            resp = requests.put(url, json=data, timeout=5)
+            if resp.status_code in (200, 201):
+                try:
+                    path = os.path.join(DATA_DIR, f'{name}.json')
+                    with open(path, 'w', encoding='utf-8') as f:
+                        json.dump(data, f, indent=2, ensure_ascii=False)
+                except Exception:
+                    pass
+                return
+        except Exception as e:
+            print(f"Cloud DB save fallback for {name}: {e}")
+    try:
+        path = os.path.join(DATA_DIR, f'{name}.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        print(f"Local save error for {name}: {e}")
+
 
 def _now():
     return datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
@@ -288,15 +339,42 @@ def upload_file():
         ext = orig_name.rsplit('.', 1)[1].lower()
         ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         unique_name = f"{ts}_{orig_name}"
-        save_path = os.path.join(UPLOAD_DIR, unique_name)
-        file.save(save_path)
-        file_url = f"/static/uploads/{unique_name}"
-        return jsonify({
-            'ok': True,
-            'url': file_url,
-            'file_name': orig_name,
-            'message': 'File uploaded successfully!'
-        }), 201
+        
+        if FIREBASE_STORAGE_BUCKET:
+            try:
+                import requests as req
+                encoded_name = urllib.parse.quote(f"uploads/{unique_name}", safe="")
+                upload_url = f"https://firebasestorage.googleapis.com/v0/b/{FIREBASE_STORAGE_BUCKET}/o?name=uploads/{unique_name}"
+                if FIREBASE_API_KEY:
+                    upload_url += f"&key={FIREBASE_API_KEY}"
+                headers = {'Content-Type': file.content_type or 'application/octet-stream'}
+                file_bytes = file.read()
+                resp = req.post(upload_url, headers=headers, data=file_bytes, timeout=10)
+                if resp.status_code in (200, 201):
+                    public_url = f"https://firebasestorage.googleapis.com/v0/b/{FIREBASE_STORAGE_BUCKET}/o/{encoded_name}?alt=media"
+                    return jsonify({
+                        'ok': True,
+                        'url': public_url,
+                        'file_name': orig_name,
+                        'message': 'File uploaded successfully to cloud storage!'
+                    }), 201
+            except Exception as e:
+                print(f"Cloud upload error, falling back to local: {e}")
+                file.seek(0)
+        
+        try:
+            save_path = os.path.join(UPLOAD_DIR, unique_name)
+            file.save(save_path)
+            file_url = f"/static/uploads/{unique_name}"
+            return jsonify({
+                'ok': True,
+                'url': file_url,
+                'file_name': orig_name,
+                'message': 'File uploaded successfully!'
+            }), 201
+        except Exception as e:
+            return jsonify({'ok': False, 'error': f'Failed to save file: {str(e)}'}), 500
+
     return jsonify({'ok': False, 'error': 'Invalid file format. Allowed formats: PDF, JPG, JPEG, PNG, WEBP.'}), 400
 
 @app.route('/api/stream')
@@ -304,17 +382,24 @@ def sse_stream():
     def event_generator():
         q = queue.Queue()
         listeners.append(q)
+        is_vercel = bool(os.environ.get('VERCEL'))
+        max_cycles = 10 if is_vercel else 3600
+        cycles = 0
         try:
-            while True:
+            while cycles < max_cycles:
+                cycles += 1
                 try:
-                    msg = q.get(timeout=25)
+                    msg = q.get(timeout=5 if is_vercel else 25)
                     yield f"event: {msg['event']}\ndata: {json.dumps(msg['data'])}\n\n"
                 except queue.Empty:
                     yield "event: ping\ndata: {}\n\n"
         except GeneratorExit:
+            pass
+        finally:
             if q in listeners:
                 listeners.remove(q)
     return Response(event_generator(), mimetype='text/event-stream')
+
 
 
 # ── Users ─────────────────────────────────────────────────────────────────
