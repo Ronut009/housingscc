@@ -34,7 +34,7 @@ app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, templ
 CORS(app, origins='*')
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_SECRET_KEY", os.environ.get("SUPABASE_ANON_KEY", "")))
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
@@ -241,21 +241,24 @@ def signup():
         return jsonify({'ok': False, 'error': 'Invalid role.'}), 400
 
     if SUPABASE_URL and SUPABASE_KEY:
-        import requests
-        url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/signup"
-        headers = {
-            "apikey": SUPABASE_KEY,
-            "Authorization": f"Bearer {SUPABASE_KEY}",
-            "Content-Type": "application/json"
-        }
-        resp = requests.post(url, headers=headers, json={"email": email, "password": password}, timeout=10)
-        sb = resp.json()
-        if "user" not in sb or not sb.get("user"):
-            err_msg = sb.get("error_description") or sb.get("msg") or sb.get("message") or "Registration failed."
-            if "already registered" in err_msg.lower() or "already exists" in err_msg.lower():
-                return jsonify({'ok': False, 'error': 'Email already registered.'}), 409
-            return jsonify({'ok': False, 'error': err_msg}), 400
-        uid = sb['user']['id']
+        try:
+            import requests
+            url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/signup"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+                "Content-Type": "application/json"
+            }
+            resp = requests.post(url, headers=headers, json={"email": email, "password": password}, timeout=10)
+            sb = resp.json()
+            if "user" not in sb or not sb.get("user"):
+                err_msg = sb.get("error_description") or sb.get("msg") or sb.get("message") or "Registration failed."
+                if "already registered" in err_msg.lower() or "already exists" in err_msg.lower():
+                    return jsonify({'ok': False, 'error': 'Email already registered.'}), 409
+                return jsonify({'ok': False, 'error': err_msg}), 400
+            uid = sb['user']['id']
+        except Exception as e:
+            return jsonify({'ok': False, 'error': f'Supabase service error: {str(e)}'}), 500
     else:
         import uuid
         uid = str(uuid.uuid4())

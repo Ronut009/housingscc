@@ -657,13 +657,13 @@
       setLoading('loginForm', true);
       try {
         const res = await fetch(API + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login_id, password, role: currentRole }) });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({ ok: false, error: `Server response error (${res.status})` }));
         if (data.ok) {
           sessionStorage.setItem('user', JSON.stringify(data.user));
           showMsg(data.message, 'success');
           setTimeout(() => { window.location.href = data.user.role === 'admin' ? 'admin.html' : data.user.role === 'staff' ? 'staff.html' : 'dashboard.html'; }, 800);
-        } else { showMsg(data.error, 'error'); }
-      } catch { showMsg('Could not connect to server.', 'error'); }
+        } else { showMsg(data.error || 'Authentication failed', 'error'); }
+      } catch (err) { console.error('Login error:', err); showMsg('Could not connect to server. Ensure server is running.', 'error'); }
       finally { setLoading('loginForm', false); }
     });
 
@@ -677,7 +677,7 @@
       setLoading('signupForm', true);
       try {
         const res = await fetch(API + '/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password, role: currentRole }) });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({ ok: false, error: `Server response error (${res.status})` }));
         if (data.ok) {
           showMsg(data.message, 'success');
           document.getElementById('signupForm').reset();
@@ -686,8 +686,8 @@
             const target = data.user.role === 'resident' ? 'complete-profile.html' : data.user.role === 'admin' ? 'admin.html' : 'staff.html';
             setTimeout(() => { window.location.href = target; }, 800);
           }
-        } else { showMsg(data.error, 'error'); }
-      } catch { showMsg('Could not connect to server.', 'error'); }
+        } else { showMsg(data.error || 'Registration failed', 'error'); }
+      } catch (err) { console.error('Signup error:', err); showMsg('Could not connect to server. Ensure server is running.', 'error'); }
       finally { setLoading('signupForm', false); }
     });
 
