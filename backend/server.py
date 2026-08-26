@@ -7,10 +7,18 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE, '.env'))
 load_dotenv()
 DATA_DIR = os.path.join(BASE, 'data')
-FRONTEND_DIR = os.path.abspath(os.path.join(BASE, '..', 'frontend'))
+
+if os.path.exists(os.path.abspath(os.path.join(BASE, '..', 'frontend'))):
+    FRONTEND_DIR = os.path.abspath(os.path.join(BASE, '..', 'frontend'))
+elif os.path.exists(os.path.abspath(os.path.join(BASE, 'frontend'))):
+    FRONTEND_DIR = os.path.abspath(os.path.join(BASE, 'frontend'))
+else:
+    FRONTEND_DIR = os.path.abspath(os.path.join(os.getcwd(), 'frontend'))
+
 TEMPLATES_DIR = os.path.join(FRONTEND_DIR, 'templates')
 STATIC_DIR = os.path.join(FRONTEND_DIR, 'static')
 UPLOAD_DIR = os.path.join(STATIC_DIR, 'uploads')
+
 
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
