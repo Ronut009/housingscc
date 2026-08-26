@@ -7,6 +7,15 @@
     "broadcast_by": "Admin User",
     "created_at": "2026-08-07 22:52",
     "is_active": true,
-    "responses": []
+    "responses": [
+      {
+        "user_id": "VgeDJ43x5eZvKsQ7TLPrsBP9eA53",
+        "name": "Yash Nimde",
+        "flat_number": "105",
+        "status": "safe",
+        "note": "Acknowledged modal prompt",
+        "updated_at": "2026-08-23 00:57"
+      }
+    ]
   }
 ]
