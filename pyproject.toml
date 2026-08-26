@@ -16,6 +16,9 @@ dependencies = [
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools]
+packages = ["backend", "api"]
+
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
