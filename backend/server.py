@@ -141,6 +141,7 @@ def supabase_sign_in(email, password):
     url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/token?grant_type=password"
     headers = {
         "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json"
     }
     resp = requests.post(url, headers=headers, json={"email": email, "password": password}, timeout=10)
@@ -244,6 +245,7 @@ def signup():
         url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/signup"
         headers = {
             "apikey": SUPABASE_KEY,
+            "Authorization": f"Bearer {SUPABASE_KEY}",
             "Content-Type": "application/json"
         }
         resp = requests.post(url, headers=headers, json={"email": email, "password": password}, timeout=10)
@@ -332,7 +334,11 @@ def forgot_password():
         if SUPABASE_URL and SUPABASE_KEY:
             import requests as req
             url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/recover"
-            headers = {"apikey": SUPABASE_KEY, "Content-Type": "application/json"}
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+                "Content-Type": "application/json"
+            }
             resp = req.post(url, headers=headers, json={"email": email}, timeout=10)
             res = resp.json()
             if "error" in res or "error_description" in res:
