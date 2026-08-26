@@ -1,14 +1,13 @@
-# Vercel Deployment Guide
+# Vercel Deployment Guide (Supabase Auth & Storage)
 
-This project is configured and ready for deployment on **Vercel**.
+This project is configured and ready for deployment on **Vercel** with **Supabase Auth & Storage**.
 
 ## Prerequisites
 
 1. A [Vercel account](https://vercel.com).
-2. A [Firebase project](https://console.firebase.google.com) with:
-   - **Firebase Authentication** enabled (Email/Password).
-   - **Firebase Realtime Database** or **Firestore** enabled.
-   - **Firebase Storage** enabled (for file attachments).
+2. A [Supabase project](https://supabase.com) with:
+   - **Supabase Authentication** enabled (Email/Password).
+   - **Supabase Storage** bucket named `uploads` (set to Public).
 
 ---
 
@@ -19,15 +18,10 @@ This project is configured and ready for deployment on **Vercel**.
 1. Push your repository to GitHub / GitLab / Bitbucket.
 2. Go to [Vercel Dashboard](https://vercel.com/dashboard) and click **"Add New" -> "Project"**.
 3. Select your repository.
-4. Set the **Framework Preset** to **Other** (Vercel will automatically detect `vercel.json` and `@vercel/python`).
-5. Under **Environment Variables**, add the following keys from your Firebase Console:
-   - `FIREBASE_API_KEY`
-   - `FIREBASE_AUTH_DOMAIN`
-   - `FIREBASE_PROJECT_ID`
-   - `FIREBASE_STORAGE_BUCKET`
-   - `FIREBASE_MESSAGING_SENDER_ID`
-   - `FIREBASE_APP_ID`
-   - `FIREBASE_DATABASE_URL` (e.g., `https://<PROJECT_ID>-default-rtdb.firebaseio.com`)
+4. Set the **Framework Preset** to **Other**.
+5. Under **Environment Variables**, add the following keys from your Supabase Dashboard (**Project Settings > API**):
+   - `SUPABASE_URL` (e.g. `https://your-project.supabase.co`)
+   - `SUPABASE_KEY` (e.g. `anon` public key or `service_role` key)
 6. Click **Deploy**.
 
 ---
@@ -46,7 +40,7 @@ This project is configured and ready for deployment on **Vercel**.
    ```bash
    vercel
    ```
-4. Follow the prompts and set up environment variables when prompted or in the Vercel Dashboard.
+4. Follow the prompts and set up environment variables (`SUPABASE_URL`, `SUPABASE_KEY`) in the Vercel Dashboard.
 
 ---
 
@@ -55,4 +49,4 @@ This project is configured and ready for deployment on **Vercel**.
 After deployment:
 - Open your deployed URL (e.g. `https://your-app.vercel.app`).
 - Verify access to `/api/config`.
-- Sign in / register a user and verify that records persist seamlessly.
+- Sign up / sign in a user to verify Supabase Auth execution.

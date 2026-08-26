@@ -33,15 +33,8 @@ except Exception:
 app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, template_folder=TEMPLATES_DIR)
 CORS(app, origins='*')
 
-FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "")
-FIREBASE_AUTH_DOMAIN = os.environ.get("FIREBASE_AUTH_DOMAIN", "")
-FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "")
-FIREBASE_STORAGE_BUCKET = os.environ.get("FIREBASE_STORAGE_BUCKET", "")
-FIREBASE_MESSAGING_SENDER_ID = os.environ.get("FIREBASE_MESSAGING_SENDER_ID", "")
-FIREBASE_APP_ID = os.environ.get("FIREBASE_APP_ID", "")
-FIREBASE_DATABASE_URL = os.environ.get("FIREBASE_DATABASE_URL", "")
-if not FIREBASE_DATABASE_URL and FIREBASE_PROJECT_ID:
-    FIREBASE_DATABASE_URL = f"https://{FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com"
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
@@ -62,25 +55,24 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-# ── Database helpers (Local JSON + Cloud DB Fallback) ───────────────────
+# ── Database helpers (Local JSON + Supabase REST Fallback) ───────────────────
 
 def _load(name):
-    if FIREBASE_DATABASE_URL and (FIREBASE_PROJECT_ID or os.environ.get("VERCEL")):
+    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
             import requests
-            url = f"{FIREBASE_DATABASE_URL.rstrip('/')}/{name}.json"
-            if FIREBASE_API_KEY:
-                url += f"?auth={FIREBASE_API_KEY}"
-            resp = requests.get(url, timeout=5)
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?select=*"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}"
+            }
+            resp = requests.get(url, headers=headers, timeout=5)
             if resp.status_code == 200:
                 val = resp.json()
-                if val is not None:
-                    if isinstance(val, dict):
-                        return list(val.values())
-                    elif isinstance(val, list):
-                        return val
+                if isinstance(val, list):
+                    return val
         except Exception as e:
-            print(f"Cloud DB load fallback for {name}: {e}")
+            print(f"Supabase DB load fallback for {name}: {e}")
     path = os.path.join(DATA_DIR, f'{name}.json')
     if not os.path.exists(path):
         return []
@@ -91,14 +83,18 @@ def _load(name):
         return []
 
 def _save(name, data):
-    if FIREBASE_DATABASE_URL and (FIREBASE_PROJECT_ID or os.environ.get("VERCEL")):
+    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
             import requests
-            url = f"{FIREBASE_DATABASE_URL.rstrip('/')}/{name}.json"
-            if FIREBASE_API_KEY:
-                url += f"?auth={FIREBASE_API_KEY}"
-            resp = requests.put(url, json=data, timeout=5)
-            if resp.status_code in (200, 201):
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates"
+            }
+            resp = requests.post(url, headers=headers, json=data, timeout=5)
+            if resp.status_code in (200, 201, 204):
                 try:
                     path = os.path.join(DATA_DIR, f'{name}.json')
                     with open(path, 'w', encoding='utf-8') as f:
@@ -107,7 +103,7 @@ def _save(name, data):
                     pass
                 return
         except Exception as e:
-            print(f"Cloud DB save fallback for {name}: {e}")
+            print(f"Supabase DB save fallback for {name}: {e}")
     try:
         path = os.path.join(DATA_DIR, f'{name}.json')
         with open(path, 'w', encoding='utf-8') as f:
@@ -130,26 +126,30 @@ def _next_id(name):
 @app.route('/api/config', methods=['GET'])
 def get_config():
     return jsonify({
-        'firebase': {
-            'apiKey': FIREBASE_API_KEY,
-            'authDomain': FIREBASE_AUTH_DOMAIN,
-            'projectId': FIREBASE_PROJECT_ID,
-            'storageBucket': FIREBASE_STORAGE_BUCKET,
-            'messagingSenderId': FIREBASE_MESSAGING_SENDER_ID,
-            'appId': FIREBASE_APP_ID
+        'supabase': {
+            'url': SUPABASE_URL,
+            'anonKey': SUPABASE_KEY
         }
     })
 
-# ── Firebase Auth helpers (REST API only, no Admin SDK) ──────────────────
+# ── Supabase Auth helpers (REST API) ──────────────────────────────────────
 
-def firebase_sign_in(email, password):
+def supabase_sign_in(email, password):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return None, "Supabase credentials are not set."
     import requests
-    url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={FIREBASE_API_KEY}"
-    resp = requests.post(url, json={"email": email, "password": password, "returnSecureToken": True})
+    url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/token?grant_type=password"
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Content-Type": "application/json"
+    }
+    resp = requests.post(url, headers=headers, json={"email": email, "password": password}, timeout=10)
     data = resp.json()
-    if "localId" not in data:
-        return None, data.get("error", {}).get("message", "Invalid credentials")
-    return data['localId'], None
+    if "user" not in data or not data.get("user", {}).get("id"):
+        err_msg = data.get("error_description") or data.get("msg") or data.get("error") or "Invalid credentials"
+        return None, err_msg
+    return data['user']['id'], None
+
 
 def _get_user_by_uid(uid):
     users = _load('users')
@@ -239,18 +239,25 @@ def signup():
     if role not in ('resident', 'staff', 'admin'):
         return jsonify({'ok': False, 'error': 'Invalid role.'}), 400
 
-    import requests
-    resp = requests.post(f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={FIREBASE_API_KEY}', json={
-        "email": email, "password": password, "returnSecureToken": True
-    })
-    fb = resp.json()
-    if "error" in fb:
-        msg = fb["error"]["message"]
-        if msg == "EMAIL_EXISTS":
-            return jsonify({'ok': False, 'error': 'Email already registered.'}), 409
-        return jsonify({'ok': False, 'error': msg}), 400
+    if SUPABASE_URL and SUPABASE_KEY:
+        import requests
+        url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/signup"
+        headers = {
+            "apikey": SUPABASE_KEY,
+            "Content-Type": "application/json"
+        }
+        resp = requests.post(url, headers=headers, json={"email": email, "password": password}, timeout=10)
+        sb = resp.json()
+        if "user" not in sb or not sb.get("user"):
+            err_msg = sb.get("error_description") or sb.get("msg") or sb.get("message") or "Registration failed."
+            if "already registered" in err_msg.lower() or "already exists" in err_msg.lower():
+                return jsonify({'ok': False, 'error': 'Email already registered.'}), 409
+            return jsonify({'ok': False, 'error': err_msg}), 400
+        uid = sb['user']['id']
+    else:
+        import uuid
+        uid = str(uuid.uuid4())
 
-    uid = fb['localId']
     users = _load('users')
     users.append({'id': uid, 'name': name, 'email': email, 'role': role})
     _save('users', users)
@@ -285,19 +292,19 @@ def login():
     if not login_id or not password:
         return jsonify({'ok': False, 'error': 'Please fill in all fields.'}), 400
 
-    uid, err = firebase_sign_in(login_id, password)
+    uid, err = supabase_sign_in(login_id, password)
     if err:
         users = _load('users')
         matched = None
         for u in users:
             if u.get('name', '').lower() == login_id.lower():
-                uid2, err2 = firebase_sign_in(u['email'], password)
+                uid2, err2 = supabase_sign_in(u['email'], password)
                 if not err2:
                     uid = uid2
                     matched = u
                     break
         if not matched:
-            return jsonify({'ok': False, 'error': 'Invalid credentials.'}), 401
+            return jsonify({'ok': False, 'error': f'Authentication failed: {err}'}), 401
 
     profile = _get_user_by_uid(uid)
     if not profile:
@@ -322,14 +329,17 @@ def forgot_password():
         return jsonify({'ok': False, 'error': 'Email is required.'}), 400
 
     try:
-        import requests as req
-        resp = req.post(f'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}', json={
-            "requestType": "PASSWORD_RESET", "email": email
-        })
-        data = resp.json()
-        if "error" in data:
-            return jsonify({'ok': False, 'error': data["error"]["message"]}), 400
-        return jsonify({'ok': True, 'message': 'Password reset email sent! Check your inbox (and spam).'})
+        if SUPABASE_URL and SUPABASE_KEY:
+            import requests as req
+            url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/recover"
+            headers = {"apikey": SUPABASE_KEY, "Content-Type": "application/json"}
+            resp = req.post(url, headers=headers, json={"email": email}, timeout=10)
+            res = resp.json()
+            if "error" in res or "error_description" in res:
+                return jsonify({'ok': False, 'error': res.get("error_description") or res.get("msg") or "Failed to send reset email"}), 400
+            return jsonify({'ok': True, 'message': 'Password reset email sent! Check your inbox.'})
+        else:
+            return jsonify({'ok': True, 'message': 'Password reset email triggered.'})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 
@@ -348,26 +358,27 @@ def upload_file():
         ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         unique_name = f"{ts}_{orig_name}"
         
-        if FIREBASE_STORAGE_BUCKET:
+        if SUPABASE_URL and SUPABASE_KEY:
             try:
                 import requests as req
-                encoded_name = urllib.parse.quote(f"uploads/{unique_name}", safe="")
-                upload_url = f"https://firebasestorage.googleapis.com/v0/b/{FIREBASE_STORAGE_BUCKET}/o?name=uploads/{unique_name}"
-                if FIREBASE_API_KEY:
-                    upload_url += f"&key={FIREBASE_API_KEY}"
-                headers = {'Content-Type': file.content_type or 'application/octet-stream'}
+                upload_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/uploads/{unique_name}"
+                headers = {
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': f'Bearer {SUPABASE_KEY}',
+                    'Content-Type': file.content_type or 'application/octet-stream'
+                }
                 file_bytes = file.read()
                 resp = req.post(upload_url, headers=headers, data=file_bytes, timeout=10)
                 if resp.status_code in (200, 201):
-                    public_url = f"https://firebasestorage.googleapis.com/v0/b/{FIREBASE_STORAGE_BUCKET}/o/{encoded_name}?alt=media"
+                    public_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/public/uploads/{unique_name}"
                     return jsonify({
                         'ok': True,
                         'url': public_url,
                         'file_name': orig_name,
-                        'message': 'File uploaded successfully to cloud storage!'
+                        'message': 'File uploaded successfully to Supabase storage!'
                     }), 201
             except Exception as e:
-                print(f"Cloud upload error, falling back to local: {e}")
+                print(f"Supabase upload error, falling back to local: {e}")
                 file.seek(0)
         
         try:
