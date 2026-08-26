@@ -33,8 +33,16 @@ except Exception:
 app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, template_folder=TEMPLATES_DIR)
 CORS(app, origins='*')
 
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))
+DEFAULT_SUPABASE_URL = "https://zncpioewulitydsebdmj.supabase.co"
+DEFAULT_SUPABASE_KEY = "sb_publishable_hubRK7WtGJ-0l7oa9hV2IA_qa1rB0kr"
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+if not SUPABASE_URL or "your-project.supabase.co" in SUPABASE_URL:
+    SUPABASE_URL = DEFAULT_SUPABASE_URL
+
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", "")).strip()
+if not SUPABASE_KEY or "your_supabase" in SUPABASE_KEY:
+    SUPABASE_KEY = DEFAULT_SUPABASE_KEY
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
