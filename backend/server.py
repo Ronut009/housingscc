@@ -120,6 +120,32 @@ def _save(name, data):
     except Exception as e:
         print(f"Local save error for {name}: {e}")
 
+def _delete_item_from_db(name, item_id):
+    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
+        try:
+            import requests
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=eq.{item_id}"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}"
+            }
+            requests.delete(url, headers=headers, timeout=5)
+        except Exception as e:
+            print(f"Supabase DB delete error for {name} id={item_id}: {e}")
+
+def _clear_all_items_from_db(name):
+    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
+        try:
+            import requests
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=gt.0"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}"
+            }
+            requests.delete(url, headers=headers, timeout=5)
+        except Exception as e:
+            print(f"Supabase DB clear all error for {name}: {e}")
+
 
 def _now():
     return datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
@@ -658,11 +684,13 @@ def delete_notice(notice_id):
     notices = _load('notices')
     notices = [n for n in notices if n['id'] != notice_id]
     _save('notices', notices)
+    _delete_item_from_db('notices', notice_id)
     return jsonify({'ok': True, 'message': 'Notice deleted!'})
 
 @app.route('/api/notices/clear-all', methods=['DELETE'])
 def clear_all_notices():
     _save('notices', [])
+    _clear_all_items_from_db('notices')
     notify_listeners('notice', {})
     return jsonify({'ok': True, 'message': 'All notices cleared successfully!'})
 
@@ -729,6 +757,7 @@ def resolve_emergency_alert(alert_id):
 @app.route('/api/emergency-alerts/clear-all', methods=['DELETE'])
 def clear_all_emergency_alerts():
     _save('emergency_alerts', [])
+    _clear_all_items_from_db('emergency_alerts')
     notify_listeners('emergency_alert', {})
     return jsonify({'ok': True, 'message': 'All emergency alerts cleared successfully!'})
 
@@ -737,6 +766,7 @@ def delete_emergency_alert(alert_id):
     alerts = _load('emergency_alerts')
     alerts = [a for a in alerts if str(a['id']) != str(alert_id)]
     _save('emergency_alerts', alerts)
+    _delete_item_from_db('emergency_alerts', alert_id)
     notify_listeners('emergency_alert', {})
     return jsonify({'ok': True, 'message': 'Emergency alert deleted successfully.'})
 
@@ -880,11 +910,13 @@ def delete_event(event_id):
     events = _load('events')
     events = [e for e in events if e['id'] != event_id]
     _save('events', events)
+    _delete_item_from_db('events', event_id)
     return jsonify({'ok': True, 'message': 'Event deleted!'})
 
 @app.route('/api/events/clear-all', methods=['DELETE'])
 def clear_all_events():
     _save('events', [])
+    _clear_all_items_from_db('events')
     return jsonify({'ok': True, 'message': 'All scheduled events cleared successfully!'})
 
 
@@ -1030,6 +1062,7 @@ def delete_circular(circular_id):
     circulars = _load('circulars')
     circulars = [c for c in circulars if c['id'] != circular_id]
     _save('circulars', circulars)
+    _delete_item_from_db('circulars', circular_id)
     return jsonify({'ok': True, 'message': 'Circular deleted!'})
 
 @app.route('/api/circulars/<int:circular_id>/acknowledge', methods=['POST'])
@@ -1208,6 +1241,7 @@ def delete_complaint(complaint_id):
     complaints = _load('complaints')
     complaints = [c for c in complaints if c['id'] != complaint_id]
     _save('complaints', complaints)
+    _delete_item_from_db('complaints', complaint_id)
     return jsonify({'ok': True, 'message': 'Complaint deleted.'})
 
 
@@ -1310,6 +1344,7 @@ def delete_resident(resident_id):
     residents = _load('residents')
     residents = [r for r in residents if r['id'] != resident_id]
     _save('residents', residents)
+    _delete_item_from_db('residents', resident_id)
     return jsonify({'ok': True, 'message': 'Resident removed!'})
 
 @app.route('/api/resident/<user_id>', methods=['GET'])

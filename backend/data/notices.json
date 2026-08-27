@@ -1,12 +1,5 @@
 [
   {
-    "id": 1,
-    "title": "Water Supply Schedule",
-    "content": "Water supply will be available from 6:00 AM to 8:00 AM and 6:00 PM to 8:00 PM daily.",
-    "posted_by": "Admin",
-    "created_at": "2026-07-03 22:35"
-  },
-  {
     "id": 2,
     "title": "Annual Maintenance Fee",
     "content": "Annual maintenance fee of Rs. 12,000 is due by 31st July. Please pay at the office.",

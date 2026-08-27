@@ -1,16 +1,1 @@
-[
-  {
-    "id": 1,
-    "user_id": "77926c09-2a0d-4fcd-a006-271cf567248f",
-    "flat_number": "TBD",
-    "block": "Block A",
-    "floor": "1st Floor",
-    "flat_type": "2 BHK",
-    "family_members": 1,
-    "family_members_list": "",
-    "occupation": "",
-    "phone": "",
-    "resident_type": "owner",
-    "occupancy_status": "occupied"
-  }
-]
+[]

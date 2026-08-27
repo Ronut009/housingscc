@@ -1,24 +1,5 @@
 [
   {
-    "id": 1,
-    "user_id": "R0qITL9xk1Rp46S2xvwsBrEHz3m1",
-    "user_name": "Ronit Jaiswal",
-    "title": "Severe pipe burst in kitchen",
-    "description": "Main line pipe cracked under sink, leaking water into floor.",
-    "status": "resolved",
-    "created_at": "2026-08-06 15:42",
-    "resolution": "Replaced the damage pipe",
-    "resolved_at": "2026-08-06 22:05",
-    "accepted_by": "Anish Donde",
-    "fraud_warning": 0,
-    "assigned_to_name": "Anish Donde",
-    "assigned_to_id": "fQAvKyfms1eCSJ6oKN73LeRHMCI2",
-    "assigned_at": "2026-08-06 20:21",
-    "rating": 5,
-    "feedback": "",
-    "feedback_at": "2026-08-06 22:16"
-  },
-  {
     "id": 2,
     "user_id": "R0qITL9xk1Rp46S2xvwsBrEHz3m1",
     "user_name": "Ronit Jaiswal",
