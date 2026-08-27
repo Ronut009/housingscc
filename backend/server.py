@@ -66,6 +66,25 @@ def allowed_file(filename):
 
 # ── Database helpers (Local JSON + Supabase REST Fallback) ───────────────────
 
+def _get_file_path(name):
+    if os.environ.get("VERCEL"):
+        tmp_dir = os.path.join('/tmp', 'data')
+        try:
+            os.makedirs(tmp_dir, exist_ok=True)
+        except Exception:
+            pass
+        tmp_path = os.path.join(tmp_dir, f'{name}.json')
+        if not os.path.exists(tmp_path):
+            bundled_path = os.path.join(DATA_DIR, f'{name}.json')
+            if os.path.exists(bundled_path):
+                try:
+                    import shutil
+                    shutil.copy(bundled_path, tmp_path)
+                except Exception:
+                    pass
+        return tmp_path
+    return os.path.join(DATA_DIR, f'{name}.json')
+
 def _load(name):
     if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
@@ -82,7 +101,7 @@ def _load(name):
                     return val
         except Exception as e:
             print(f"Supabase DB load fallback for {name}: {e}")
-    path = os.path.join(DATA_DIR, f'{name}.json')
+    path = _get_file_path(name)
     if not os.path.exists(path):
         return []
     try:
@@ -105,7 +124,7 @@ def _save(name, data):
             resp = requests.post(url, headers=headers, json=data, timeout=5)
             if resp.status_code in (200, 201, 204):
                 try:
-                    path = os.path.join(DATA_DIR, f'{name}.json')
+                    path = _get_file_path(name)
                     with open(path, 'w', encoding='utf-8') as f:
                         json.dump(data, f, indent=2, ensure_ascii=False)
                 except Exception:
@@ -114,7 +133,7 @@ def _save(name, data):
         except Exception as e:
             print(f"Supabase DB save fallback for {name}: {e}")
     try:
-        path = os.path.join(DATA_DIR, f'{name}.json')
+        path = _get_file_path(name)
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
     except Exception as e:
@@ -682,7 +701,7 @@ def update_notice(notice_id):
 @app.route('/api/notices/<int:notice_id>', methods=['DELETE'])
 def delete_notice(notice_id):
     notices = _load('notices')
-    notices = [n for n in notices if n['id'] != notice_id]
+    notices = [n for n in notices if str(n.get('id')) != str(notice_id)]
     _save('notices', notices)
     _delete_item_from_db('notices', notice_id)
     return jsonify({'ok': True, 'message': 'Notice deleted!'})
@@ -908,7 +927,7 @@ def update_event(event_id):
 @app.route('/api/events/<int:event_id>', methods=['DELETE'])
 def delete_event(event_id):
     events = _load('events')
-    events = [e for e in events if e['id'] != event_id]
+    events = [e for e in events if str(e.get('id')) != str(event_id)]
     _save('events', events)
     _delete_item_from_db('events', event_id)
     return jsonify({'ok': True, 'message': 'Event deleted!'})
@@ -1060,7 +1079,7 @@ def update_circular(circular_id):
 @app.route('/api/circulars/<int:circular_id>', methods=['DELETE'])
 def delete_circular(circular_id):
     circulars = _load('circulars')
-    circulars = [c for c in circulars if c['id'] != circular_id]
+    circulars = [c for c in circulars if str(c.get('id')) != str(circular_id)]
     _save('circulars', circulars)
     _delete_item_from_db('circulars', circular_id)
     return jsonify({'ok': True, 'message': 'Circular deleted!'})
@@ -1239,7 +1258,7 @@ def update_complaint(complaint_id):
 @app.route('/api/complaints/<int:complaint_id>', methods=['DELETE'])
 def delete_complaint(complaint_id):
     complaints = _load('complaints')
-    complaints = [c for c in complaints if c['id'] != complaint_id]
+    complaints = [c for c in complaints if str(c.get('id')) != str(complaint_id)]
     _save('complaints', complaints)
     _delete_item_from_db('complaints', complaint_id)
     return jsonify({'ok': True, 'message': 'Complaint deleted.'})
@@ -1342,7 +1361,7 @@ def update_resident(resident_id):
 @app.route('/api/residents/<int:resident_id>', methods=['DELETE'])
 def delete_resident(resident_id):
     residents = _load('residents')
-    residents = [r for r in residents if r['id'] != resident_id]
+    residents = [r for r in residents if str(r.get('id')) != str(resident_id)]
     _save('residents', residents)
     _delete_item_from_db('residents', resident_id)
     return jsonify({'ok': True, 'message': 'Resident removed!'})
