@@ -1065,17 +1065,21 @@
       showMsg('issueMsg', 'Issue marked as successfully resolved.', 'success');
     });
 
-    function deleteComplaint(id) { 
-      actionId = id; 
-      openModal('deleteModal'); 
+    async function deleteComplaint(id) { 
+      if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE this complaint record?')) return;
+      try {
+        const res = await fetch(API + '/complaints/' + id, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showMsg('issueMsg', 'Complaint record permanently deleted.', 'success');
+          loadComplaints('all'); 
+        } else {
+          alert('Failed to delete complaint: ' + (data.error || 'Server error'));
+        }
+      } catch (err) {
+        alert('Network error deleting complaint.');
+      }
     }
-    document.getElementById('deleteForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      await fetch(API + '/complaints/' + actionId, { method: 'DELETE' });
-      closeModal('deleteModal'); 
-      loadComplaints('all'); 
-      showMsg('issueMsg', 'Complaint record permanently deleted.', 'success');
-    });
 
 
     // ── RESIDENTS SECTION (READ-ONLY ACCESS) ────────────────────────

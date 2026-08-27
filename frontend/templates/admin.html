@@ -3894,18 +3894,22 @@
       loadDashboardStats();
     });
 
-    function deleteComplaint(id) { 
-      actionId = id; 
-      openModal('deleteModal'); 
+    async function deleteComplaint(id) { 
+      if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE this complaint record?')) return;
+      try {
+        const res = await fetch(API + '/complaints/' + id, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showMsg('complaintMsg', 'Complaint record permanently deleted.', 'success');
+          loadComplaintsAdmin(); 
+          loadDashboardStats();
+        } else {
+          alert('Failed to delete complaint: ' + (data.error || 'Server error'));
+        }
+      } catch (err) {
+        alert('Network error deleting complaint.');
+      }
     }
-    document.getElementById('deleteForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      await fetch(API + '/complaints/' + actionId, { method: 'DELETE' });
-      closeModal('deleteModal'); 
-      loadComplaintsAdmin(); 
-      showMsg('complaintMsg', 'Complaint record permanently deleted.', 'success');
-      loadDashboardStats();
-    });
 
 
 
