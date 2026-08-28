@@ -90,7 +90,6 @@ def _get_file_path(name):
 def _load(name):
     if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
-            import requests
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?select=*"
             headers = {
                 "apikey": SUPABASE_KEY,
@@ -115,7 +114,6 @@ def _load(name):
 def _save(name, data):
     if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
-            import requests
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}"
             headers = {
                 "apikey": SUPABASE_KEY,
@@ -144,7 +142,6 @@ def _save(name, data):
 def _delete_item_from_db(name, item_id):
     if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
-            import requests
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=eq.{item_id}"
             headers = {
                 "apikey": SUPABASE_KEY,
@@ -157,7 +154,6 @@ def _delete_item_from_db(name, item_id):
 def _clear_all_items_from_db(name):
     if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
         try:
-            import requests
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=gt.0"
             headers = {
                 "apikey": SUPABASE_KEY,
@@ -193,7 +189,6 @@ def get_config():
 def supabase_sign_in(email, password):
     if not SUPABASE_URL or not SUPABASE_KEY:
         return None, None, "Supabase credentials are not set."
-    import requests
     url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/token?grant_type=password"
     headers = {
         "apikey": SUPABASE_KEY,
@@ -314,7 +309,6 @@ def signup():
     uid = None
     if SUPABASE_URL and SUPABASE_KEY:
         try:
-            import requests
             url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/signup"
             headers = {
                 "apikey": SUPABASE_KEY,
@@ -499,14 +493,13 @@ def forgot_password():
 
     try:
         if SUPABASE_URL and SUPABASE_KEY:
-            import requests as req
             url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/recover"
             headers = {
                 "apikey": SUPABASE_KEY,
                 "Authorization": f"Bearer {SUPABASE_KEY}",
                 "Content-Type": "application/json"
             }
-            resp = req.post(url, headers=headers, json={"email": email}, timeout=10)
+            resp = requests.post(url, headers=headers, json={"email": email}, timeout=10)
             res = resp.json()
             if "error" in res or "error_description" in res:
                 return jsonify({'ok': False, 'error': res.get("error_description") or res.get("msg") or "Failed to send reset email"}), 400
@@ -533,7 +526,6 @@ def upload_file():
         
         if SUPABASE_URL and SUPABASE_KEY:
             try:
-                import requests as req
                 upload_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/uploads/{unique_name}"
                 headers = {
                     'apikey': SUPABASE_KEY,
@@ -541,7 +533,7 @@ def upload_file():
                     'Content-Type': file.content_type or 'application/octet-stream'
                 }
                 file_bytes = file.read()
-                resp = req.post(upload_url, headers=headers, data=file_bytes, timeout=10)
+                resp = requests.post(upload_url, headers=headers, data=file_bytes, timeout=10)
                 if resp.status_code in (200, 201):
                     public_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/public/uploads/{unique_name}"
                     return jsonify({
