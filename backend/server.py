@@ -1,6 +1,7 @@
 import os, datetime, json, queue, urllib.parse
 from flask import Flask, request, jsonify, send_from_directory, Response
-from flask_cors import CORS
+from flask_cors import CORS  # type: ignore # pyright: ignore
+import requests  # type: ignore # pyright: ignore
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
@@ -32,7 +33,8 @@ except Exception:
     pass
 
 app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, template_folder=TEMPLATES_DIR)
-CORS(app, origins='*')
+CORS(app, origins='*')  # type: ignore # pyright: ignore
+
 
 DEFAULT_SUPABASE_URL = "https://zncpioewulitydsebdmj.supabase.co"
 DEFAULT_SUPABASE_KEY = "sb_publishable_hubRK7WtGJ-0l7oa9hV2IA_qa1rB0kr"
