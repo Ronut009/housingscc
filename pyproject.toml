@@ -26,3 +26,6 @@ extraPaths = [".venv/Lib/site-packages", "backend"]
 
 [tool.pyrefly]
 search_paths = [".venv/Lib/site-packages", "backend"]
+search-paths = [".venv/Lib/site-packages", "backend"]
+pythonpath = [".venv/Lib/site-packages", "backend"]
+
