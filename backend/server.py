@@ -1267,19 +1267,60 @@ def delete_complaint(complaint_id):
 @app.route('/api/residents', methods=['GET'])
 def get_residents():
     residents = _load('residents')
-    residents.sort(key=lambda x: x.get('flat_number', ''))
-    users = {u['id']: u for u in _load('users')}
+    users_list = _load('users')
+    resident_users = [u for u in users_list if u.get('role') == 'resident']
+    users_map = {str(u['id']): u for u in users_list if 'id' in u}
+    
+    # Auto-sync any registered resident user missing from residents.json
+    res_by_uid = {str(r.get('user_id')): r for r in residents if r.get('user_id')}
+    new_res_added = False
+    
+    for u in resident_users:
+        uid = str(u['id'])
+        if uid not in res_by_uid:
+            new_r = {
+                'id': _next_id('residents'),
+                'user_id': u['id'],
+                'flat_number': u.get('flat_number') or 'TBD',
+                'block': u.get('block') or 'Block A',
+                'floor': u.get('floor') or '1st Floor',
+                'flat_type': u.get('flat_type') or '2 BHK',
+                'family_members': u.get('family_members', 1),
+                'family_members_list': u.get('family_members_list', ''),
+                'occupation': u.get('occupation', ''),
+                'phone': u.get('phone', ''),
+                'resident_type': u.get('resident_type', 'owner'),
+                'occupancy_status': u.get('occupancy_status', 'occupied')
+            }
+            residents.append(new_r)
+            res_by_uid[uid] = new_r
+            new_res_added = True
+
+    if new_res_added:
+        try:
+            _save('residents', residents)
+        except Exception as e:
+            print("Auto-save residents error:", e)
+
+    residents.sort(key=lambda x: (x.get('flat_number') or 'ZZZ', x.get('id', 0)))
+
     for r in residents:
-        u = users.get(r.get('user_id', ''))
-        r['name'] = u['name'] if u else 'Unknown'
-        r['email'] = u['email'] if u else ''
+        u = users_map.get(str(r.get('user_id', '')))
+        if u:
+            r['name'] = u.get('name', 'Resident User')
+            r['email'] = u.get('email', '')
+        else:
+            r['name'] = r.get('name') or 'Resident User'
+            r['email'] = r.get('email') or ''
         r['block'] = r.get('block', 'Block A')
         r['floor'] = r.get('floor', '1st Floor')
         r['flat_type'] = r.get('flat_type', '2 BHK')
         r['family_members_list'] = r.get('family_members_list', '')
         r['resident_type'] = r.get('resident_type', 'owner')
         r['occupancy_status'] = r.get('occupancy_status', 'occupied')
+
     return jsonify(residents)
+
 
 @app.route('/api/residents', methods=['POST'])
 def add_resident():
