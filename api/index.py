@@ -1,15 +1,12 @@
 import os
 import sys
 
-# Add backend directory and parent directory to sys.path so imports work under Vercel Serverless runtime and locally
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'backend')))
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+# Add backend directory to sys.path for Vercel Serverless runtime
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'backend')))
 
-try:
-    from backend.server import app
-except ImportError:
-    from server import app
+from server import app  # type: ignore # pyright: ignore
 
-# Expose app object for Vercel WSGI handler
-__all__ = ['app']
+# Top-level assignment for Vercel builder AST entrypoint scanner
+app = app
+
 
