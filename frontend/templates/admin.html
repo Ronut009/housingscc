@@ -2343,16 +2343,22 @@
     <div class="modal">
       <h3><i class="fa-solid fa-circle-xmark"></i> Discard Complaint</h3>
       <form id="discardForm">
-        <p style="font-size:13px; color: var(--text-muted); margin-bottom:18px; line-height:1.5;">
+        <input type="hidden" id="discardComplaintId" value="">
+        <p style="font-size:13px; color: var(--text-muted); margin-bottom:12px; line-height:1.5;">
           This issue will be marked as <strong>Discarded</strong>.
         </p>
+        <div style="margin-bottom:16px;">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:6px; color:var(--text-dark);">Discard Reason / Remarks (Optional):</label>
+          <textarea id="discardReasonText" class="form-control" rows="3" placeholder="e.g. Invalid/spam complaint, Duplicate request, or Resolved verbally..." style="width:100%; padding:8px; border-radius:6px; border:1px solid var(--border-light); font-size:13px; font-family:inherit;"></textarea>
+        </div>
         <div class="form-actions">
           <button type="button" class="btn btn-outline" onclick="closeModal('discardModal')">Cancel</button>
-          <button type="submit" class="btn btn-danger">Discard Issue</button>
+          <button type="submit" class="btn btn-danger" id="discardSubmitBtn">Discard Issue</button>
         </div>
       </form>
     </div>
   </div>
+
 
   <!-- Resolve Issue Modal -->
   <div class="modal-overlay" id="resolveModal">
@@ -3856,20 +3862,50 @@
 
     function discardIssue(id) { 
       actionId = id; 
+      const hiddenInput = document.getElementById('discardComplaintId');
+      if (hiddenInput) hiddenInput.value = id;
+      const reasonInput = document.getElementById('discardReasonText');
+      if (reasonInput) reasonInput.value = '';
       openModal('discardModal'); 
     }
+
     document.getElementById('discardForm').addEventListener('submit', async e => {
       e.preventDefault();
-      await fetch(API + '/complaints/' + actionId, { 
-        method: 'PATCH', 
-        headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ status: 'discarded' }) 
-      });
-      closeModal('discardModal'); 
-      loadComplaintsAdmin(); 
-      showMsg('complaintMsg', 'Issue discarded. Warning notification sent to resident.', 'success');
-      loadDashboardStats();
+      const targetId = document.getElementById('discardComplaintId')?.value || actionId;
+      if (!targetId) {
+        showMsg('complaintMsg', 'No complaint selected for discarding.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('discardSubmitBtn');
+      const origText = btn ? btn.innerHTML : 'Discard Issue';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Discarding...'; }
+
+      const discard_reason = document.getElementById('discardReasonText')?.value.trim() || '';
+
+      try {
+        const res = await fetch(API + '/complaints/' + targetId, { 
+          method: 'PATCH', 
+          headers: { 'Content-Type': 'application/json' }, 
+          body: JSON.stringify({ status: 'discarded', discard_reason, resolution: discard_reason }) 
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok !== false) {
+          closeModal('discardModal'); 
+          loadComplaintsAdmin(); 
+          showMsg('complaintMsg', 'Issue discarded successfully. Notification updated.', 'success');
+          loadDashboardStats();
+        } else {
+          showMsg('complaintMsg', 'Failed to discard issue: ' + (data.error || 'Server error'), 'error');
+        }
+      } catch (err) {
+        console.error("Error discarding complaint:", err);
+        showMsg('complaintMsg', 'Network error discarding issue.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+      }
     });
+
 
     function resolveIssue(id) { 
       actionId = id; 

@@ -1201,7 +1201,7 @@ def update_complaint(complaint_id):
     found = False
 
     for c in complaints:
-        if c['id'] == complaint_id:
+        if str(c['id']) == str(complaint_id):
             found = True
             
             # Status update
@@ -1225,7 +1225,11 @@ def update_complaint(complaint_id):
                     c['assigned_at'] = now
                 elif status == 'discarded':
                     c['resolved_at'] = now
+                    reason = data.get('discard_reason') or data.get('resolution') or ''
+                    if reason:
+                        c['resolution'] = reason.strip()
                     c['fraud_warning'] = 1
+
 
             # Direct Staff Assignment (without changing status or while setting in_progress)
             if 'assigned_to_id' in data and 'status' not in data:

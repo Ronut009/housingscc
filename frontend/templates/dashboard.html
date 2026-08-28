@@ -703,8 +703,15 @@
         }
 
         let resolutionBlock = '';
-        if (c.resolution) {
+        if (c.status === 'discarded') {
+          resolutionBlock = `<div class="complaint-resolution" style="background:#FEE2E2; padding:8px 12px; border-radius:6px; margin-top:6px; font-size:12px; border:1px solid #FCA5A5;"><strong style="color:#B91C1C;">⚠️ Discarded Notice / Reason:</strong> ${esc(c.resolution || 'Marked as discarded by management')}</div>`;
+        } else if (c.resolution) {
           resolutionBlock = `<div class="complaint-resolution" style="background:#E9F4EE; padding:8px 12px; border-radius:6px; margin-top:6px; font-size:12px; border:1px solid #C4E3D2;"><strong style="color:#1E4D31;">✓ Resolution Note:</strong> ${esc(c.resolution)}</div>`;
+        }
+
+        let cancelBlock = '';
+        if (c.status === 'open') {
+          cancelBlock = `<div style="margin-top:6px;"><button type="button" onclick="cancelResidentComplaint(${c.id})" style="font-size:11px; padding:4px 10px; color:#B91C1C; border:1px solid #FCA5A5; background:#FFF5F5; border-radius:4px; cursor:pointer; font-weight:600;"><i class="fa-solid fa-ban"></i> Cancel Complaint</button></div>`;
         }
 
         let feedbackBlock = '';
@@ -741,11 +748,32 @@
             <div class="complaint-item-desc" style="font-size:13px; color:#444; margin-top:4px;">${esc(c.description)}</div>
             ${assignmentTag}
             ${resolutionBlock}
+            ${cancelBlock}
             ${feedbackBlock}
             <div class="complaint-item-date" style="font-size:11px; color:#999; margin-top:6px;">Raised on: ${c.created_at}</div>
           </div>`;
       }).join('') || '<div class="empty-state">No complaints found matching this filter.</div>';
     }
+
+    async function cancelResidentComplaint(id) {
+      if (!confirm('Are you sure you want to cancel/discard this complaint?')) return;
+      try {
+        const res = await fetch(API + '/complaints/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'discarded', discard_reason: 'Cancelled by resident' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok !== false) {
+          loadComplaints();
+        } else {
+          alert('Failed to cancel complaint: ' + (data.error || 'Server error'));
+        }
+      } catch (err) {
+        alert('Network error cancelling complaint.');
+      }
+    }
+
 
     document.getElementById('complaintForm').addEventListener('submit', async e => {
       e.preventDefault();
