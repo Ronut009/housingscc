@@ -2,6 +2,8 @@
   {
     "id": 1,
     "user_id": "77926c09-2a0d-4fcd-a006-271cf567248f",
+    "name": "Yash Nimde",
+    "email": "yash.nimde@mahindra.com",
     "flat_number": "A-101",
     "block": "Block A",
     "floor": "1st Floor",

@@ -1382,11 +1382,15 @@ def update_resident(resident_id):
     phone = data.get('phone', '').strip()
     resident_type = data.get('resident_type', 'owner').strip()
     occupancy_status = data.get('occupancy_status', 'occupied').strip()
+    
+    new_name = data.get('name', '').strip()
+    new_email = data.get('email', '').strip().lower()
 
     if not flat_number:
         return jsonify({'ok': False, 'error': 'Flat number is required.'}), 400
     residents = _load('residents')
     found = False
+    target_uid = None
     for r in residents:
         if str(r['id']) == str(resident_id):
             r['flat_number'] = flat_number
@@ -1399,11 +1403,29 @@ def update_resident(resident_id):
             r['phone'] = phone
             r['resident_type'] = resident_type
             r['occupancy_status'] = occupancy_status
+            if new_name:
+                r['name'] = new_name
+            if new_email:
+                r['email'] = new_email
+            target_uid = r.get('user_id')
             found = True
             break
     if not found:
         return jsonify({'ok': False, 'error': 'Resident record not found.'}), 404
+    
     _save('residents', residents)
+
+    if target_uid and (new_name or new_email):
+        users = _load('users')
+        for u in users:
+            if str(u.get('id')) == str(target_uid):
+                if new_name:
+                    u['name'] = new_name
+                if new_email:
+                    u['email'] = new_email
+                break
+        _save('users', users)
+
     notify_listeners('resident', {})
     return jsonify({'ok': True, 'message': 'Resident details updated successfully!'})
 
@@ -1456,6 +1478,9 @@ def update_resident_by_user(user_id):
     family_members_list = data.get('family_members_list', '').strip()
     resident_type = data.get('resident_type', 'owner').strip()
     occupancy_status = data.get('occupancy_status', 'occupied').strip()
+    
+    new_name = data.get('name', '').strip()
+    new_email = data.get('email', '').strip().lower()
 
     if not flat_number:
         return jsonify({'ok': False, 'error': 'Flat number is required.'}), 400
@@ -1463,7 +1488,7 @@ def update_resident_by_user(user_id):
     existing = _get_resident_by_uid(user_id)
     if existing:
         for r in residents:
-            if r['id'] == existing['id']:
+            if str(r['id']) == str(existing['id']):
                 r['flat_number'] = flat_number
                 r['block'] = block
                 r['floor'] = floor
@@ -1474,9 +1499,13 @@ def update_resident_by_user(user_id):
                 r['phone'] = phone
                 r['resident_type'] = resident_type
                 r['occupancy_status'] = occupancy_status
+                if new_name:
+                    r['name'] = new_name
+                if new_email:
+                    r['email'] = new_email
                 break
     else:
-        residents.append({
+        new_res = {
             'id': _next_id('residents'),
             'user_id': user_id,
             'flat_number': flat_number,
@@ -1489,9 +1518,29 @@ def update_resident_by_user(user_id):
             'phone': phone,
             'resident_type': resident_type,
             'occupancy_status': occupancy_status
-        })
+        }
+        if new_name:
+            new_res['name'] = new_name
+        if new_email:
+            new_res['email'] = new_email
+        residents.append(new_res)
+
     _save('residents', residents)
+
+    if new_name or new_email:
+        users = _load('users')
+        for u in users:
+            if str(u.get('id')) == str(user_id):
+                if new_name:
+                    u['name'] = new_name
+                if new_email:
+                    u['email'] = new_email
+                break
+        _save('users', users)
+
+    notify_listeners('resident', {})
     return jsonify({'ok': True, 'message': 'Profile updated!'})
+
 
 # ── Maintenance ──────────────────────────────────────────────────────────
 

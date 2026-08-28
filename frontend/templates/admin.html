@@ -1741,8 +1741,20 @@
       <form id="residentForm">
         <div class="form-group" id="residentUserGroup">
           <label>Select User</label>
-          <select id="rUser"></select>
+          <select id="rUser" onchange="onResidentUserSelectChange()"></select>
         </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Resident Full Name</label>
+            <input type="text" id="rName" placeholder="e.g. Yash Nimde" required>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="rEmail" placeholder="e.g. yash.nimde@mahindra.com" required>
+          </div>
+        </div>
+
         
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
@@ -2911,8 +2923,9 @@
       const r = await fetch(API + '/users?role=resident'); 
       const users = await r.json();
       document.getElementById('rUser').innerHTML = '<option value="">Choose registered resident...</option>' + 
-        users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.email)})</option>`).join('');
+        users.map(u => `<option value="${u.id}" data-name="${esc(u.name)}" data-email="${esc(u.email)}">${esc(u.name)} (${esc(u.email)})</option>`).join('');
     }
+
 
     function openCreateResidentModal() {
       editId = null;
@@ -2920,13 +2933,31 @@
       document.getElementById('residentUserGroup').style.display = 'block';
       if (document.getElementById('rUser')) document.getElementById('rUser').required = true;
       document.getElementById('residentForm').reset();
+      if (document.getElementById('rName')) document.getElementById('rName').value = '';
+      if (document.getElementById('rEmail')) document.getElementById('rEmail').value = '';
       loadUserSelect();
       openModal('residentModal');
     }
 
+    function onResidentUserSelectChange() {
+      const sel = document.getElementById('rUser');
+      if (sel && sel.selectedIndex >= 0) {
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.name) {
+          document.getElementById('rName').value = opt.dataset.name;
+        }
+        if (opt && opt.dataset.email) {
+          document.getElementById('rEmail').value = opt.dataset.email;
+        }
+      }
+    }
+
+
     document.getElementById('residentForm').addEventListener('submit', async e => {
       e.preventDefault();
       const body = { 
+        name: document.getElementById('rName') ? document.getElementById('rName').value.trim() : '',
+        email: document.getElementById('rEmail') ? document.getElementById('rEmail').value.trim() : '',
         flat_number: document.getElementById('rFlat').value, 
         block: document.getElementById('rBlock').value,
         floor: document.getElementById('rFloor').value,
@@ -2938,6 +2969,7 @@
         occupation: document.getElementById('rOccupation').value, 
         phone: document.getElementById('rPhone').value 
       };
+
       
       if (!editId) {
         body.user_id = document.getElementById('rUser').value;
@@ -2990,6 +3022,8 @@
         }
         document.getElementById('residentModalTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Edit Resident Details';
         document.getElementById('residentUserGroup').style.display = 'none';
+        if (document.getElementById('rName')) document.getElementById('rName').value = res.name || '';
+        if (document.getElementById('rEmail')) document.getElementById('rEmail').value = res.email || '';
         document.getElementById('rFlat').value = res.flat_number || '';
         document.getElementById('rBlock').value = res.block || 'Block A';
         document.getElementById('rFloor').value = res.floor || '1st Floor';
@@ -3000,6 +3034,7 @@
         document.getElementById('rFamilyList').value = res.family_members_list || '';
         document.getElementById('rOccupation').value = res.occupation || '';
         document.getElementById('rPhone').value = res.phone || '';
+
         
         openModal('residentModal');
       } catch (err) {
