@@ -367,26 +367,27 @@ def signup():
 
     if role == 'resident':
         residents = _load('residents')
-        res_user = next((r for r in residents if r.get('user_id') == uid), None)
+        res_user = next((r for r in residents if str(r.get('user_id')) == str(uid)), None)
         if not res_user:
             residents.append({
                 'id': _next_id('residents'),
                 'user_id': uid,
-                'flat_number': 'TBD',
-                'block': 'Block A',
-                'floor': '1st Floor',
-                'flat_type': '2 BHK',
-                'family_members': 1,
-                'family_members_list': '',
-                'occupation': '',
-                'phone': '',
-                'resident_type': 'owner',
-                'occupancy_status': 'occupied'
+                'flat_number': data.get('flat_number', '').strip().upper() or 'TBD',
+                'block': data.get('block', 'Block A').strip(),
+                'floor': data.get('floor', '1st Floor').strip(),
+                'flat_type': data.get('flat_type', '2 BHK').strip(),
+                'family_members': int(data.get('family_members', 1)),
+                'family_members_list': data.get('family_members_list', '').strip(),
+                'occupation': data.get('occupation', '').strip(),
+                'phone': data.get('phone', '').strip(),
+                'resident_type': data.get('resident_type', 'owner').strip(),
+                'occupancy_status': data.get('occupancy_status', 'occupied').strip()
             })
             try:
                 _save('residents', residents)
             except Exception:
                 pass
+
 
     return jsonify({'ok': True, 'message': 'Account created successfully!', 'user': {'id': uid, 'name': name, 'email': email, 'role': role}}), 201
 
