@@ -1629,7 +1629,11 @@
             <button class="btn btn-primary" style="padding:7px 14px; font-size:12px;" onclick="openGenBillsModal()">
               <i class="fa-solid fa-calculator"></i> Generate Bulk Bills
             </button>
+            <button class="btn btn-outline" onclick="clearAllMaintenanceAdmin()" style="color:#DC2626; border-color:#DC2626; padding:7px 14px; font-size:12px;" title="Clear All Maintenance Bills">
+              <i class="fa-solid fa-trash-can"></i> Clear All Bills
+            </button>
           </div>
+
         </div>
         
         <div class="message" id="mtMsg"></div>
@@ -3004,12 +3008,20 @@
     }
 
     async function deleteResident(id) { 
-      if (!confirm('Permanently remove this resident record?')) return; 
-      const r = await fetch(API + '/residents/' + id, { method: 'DELETE' }); 
-      const d = await r.json(); 
-      showMsg('residentMsg', d.message, d.ok ? 'success' : 'error'); 
-      if (d.ok) loadResidents(); 
+      if (!confirm('Permanently remove this resident record and user account?')) return; 
+      try {
+        const r = await fetch(API + '/residents/' + id, { method: 'DELETE' }); 
+        const d = await r.json(); 
+        showMsg('residentMsg', d.message, d.ok ? 'success' : 'error'); 
+        if (d.ok) {
+          loadResidents();
+          loadDashboardStats();
+        }
+      } catch (err) {
+        showMsg('residentMsg', 'Error deleting resident record.', 'error');
+      }
     }
+
 
 
     // ── NOTICE BOARD, CIRCULARS & EMERGENCY ALERTS SECTION ─────────
@@ -3134,11 +3146,19 @@
 
     async function deleteNotice(id) { 
       if (!confirm('Permanently delete this society notice?')) return; 
-      const r = await fetch(API + '/notices/' + id, { method: 'DELETE' }); 
-      const d = await r.json(); 
-      showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error'); 
-      if (d.ok) loadNotices(); 
+      try {
+        const r = await fetch(API + '/notices/' + id, { method: 'DELETE' }); 
+        const d = await r.json(); 
+        showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error'); 
+        if (d.ok) {
+          loadNoticesAdmin(); 
+          loadDashboardStats();
+        }
+      } catch (err) {
+        showMsg('noticeMsg', 'Error deleting notice.', 'error');
+      }
     }
+
 
     // ── OFFICIAL CIRCULARS MANAGEMENT (Integrated) ───────────────────────
     async function loadCircularsAdmin() {
@@ -3476,10 +3496,13 @@
       try {
         const r = await fetch(API + `/emergency-alerts/${id}`, { method: 'DELETE' });
         const d = await r.json();
-        alert(d.ok ? '✓ Emergency alert deleted.' : 'Error: ' + (d.error || 'Failed to delete'));
-        loadEmergencyAlertsAdmin();
+        showMsg('noticeMsg', d.message || 'Emergency alert deleted.', d.ok ? 'success' : 'error');
+        if (d.ok) {
+          loadEmergencyAlertsAdmin();
+          loadDashboardStats();
+        }
       } catch (err) {
-        alert('Error deleting emergency alert.');
+        showMsg('noticeMsg', 'Error deleting emergency alert.', 'error');
       }
     }
 
@@ -3488,10 +3511,13 @@
       try {
         const r = await fetch(API + '/emergency-alerts/clear-all', { method: 'DELETE' });
         const d = await r.json();
-        alert(d.ok ? '✓ All emergency alerts deleted successfully.' : 'Error: ' + (d.error || 'Failed to clear'));
-        loadEmergencyAlertsAdmin();
+        showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error');
+        if (d.ok) {
+          loadEmergencyAlertsAdmin();
+          loadDashboardStats();
+        }
       } catch (err) {
-        alert('Error clearing emergency alerts.');
+        showMsg('noticeMsg', 'Error clearing emergency alerts.', 'error');
       }
     }
 
@@ -3501,7 +3527,10 @@
         const r = await fetch(API + '/notices/clear-all', { method: 'DELETE' });
         const d = await r.json();
         showMsg('noticeMsg', d.message, d.ok ? 'success' : 'error');
-        loadNoticesAdmin();
+        if (d.ok) {
+          loadNoticesAdmin();
+          loadDashboardStats();
+        }
       } catch (err) {
         showMsg('noticeMsg', 'Error clearing notices.', 'error');
       }
@@ -3513,11 +3542,15 @@
         const r = await fetch(API + '/events/clear-all', { method: 'DELETE' });
         const d = await r.json();
         showMsg('eventMsg', d.message, d.ok ? 'success' : 'error');
-        loadEventsAdmin();
+        if (d.ok) {
+          loadEventsAdmin();
+          loadDashboardStats();
+        }
       } catch (err) {
         showMsg('eventMsg', 'Error clearing events.', 'error');
       }
     }
+
 
     function openCreateNoticeModal() {
       editId = null;
@@ -4116,8 +4149,10 @@
                     <div class="actions" style="justify-content:flex-end;">
                       <button class="action-btn" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
                       <button class="action-btn" onclick='viewReceipt(${JSON.stringify(m).replace(/'/g,"&#39;")})' title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
+                      <button class="action-btn del-btn" onclick="deleteMaintenanceAdmin(${m.id})" title="Delete Maintenance Bill"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                   </td>
+
                 </tr>`;
             }).join('')
           : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No maintenance billing records found for the selected filter criteria.</p></td></tr>`;
@@ -4126,7 +4161,38 @@
       }
     }
 
+    async function deleteMaintenanceAdmin(id) {
+      if (!confirm('Permanently delete this maintenance bill record?')) return;
+      try {
+        const r = await fetch(API + '/maintenance/' + id, { method: 'DELETE' });
+        const d = await r.json();
+        showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
+        if (d.ok) {
+          loadMaintenanceAdmin();
+          loadDashboardStats();
+        }
+      } catch (err) {
+        showMsg('mtMsg', 'Error deleting maintenance record.', 'error');
+      }
+    }
+
+    async function clearAllMaintenanceAdmin() {
+      if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE ALL maintenance bills?')) return;
+      try {
+        const r = await fetch(API + '/maintenance/clear-all', { method: 'DELETE' });
+        const d = await r.json();
+        showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
+        if (d.ok) {
+          loadMaintenanceAdmin();
+          loadDashboardStats();
+        }
+      } catch (err) {
+        showMsg('mtMsg', 'Error clearing maintenance records.', 'error');
+      }
+    }
+
     // Modal Triggers
+
     function openGenBillsModal() {
       openModal('genBillsModal');
     }

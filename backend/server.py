@@ -698,6 +698,7 @@ def delete_notice(notice_id):
     notices = [n for n in notices if str(n.get('id')) != str(notice_id)]
     _save('notices', notices)
     _delete_item_from_db('notices', notice_id)
+    notify_listeners('notice', {})
     return jsonify({'ok': True, 'message': 'Notice deleted!'})
 
 @app.route('/api/notices/clear-all', methods=['DELETE'])
@@ -706,6 +707,7 @@ def clear_all_notices():
     _clear_all_items_from_db('notices')
     notify_listeners('notice', {})
     return jsonify({'ok': True, 'message': 'All notices cleared successfully!'})
+
 
 
 
@@ -924,13 +926,16 @@ def delete_event(event_id):
     events = [e for e in events if str(e.get('id')) != str(event_id)]
     _save('events', events)
     _delete_item_from_db('events', event_id)
+    notify_listeners('event', {})
     return jsonify({'ok': True, 'message': 'Event deleted!'})
 
 @app.route('/api/events/clear-all', methods=['DELETE'])
 def clear_all_events():
     _save('events', [])
     _clear_all_items_from_db('events')
+    notify_listeners('event', {})
     return jsonify({'ok': True, 'message': 'All scheduled events cleared successfully!'})
+
 
 
 @app.route('/api/events/<int:event_id>/rsvp', methods=['POST'])
@@ -1076,7 +1081,9 @@ def delete_circular(circular_id):
     circulars = [c for c in circulars if str(c.get('id')) != str(circular_id)]
     _save('circulars', circulars)
     _delete_item_from_db('circulars', circular_id)
+    notify_listeners('circular', {})
     return jsonify({'ok': True, 'message': 'Circular deleted!'})
+
 
 @app.route('/api/circulars/<int:circular_id>/acknowledge', methods=['POST'])
 def acknowledge_circular(circular_id):
@@ -1259,7 +1266,9 @@ def delete_complaint(complaint_id):
     complaints = [c for c in complaints if str(c.get('id')) != str(complaint_id)]
     _save('complaints', complaints)
     _delete_item_from_db('complaints', complaint_id)
+    notify_listeners('complaint', {})
     return jsonify({'ok': True, 'message': 'Complaint deleted.'})
+
 
 
 # ── Residents ─────────────────────────────────────────────────────────────
@@ -1400,10 +1409,22 @@ def update_resident(resident_id):
 @app.route('/api/residents/<int:resident_id>', methods=['DELETE'])
 def delete_resident(resident_id):
     residents = _load('residents')
+    res_to_del = next((r for r in residents if str(r.get('id')) == str(resident_id)), None)
+    
     residents = [r for r in residents if str(r.get('id')) != str(resident_id)]
     _save('residents', residents)
     _delete_item_from_db('residents', resident_id)
-    return jsonify({'ok': True, 'message': 'Resident removed!'})
+
+    if res_to_del and res_to_del.get('user_id'):
+        uid = str(res_to_del['user_id'])
+        users = _load('users')
+        users = [u for u in users if str(u.get('id')) != uid]
+        _save('users', users)
+        _delete_item_from_db('users', uid)
+
+    notify_listeners('resident', {})
+    return jsonify({'ok': True, 'message': 'Resident removed successfully!'})
+
 
 @app.route('/api/resident/<user_id>', methods=['GET'])
 def get_resident_by_user(user_id):
@@ -1735,6 +1756,24 @@ def bulk_create_maintenance():
     _save('maintenance', records)
     notify_listeners('maintenance', {'bulk': True, 'count': count})
     return jsonify({'ok': True, 'message': f'{count} maintenance records created for period {period} ({billing_cycle.title()}).'})
+
+
+@app.route('/api/maintenance/<int:mid>', methods=['DELETE'])
+def delete_maintenance(mid):
+    records = _load('maintenance')
+    records = [m for m in records if str(m.get('id')) != str(mid)]
+    _save('maintenance', records)
+    _delete_item_from_db('maintenance', mid)
+    notify_listeners('maintenance', {'id': mid})
+    return jsonify({'ok': True, 'message': 'Maintenance bill record deleted!'})
+
+@app.route('/api/maintenance/clear-all', methods=['DELETE'])
+def clear_all_maintenance():
+    _save('maintenance', [])
+    _clear_all_items_from_db('maintenance')
+    notify_listeners('maintenance', {'bulk': True})
+    return jsonify({'ok': True, 'message': 'All maintenance billing records cleared successfully!'})
+
 
 
 @app.route('/')
