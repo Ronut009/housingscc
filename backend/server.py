@@ -36,16 +36,9 @@ app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, templ
 CORS(app, origins='*')  # type: ignore # pyright: ignore
 
 
-DEFAULT_SUPABASE_URL = "https://zncpioewulitydsebdmj.supabase.co"
-DEFAULT_SUPABASE_KEY = "sb_publishable_hubRK7WtGJ-0l7oa9hV2IA_qa1rB0kr"
-
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
-if not SUPABASE_URL or "your-project.supabase.co" in SUPABASE_URL:
-    SUPABASE_URL = DEFAULT_SUPABASE_URL
-
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))).strip()
-if not SUPABASE_KEY or "your_supabase" in SUPABASE_KEY:
-    SUPABASE_KEY = DEFAULT_SUPABASE_KEY
+
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
@@ -275,74 +268,8 @@ def _get_resident_by_uid(uid):
             return r
     return None
 
-# ── Seed ────────────────────────────────────────────────────────────────
 
-def seed_db():
-    if len(_load('notices')) == 0:
-        notices = [
-            {'id': 1, 'title': 'Water Supply Schedule & Pipeline Maintenance', 'content': 'Water supply will be available from 6:00 AM to 8:00 AM and 6:00 PM to 8:00 PM daily during the main tank maintenance.', 'category': 'Maintenance', 'priority': 'High', 'target_audience': 'All Residents', 'is_pinned': True, 'expires_at': '2026-08-31', 'attachment_url': '', 'posted_by': 'Admin', 'created_at': _now()},
-            {'id': 2, 'title': 'Annual Maintenance Fee Due Reminder', 'content': 'Annual maintenance fee of Rs. 12,000 is due by 31st August. Please pay online via the Billing section or at the office.', 'category': 'Billing', 'priority': 'Medium', 'target_audience': 'All Residents', 'is_pinned': False, 'expires_at': '2026-08-31', 'attachment_url': '', 'posted_by': 'Accounts Dept', 'created_at': _now()},
-            {'id': 3, 'title': 'Security Tag Requirement for Gate Entry', 'content': 'All residents and vehicle owners are requested to collect new RFID tags for automatic gate entry from the security office.', 'category': 'Security', 'priority': 'High', 'target_audience': 'All Residents', 'is_pinned': True, 'expires_at': '2026-09-15', 'attachment_url': '', 'posted_by': 'Security Head', 'created_at': _now()},
-            {'id': 4, 'title': 'Morning Yoga & Wellness Sessions', 'content': 'Free yoga sessions every morning at 6:30 AM in the community park. All age groups are welcome.', 'category': 'General', 'priority': 'Low', 'target_audience': 'All Residents', 'is_pinned': False, 'expires_at': '2026-12-31', 'attachment_url': '', 'posted_by': 'Cultural Committee', 'created_at': _now()},
-            {'id': 5, 'title': 'Waste Segregation Guidelines', 'content': 'Garbage collection timings are changed to 7:00 AM. Please strictly segregate wet and dry waste in separate bins.', 'category': 'Rules', 'priority': 'Medium', 'target_audience': 'All Residents', 'is_pinned': False, 'expires_at': '2026-12-31', 'attachment_url': '', 'posted_by': 'Sanitation Team', 'created_at': _now()},
-        ]
-        _save('notices', notices)
-    if len(_load('events')) == 0:
-        events = [
-            {'id': 1, 'title': 'Independence Day Celebration 2026', 'description': 'Flag hoisting followed by cultural programs, children performances, and morning refreshments.', 'event_date': '2026-08-15', 'start_time': '08:30 AM', 'end_time': '12:00 PM', 'venue': 'Main Central Lawn', 'category': 'Cultural', 'posted_by': 'Admin', 'created_at': _now(), 'rsvps': []},
-            {'id': 2, 'title': 'Community Health & Cardiac Checkup Camp', 'description': 'Free comprehensive health checkup including ECG, blood pressure, sugar, and BMI screening by Fortis doctors.', 'event_date': '2026-08-22', 'start_time': '09:00 AM', 'end_time': '02:00 PM', 'venue': 'Community Clubhouse', 'category': 'Health', 'posted_by': 'Health Cell', 'created_at': _now(), 'rsvps': []},
-            {'id': 3, 'title': 'Annual General Body Meeting (AGM 2026)', 'description': 'Discussion on annual budget, infrastructure upgrades, security enhancements, and election of new committee members.', 'event_date': '2026-09-10', 'start_time': '05:00 PM', 'end_time': '08:00 PM', 'venue': 'Auditorium Hall', 'category': 'AGM', 'posted_by': 'Secretary', 'created_at': _now(), 'rsvps': []},
-            {'id': 4, 'title': 'Inter-Block Badminton & Table Tennis Tournament', 'description': 'Weekend sports tournament for adults and youth. Register your team before August 25th.', 'event_date': '2026-08-29', 'start_time': '07:00 AM', 'end_time': '06:00 PM', 'venue': 'Sports Complex', 'category': 'Sports', 'posted_by': 'Sports Club', 'created_at': _now(), 'rsvps': []},
-        ]
-        _save('events', events)
-    if len(_load('emergency_alerts')) == 0:
-        alerts = [
-            {
-                'id': 1,
-                'title': '🚨 Water Pipeline Burst in Block B',
-                'message': 'Emergency water pipe maintenance is ongoing in Block B. Main water supply paused until 9:00 PM. Drinking water tankers stationed near Gate 2.',
-                'alert_level': 'Critical',
-                'broadcast_by': 'Estate Manager',
-                'created_at': _now(),
-                'is_active': True,
-                'responses': []
-            }
-        ]
-        _save('emergency_alerts', alerts)
-    if len(_load('circulars')) == 0:
-        circulars = [
-            {
-                'id': 1,
-                'ref_no': 'MG/RWA/ID/2026/08',
-                'title': '79th Independence Day Celebration',
-                'subject': 'Flag hoisting, national anthem, cultural performances and refreshments at Central Lawn.',
-                'category': 'Rules & Governance',
-                'issuing_authority': 'Ronit Jaiswal (Society Head)',
-                'issue_date': '2026-08-07',
-                'effective_date': '2026-08-15',
-                'file_url': '/static/uploads/independence_day_circular.html',
-                'file_name': 'Independence_Day_Circular.pdf',
-                'posted_by': 'Ronit Jaiswal',
-                'created_at': _now(),
-                'acknowledgements': []
-            }
-        ]
-        _save('circulars', circulars)
-    if len(_load('users')) == 0:
-        default_users = [
-            {
-                'id': 'admin-ronit-001',
-                'name': 'Ronit Jaiswal',
-                'email': 'ronu09star@gmail.com',
-                'role': 'admin',
-                'password': 'password123',
-                'password_hash': generate_password_hash('password123')
-            }
-        ]
-        _save('users', default_users)
-    print('Seeded default data with Emergency Alerts, Circulars & Accounts')
 
-seed_db()
 
 # ── Auth ──────────────────────────────────────────────────────────────────
 
