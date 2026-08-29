@@ -376,97 +376,112 @@ def signup():
 
     return jsonify({'ok': True, 'message': 'Account created successfully!', 'user': {'id': uid, 'name': name, 'email': email, 'role': role}}), 201
 
+@app.errorhandler(Exception)
+def handle_global_exception(e):
+    print(f"Global server error: {e}")
+    return jsonify({'ok': False, 'error': f"Server error: {str(e)}"}), 500
+
 @app.route('/api/login', methods=['POST'])
 def login():
-    data = request.get_json() or {}
-    login_id = data.get('login_id', '').strip()
-    password = data.get('password', '')
-    role = data.get('role', 'resident')
+    try:
+        data = request.get_json() or {}
+        login_id = data.get('login_id', '').strip()
+        password = data.get('password', '')
+        role = data.get('role', 'resident')
 
-    if not login_id or not password:
-        return jsonify({'ok': False, 'error': 'Please fill in all fields.'}), 400
+        if not login_id or not password:
+            return jsonify({'ok': False, 'error': 'Please fill in all fields.'}), 400
 
-    users = _load('users')
+        users = _load('users')
 
-    # 1. Primary Auth: Authenticate with Supabase Auth
-    sb_uid, sb_user, sb_err = supabase_sign_in(login_id, password) if ('@' in login_id and SUPABASE_URL and SUPABASE_KEY) else (None, None, None)
+        # 1. Primary Auth: Authenticate with Supabase Auth
+        sb_uid, sb_user, sb_err = (None, None, None)
+        if '@' in login_id and SUPABASE_URL and SUPABASE_KEY:
+            try:
+                sb_uid, sb_user, sb_err = supabase_sign_in(login_id, password)
+            except Exception as e:
+                print(f"Supabase auth error: {e}")
 
-    if sb_uid and sb_user:
-        meta = sb_user.get('user_metadata', {})
-        sb_role = meta.get('role') or role
-        sb_name = meta.get('name') or login_id.split('@')[0].capitalize()
+        if sb_uid and sb_user:
+            meta = sb_user.get('user_metadata', {})
+            sb_role = meta.get('role') or role
+            sb_name = meta.get('name') or login_id.split('@')[0].capitalize()
 
-        profile = _get_user_by_uid(sb_uid)
-        if not profile:
-            profile = next((u for u in users if u.get('email', '').lower() == login_id.lower()), None)
-            if profile:
-                profile['id'] = sb_uid
-            else:
-                profile = {
-                    'id': sb_uid,
-                    'name': sb_name,
-                    'email': login_id.lower(),
-                    'role': sb_role,
-                    'password': password,
-                    'password_hash': generate_password_hash(password)
-                }
-                users.append(profile)
-                try:
-                    _save('users', users)
-                except Exception:
-                    pass
+            profile = _get_user_by_uid(sb_uid)
+            if not profile:
+                profile = next((u for u in users if u.get('email', '').lower() == login_id.lower()), None)
+                if profile:
+                    profile['id'] = sb_uid
+                else:
+                    profile = {
+                        'id': sb_uid,
+                        'name': sb_name,
+                        'email': login_id.lower(),
+                        'role': sb_role,
+                        'password_hash': generate_password_hash(password)
+                    }
+                    _insert_item('users', profile)
 
-        user_role = profile.get('role', sb_role)
-        user_name = profile.get('name', sb_name)
+            user_role = profile.get('role', sb_role)
+            user_name = profile.get('name', sb_name)
 
-        if user_role != role:
-            return jsonify({'ok': False, 'error': f'No {role} account found with these credentials.'}), 401
-
-        return jsonify({
-            'ok': True,
-            'user': {
-                'id': sb_uid,
-                'name': user_name,
-                'email': login_id.lower(),
-                'role': user_role
-            },
-            'message': f'Welcome back, {user_name}! Redirecting to {role} dashboard...'
-        })
-
-    # 2. Fallback Auth: Local user lookup (e.g., for Ronit Jaiswal admin)
-    matched_user = None
-    for u in users:
-        u_email = u.get('email', '').lower()
-        u_name = u.get('name', '').lower()
-        if login_id.lower() in (u_email, u_name):
-            matched_user = u
-            break
-
-    if matched_user:
-        p_hash = matched_user.get('password_hash')
-        plain_p = matched_user.get('password')
-        pwd_valid = False
-
-        if p_hash and check_password_hash(p_hash, password):
-            pwd_valid = True
-        elif plain_p and plain_p == password:
-            pwd_valid = True
-
-        if pwd_valid:
-            if matched_user.get('role') != role:
+            if user_role != role:
                 return jsonify({'ok': False, 'error': f'No {role} account found with these credentials.'}), 401
+
             return jsonify({
                 'ok': True,
                 'user': {
-                    'id': matched_user.get('id'),
-                    'name': matched_user.get('name', login_id),
-                    'email': matched_user.get('email', login_id),
-                    'role': matched_user.get('role', role)
+                    'id': sb_uid,
+                    'name': user_name,
+                    'email': login_id.lower(),
+                    'role': user_role
                 },
-                'message': f'Welcome back, {matched_user.get("name", "User")}! Redirecting to {role} dashboard...'
+                'message': f'Welcome back, {user_name}! Redirecting to {role} dashboard...'
             })
 
-    return jsonify({'ok': False, 'error': 'Authentication failed: Invalid login credentials'}), 401
+        # 2. Fallback Auth: Database lookup (e.g., for Admin / Resident users)
+        matched_user = None
+        for u in users:
+            u_email = u.get('email', '').lower()
+            u_name = u.get('name', '').lower()
+            if login_id.lower() in (u_email, u_name):
+                matched_user = u
+                break
+
+        if matched_user:
+            p_hash = matched_user.get('password_hash')
+            plain_p = matched_user.get('password')
+            pwd_valid = False
+
+            if p_hash:
+                try:
+                    if check_password_hash(p_hash, password):
+                        pwd_valid = True
+                except Exception as e:
+                    print(f"Password hash check error: {e}")
+            
+            if not pwd_valid and plain_p and plain_p == password:
+                pwd_valid = True
+
+            if pwd_valid:
+                if matched_user.get('role') != role:
+                    return jsonify({'ok': False, 'error': f'No {role} account found with these credentials.'}), 401
+                return jsonify({
+                    'ok': True,
+                    'user': {
+                        'id': matched_user.get('id'),
+                        'name': matched_user.get('name', login_id),
+                        'email': matched_user.get('email', login_id),
+                        'role': matched_user.get('role', role)
+                    },
+                    'message': f'Welcome back, {matched_user.get("name", "User")}! Redirecting to {role} dashboard...'
+                })
+
+        return jsonify({'ok': False, 'error': 'Authentication failed: Invalid login credentials'}), 401
+    except Exception as e:
+        print(f"Login endpoint exception: {e}")
+        return jsonify({'ok': False, 'error': f"Login failed: {str(e)}"}), 500
+
 
 # ── Forgot Password ──────────────────────────────────────────────────────
 
