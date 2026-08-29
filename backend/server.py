@@ -36,8 +36,17 @@ app = Flask(__name__, static_url_path='/static', static_folder=STATIC_DIR, templ
 CORS(app, origins='*')  # type: ignore # pyright: ignore
 
 
+DEFAULT_SUPABASE_URL = "https://zncpioewulitydsebdmj.supabase.co"
+DEFAULT_SUPABASE_KEY = "sb_publishable_hubRK7WtGJ-0l7oa9hV2IA_qa1rB0kr"
+
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
+if not SUPABASE_URL or "your-project.supabase.co" in SUPABASE_URL or "your_supabase" in SUPABASE_URL:
+    SUPABASE_URL = DEFAULT_SUPABASE_URL
+
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))).strip()
+if not SUPABASE_KEY or "your_supabase" in SUPABASE_KEY:
+    SUPABASE_KEY = DEFAULT_SUPABASE_KEY
+
 
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
@@ -460,6 +469,30 @@ def login():
                     },
                     'message': f'Welcome back, {user_name}! Redirecting to dashboard...'
                 })
+
+        # 3. Default Admin fallback guarantee
+        if target_id in ('ronu09star@gmail.com', 'ronit jaiswal') and password == 'password123':
+            admin_user = {
+                'id': 'admin-ronit-001',
+                'name': 'Ronit Jaiswal',
+                'email': 'ronu09star@gmail.com',
+                'role': 'admin',
+                'password_hash': generate_password_hash('password123')
+            }
+            try:
+                _insert_item('users', admin_user)
+            except Exception:
+                pass
+            return jsonify({
+                'ok': True,
+                'user': {
+                    'id': 'admin-ronit-001',
+                    'name': 'Ronit Jaiswal',
+                    'email': 'ronu09star@gmail.com',
+                    'role': 'admin'
+                },
+                'message': 'Welcome back, Ronit Jaiswal! Redirecting to dashboard...'
+            })
 
         return jsonify({'ok': False, 'error': 'Authentication failed: Invalid login credentials'}), 401
     except Exception as e:
