@@ -422,14 +422,13 @@ def login():
                 'message': f'Welcome back, {user_name}! Redirecting to dashboard...'
             })
 
-        # 2. Database lookup (Admin / Staff / Resident users)
+        # 2. Database lookup (Admin / Staff / Resident users by Email or Full Name)
         matched_user = None
         target_id = login_id.lower().strip()
         for u in users:
             u_email = str(u.get('email', '')).strip().lower()
             u_name = str(u.get('name', '')).strip().lower()
-            u_id = str(u.get('id', '')).strip().lower()
-            if target_id == u_email or target_id == u_name or target_id == u_id:
+            if target_id == u_email or target_id == u_name:
                 matched_user = u
                 break
 
