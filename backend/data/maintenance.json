@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "user_id": "admin-ronit-001",
+    "billing_cycle": "monthly",
+    "period": "08",
+    "month": "08",
+    "year": "2026",
+    "breakdown": {
+      "base_fee": 2000.0,
+      "water_fee": 300.0,
+      "security_fee": 200.0,
+      "penalty": 0.0
+    },
+    "amount": 2500.0,
+    "due_date": "2026-08-15",
+    "status": "pending",
+    "paid_date": "",
+    "payment_mode": "",
+    "transaction_id": "",
+    "receipt_no": "",
+    "created_at": "2026-08-30 02:13"
+  }
+]

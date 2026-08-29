@@ -1205,17 +1205,40 @@
             const water = bd.water_fee || 0;
             const sec = bd.security_fee || 0;
 
+            const actionHtml = (m.status === 'pending' || m.is_overdue || m.computed_status === 'overdue')
+              ? `<button class="btn btn-sm btn-outline" style="padding:4px 10px; font-size:11px; margin-top:4px;" onclick="markStaffMaintenancePaid(${m.id})"><i class="fa-solid fa-check"></i> Mark Paid</button>`
+              : '';
+
             return `
               <tr>
-                <td><strong>${esc(m.name || 'Resident Account')}</strong></td>
-                <td><span style="font-weight:600; color:var(--primary);">${esc(m.flat_number || '-')}</span> (${esc(m.flat_type || '2 BHK')})</td>
+                <td><strong>${esc(m.resident_name || m.name || 'Resident Account')}</strong></td>
+                <td><span style="font-weight:600; color:var(--primary);">${esc(m.flat_number || m.flat || '-')}</span> (${esc(m.flat_type || '2 BHK')})</td>
                 <td><strong>${periodName}</strong> <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">${m.billing_cycle || 'monthly'}</div></td>
                 <td><strong>₹${(m.amount || 0).toLocaleString()}</strong> <div style="font-size:10px; color:var(--text-muted);">Base ₹${base} | Wtr ₹${water} | Sec ₹${sec}</div></td>
-                <td>${badge}</td>
+                <td>${badge} ${actionHtml}</td>
                 <td style="font-size:11px;color:var(--text-muted); font-weight:600;">${m.paid_date ? m.paid_date + ' (' + (m.payment_mode || 'UPI') + ')' : 'Due: ' + (m.due_date || '-')}</td>
               </tr>`;
           }).join('')
         : `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No payment records found.</p></td></tr>`;
+    }
+
+    async function markStaffMaintenancePaid(id) {
+      if (!confirm('Mark this maintenance bill as PAID?')) return;
+      const now = new Date().toISOString().split('T')[0];
+      try {
+        const res = await fetch(API + '/maintenance/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'paid', paid_date: now, payment_mode: 'Cash / Counter' })
+        });
+        if (res.ok) {
+          loadMaintenanceStaff();
+        } else {
+          alert('Failed to update payment status.');
+        }
+      } catch (err) {
+        alert('Network error updating payment.');
+      }
     }
 
 

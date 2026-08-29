@@ -1605,12 +1605,21 @@ def _enrich_maintenance_record(raw_m, users, residents):
     m['transaction_id'] = m.get('transaction_id') or (f"TXN{m.get('id',0):06d}" if status == 'paid' else '')
     m['receipt_no'] = m.get('receipt_no') or (f"REC-{year}-{m.get('id',0):04d}" if status == 'paid' else '')
     
-    u = users.get(m.get('user_id', ''))
-    m['name'] = u['name'] if u else 'Resident Account'
-    r = residents.get(m.get('user_id', ''))
-    m['flat_number'] = r['flat_number'] if r else '-'
-    m['block'] = r['block'] if r else '-'
-    m['flat_type'] = r['flat_type'] if r else '-'
+    uid = str(m.get('user_id', ''))
+    u = users.get(uid)
+    r = residents.get(uid)
+    
+    res_name = (r.get('name') if r else None) or (u.get('name') if u else None) or m.get('resident_name') or m.get('name') or 'Resident Account'
+    flat_num = (r.get('flat_number') if r else None) or m.get('flat') or m.get('flat_number') or '-'
+    block_name = (r.get('block') if r else None) or m.get('block') or 'Block A'
+    f_type = (r.get('flat_type') if r else None) or m.get('flat_type') or '2 BHK'
+
+    m['name'] = res_name
+    m['resident_name'] = res_name
+    m['flat'] = flat_num
+    m['flat_number'] = flat_num
+    m['block'] = block_name
+    m['flat_type'] = f_type
     return m
 
 @app.route('/api/maintenance', methods=['GET'])
