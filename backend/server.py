@@ -411,9 +411,6 @@ def login():
             user_role = profile.get('role', sb_role)
             user_name = profile.get('name', sb_name)
 
-            if user_role != role:
-                return jsonify({'ok': False, 'error': f'No {role} account found with these credentials.'}), 401
-
             return jsonify({
                 'ok': True,
                 'user': {
@@ -422,15 +419,17 @@ def login():
                     'email': login_id.lower(),
                     'role': user_role
                 },
-                'message': f'Welcome back, {user_name}! Redirecting to {role} dashboard...'
+                'message': f'Welcome back, {user_name}! Redirecting to dashboard...'
             })
 
-        # 2. Fallback Auth: Database lookup (e.g., for Admin / Resident users)
+        # 2. Database lookup (Admin / Staff / Resident users)
         matched_user = None
+        target_id = login_id.lower().strip()
         for u in users:
-            u_email = u.get('email', '').lower()
-            u_name = u.get('name', '').lower()
-            if login_id.lower() in (u_email, u_name):
+            u_email = str(u.get('email', '')).strip().lower()
+            u_name = str(u.get('name', '')).strip().lower()
+            u_id = str(u.get('id', '')).strip().lower()
+            if target_id == u_email or target_id == u_name or target_id == u_id:
                 matched_user = u
                 break
 
@@ -450,23 +449,24 @@ def login():
                 pwd_valid = True
 
             if pwd_valid:
-                if matched_user.get('role') != role:
-                    return jsonify({'ok': False, 'error': f'No {role} account found with these credentials.'}), 401
+                actual_role = matched_user.get('role', role)
+                user_name = matched_user.get('name', login_id)
                 return jsonify({
                     'ok': True,
                     'user': {
                         'id': matched_user.get('id'),
-                        'name': matched_user.get('name', login_id),
+                        'name': user_name,
                         'email': matched_user.get('email', login_id),
-                        'role': matched_user.get('role', role)
+                        'role': actual_role
                     },
-                    'message': f'Welcome back, {matched_user.get("name", "User")}! Redirecting to {role} dashboard...'
+                    'message': f'Welcome back, {user_name}! Redirecting to dashboard...'
                 })
 
         return jsonify({'ok': False, 'error': 'Authentication failed: Invalid login credentials'}), 401
     except Exception as e:
         print(f"Login endpoint exception: {e}")
         return jsonify({'ok': False, 'error': f"Login failed: {str(e)}"}), 500
+
 
 
 # ── Forgot Password ──────────────────────────────────────────────────────
