@@ -314,9 +314,6 @@ def signup():
                     uid = sb_uid
                 else:
                     return jsonify({'ok': False, 'error': 'Email already registered in Supabase.'}), 409
-            else:
-                err_msg = sb.get("error_description") or sb.get("msg") or sb.get("message") or "Registration failed."
-                return jsonify({'ok': False, 'error': err_msg}), 400
         except Exception as e:
             print("Supabase signup error:", e)
 
@@ -329,50 +326,39 @@ def signup():
 
     pwd_hash = generate_password_hash(password)
 
-    if existing:
-        existing['name'] = name
-        existing['role'] = role
-        existing['password_hash'] = pwd_hash
-        existing['password'] = password
-    else:
-        new_user = {
-            'id': uid,
-            'name': name,
-            'email': email,
-            'role': role,
-            'password': password,
-            'password_hash': pwd_hash
-        }
-        users.append(new_user)
+    user_payload = {
+        'id': uid,
+        'name': name,
+        'email': email,
+        'role': role,
+        'password_hash': pwd_hash
+    }
 
-    try:
-        _save('users', users)
-    except Exception:
-        pass
+    if existing:
+        _update_item('users', uid, user_payload)
+    else:
+        _insert_item('users', user_payload)
 
     if role == 'resident':
         residents = _load('residents')
         res_user = next((r for r in residents if str(r.get('user_id')) == str(uid)), None)
         if not res_user:
-            residents.append({
-                'id': _next_id('residents'),
+            new_res = {
                 'user_id': uid,
+                'name': name,
+                'email': email,
                 'flat_number': data.get('flat_number', '').strip().upper() or 'TBD',
                 'block': data.get('block', 'Block A').strip(),
                 'floor': data.get('floor', '1st Floor').strip(),
                 'flat_type': data.get('flat_type', '2 BHK').strip(),
                 'family_members': int(data.get('family_members', 1)),
-                'family_members_list': data.get('family_members_list', '').strip(),
+                'family_members_list': [],
                 'occupation': data.get('occupation', '').strip(),
                 'phone': data.get('phone', '').strip(),
                 'resident_type': data.get('resident_type', 'owner').strip(),
                 'occupancy_status': data.get('occupancy_status', 'occupied').strip()
-            })
-            try:
-                _save('residents', residents)
-            except Exception:
-                pass
-
+            }
+            _insert_item('residents', new_res)
 
     return jsonify({'ok': True, 'message': 'Account created successfully!', 'user': {'id': uid, 'name': name, 'email': email, 'role': role}}), 201
 
