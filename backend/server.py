@@ -43,7 +43,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
 if not SUPABASE_URL or "your-project.supabase.co" in SUPABASE_URL:
     SUPABASE_URL = DEFAULT_SUPABASE_URL
 
-SUPABASE_KEY = os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", "")).strip()
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))).strip()
 if not SUPABASE_KEY or "your_supabase" in SUPABASE_KEY:
     SUPABASE_KEY = DEFAULT_SUPABASE_KEY
 
@@ -66,7 +66,7 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-# ── Database helpers (Local JSON + Supabase REST Fallback) ───────────────────
+# ── Database helpers (Supabase REST primary + Local JSON Fallback) ──────────
 
 def _get_file_path(name):
     if os.environ.get("VERCEL"):
@@ -88,9 +88,9 @@ def _get_file_path(name):
     return os.path.join(DATA_DIR, f'{name}.json')
 
 def _load(name):
-    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
+    if SUPABASE_URL and SUPABASE_KEY:
         try:
-            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?select=*"
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?select=*&order=id.asc"
             headers = {
                 "apikey": SUPABASE_KEY,
                 "Authorization": f"Bearer {SUPABASE_KEY}"
@@ -112,7 +112,7 @@ def _load(name):
         return []
 
 def _save(name, data):
-    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
+    if SUPABASE_URL and SUPABASE_KEY:
         try:
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}"
             headers = {
@@ -139,8 +139,52 @@ def _save(name, data):
     except Exception as e:
         print(f"Local save error for {name}: {e}")
 
+def _insert_item(name, item):
+    if SUPABASE_URL and SUPABASE_KEY:
+        try:
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+                "Content-Type": "application/json",
+                "Prefer": "return=representation"
+            }
+            resp = requests.post(url, headers=headers, json=item, timeout=5)
+            if resp.status_code in (200, 201) and resp.json():
+                res = resp.json()
+                created = res[0] if isinstance(res, list) and res else res
+                return created
+        except Exception as e:
+            print(f"Supabase _insert_item error for {name}: {e}")
+    items = _load(name)
+    items.append(item)
+    _save(name, items)
+    return item
+
+def _update_item(name, item_id, update_data):
+    if SUPABASE_URL and SUPABASE_KEY:
+        try:
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=eq.{item_id}"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
+                "Content-Type": "application/json",
+                "Prefer": "return=representation"
+            }
+            resp = requests.patch(url, headers=headers, json=update_data, timeout=5)
+            if resp.status_code in (200, 204):
+                return
+        except Exception as e:
+            print(f"Supabase _update_item error for {name} id={item_id}: {e}")
+    items = _load(name)
+    for item in items:
+        if str(item.get('id')) == str(item_id):
+            item.update(update_data)
+            break
+    _save(name, items)
+
 def _delete_item_from_db(name, item_id):
-    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
+    if SUPABASE_URL and SUPABASE_KEY:
         try:
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=eq.{item_id}"
             headers = {
@@ -150,9 +194,17 @@ def _delete_item_from_db(name, item_id):
             requests.delete(url, headers=headers, timeout=5)
         except Exception as e:
             print(f"Supabase DB delete error for {name} id={item_id}: {e}")
+    try:
+        items = _load(name)
+        items = [x for x in items if str(x.get('id')) != str(item_id)]
+        path = _get_file_path(name)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(items, f, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
 
 def _clear_all_items_from_db(name):
-    if SUPABASE_URL and SUPABASE_KEY and os.environ.get("VERCEL"):
+    if SUPABASE_URL and SUPABASE_KEY:
         try:
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=gt.0"
             headers = {
@@ -162,6 +214,12 @@ def _clear_all_items_from_db(name):
             requests.delete(url, headers=headers, timeout=5)
         except Exception as e:
             print(f"Supabase DB clear all error for {name}: {e}")
+    try:
+        path = _get_file_path(name)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump([], f, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
 
 
 def _now():
