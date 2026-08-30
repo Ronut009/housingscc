@@ -1621,7 +1621,8 @@ def update_resident_by_user(user_id):
 def _enrich_maintenance_record(raw_m, users, residents):
     m = dict(raw_m)
     now_str = _today()
-    billing_cycle = m.get('billing_cycle', 'monthly')
+    raw_cycle = str(m.get('billing_cycle') or 'monthly').strip().lower()
+    billing_cycle = raw_cycle if raw_cycle in ('monthly', 'quarterly') else 'monthly'
     period = str(m.get('period') or m.get('month') or '01')
     year = str(m.get('year', '2026'))
     
@@ -1699,20 +1700,22 @@ def get_maintenance():
 
     if user_id:
         enriched = [m for m in enriched if str(m['user_id']) == user_id]
-    if billing_cycle:
-        enriched = [m for m in enriched if m['billing_cycle'] == billing_cycle]
+    if billing_cycle and billing_cycle.lower() != 'all':
+        target_cycle = billing_cycle.strip().lower()
+        enriched = [m for m in enriched if str(m.get('billing_cycle', 'monthly')).strip().lower() == target_cycle]
     if period:
         enriched = [m for m in enriched if m['period'] == period or m['month'] == period]
     if year:
         enriched = [m for m in enriched if str(m['year']) == year]
-    if status:
-        if status == 'overdue':
+    if status and status.lower() != 'all':
+        if status.lower() == 'overdue':
             enriched = [m for m in enriched if m['computed_status'] == 'overdue']
         else:
-            enriched = [m for m in enriched if m['status'] == status]
+            enriched = [m for m in enriched if str(m.get('status', '')).strip().lower() == status.strip().lower()]
 
     enriched.sort(key=lambda x: (int(x.get('year', 0)), str(x.get('period', ''))), reverse=True)
     return jsonify(enriched)
+
 
 @app.route('/api/maintenance/current', methods=['GET'])
 def get_current_maintenance():
