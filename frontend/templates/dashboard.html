@@ -969,6 +969,9 @@
         const r2 = await fetch(histUrl);
         const all = await r2.json();
 
+        window.maintenanceRecordsMap = window.maintenanceRecordsMap || {};
+        all.forEach(m => { window.maintenanceRecordsMap[m.id] = m; });
+
         document.getElementById('mtHistoryList').innerHTML = all.length
           ? all.map(m => {
               let pName = m.period;
@@ -986,16 +989,16 @@
               let actionBtns = '';
               if (m.status === 'paid') {
                 actionBtns = `
-                  <button style="padding:6px 10px; background:#E8F5E9; border:1px solid #A5D6A7; color:#1E4D31; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick='viewQuickReceipt(${JSON.stringify(m).replace(/'/g,"&#39;")})'>
+                  <button style="padding:6px 10px; background:#E8F5E9; border:1px solid #A5D6A7; color:#1E4D31; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="viewQuickReceiptById(${m.id})">
                     <i class="fa-solid fa-receipt"></i> Quick View Receipt
                   </button>
-                  <button style="padding:6px 10px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick='downloadReceiptPDF(${JSON.stringify(m).replace(/'/g,"&#39;")})'>
+                  <button style="padding:6px 10px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="downloadReceiptPDFById(${m.id})">
                     <i class="fa-solid fa-download"></i> PDF
                   </button>
                 `;
               } else {
                 actionBtns = `
-                  <button style="padding:6px 10px; background:#FAFBF9; border:1px solid #ccc; color:#444; border-radius:8px; font-weight:600; font-size:11px; cursor:pointer;" onclick='showInvoice(${JSON.stringify(m).replace(/'/g,"&#39;")})'>
+                  <button style="padding:6px 10px; background:#FAFBF9; border:1px solid #ccc; color:#444; border-radius:8px; font-weight:600; font-size:11px; cursor:pointer;" onclick="showInvoiceById(${m.id})">
                     View Statement
                   </button>
                 `;
@@ -1024,7 +1027,31 @@
       }
     }
 
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.remove('show');
+    }
+
+    function viewQuickReceiptById(id) {
+      const m = (window.maintenanceRecordsMap && window.maintenanceRecordsMap[id]) || (currentMaintenanceRecord && currentMaintenanceRecord.id == id ? currentMaintenanceRecord : null);
+      if (m) viewQuickReceipt(m);
+      else alert('Maintenance record details not found.');
+    }
+
+    function downloadReceiptPDFById(id) {
+      const m = (window.maintenanceRecordsMap && window.maintenanceRecordsMap[id]) || (currentReceiptRecord && currentReceiptRecord.id == id ? currentReceiptRecord : null);
+      if (m) downloadReceiptPDF(m);
+      else alert('Maintenance receipt details not found.');
+    }
+
+    function showInvoiceById(id) {
+      const m = (window.maintenanceRecordsMap && window.maintenanceRecordsMap[id]) || (currentMaintenanceRecord && currentMaintenanceRecord.id == id ? currentMaintenanceRecord : null);
+      if (m) showInvoice(m);
+      else alert('Statement details not found.');
+    }
+
     let currentReceiptRecord = null;
+
 
     function viewQuickReceipt(m) {
       if (!m || m.status !== 'paid') {
