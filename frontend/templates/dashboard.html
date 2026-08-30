@@ -990,16 +990,16 @@
               let actionBtns = '';
               if (m.status === 'paid') {
                 actionBtns = `
-                  <button style="padding:6px 10px; background:#E8F5E9; border:1px solid #A5D6A7; color:#1E4D31; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="viewQuickReceiptById(${m.id})">
+                  <button style="padding:6px 10px; background:#E8F5E9; border:1px solid #A5D6A7; color:#1E4D31; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="viewQuickReceiptById('${m.id}')">
                     <i class="fa-solid fa-receipt"></i> Quick View Receipt
                   </button>
-                  <button style="padding:6px 10px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="downloadReceiptPDFById(${m.id})">
+                  <button style="padding:6px 10px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="downloadReceiptPDFById('${m.id}')">
                     <i class="fa-solid fa-download"></i> PDF
                   </button>
                 `;
               } else {
                 actionBtns = `
-                  <button style="padding:6px 10px; background:#FAFBF9; border:1px solid #ccc; color:#444; border-radius:8px; font-weight:600; font-size:11px; cursor:pointer;" onclick="showInvoiceById(${m.id})">
+                  <button style="padding:6px 10px; background:#FAFBF9; border:1px solid #ccc; color:#444; border-radius:8px; font-weight:600; font-size:11px; cursor:pointer;" onclick="showInvoiceById('${m.id}')">
                     View Statement
                   </button>
                 `;
@@ -1030,26 +1030,45 @@
 
     function closeModal(modalId) {
       const el = document.getElementById(modalId);
-      if (el) el.classList.remove('show');
+      if (el) {
+        el.classList.remove('show');
+        el.style.display = 'none';
+      }
     }
 
     function viewQuickReceiptById(id) {
-      const m = (window.maintenanceRecordsMap && window.maintenanceRecordsMap[id]) || (currentMaintenanceRecord && currentMaintenanceRecord.id == id ? currentMaintenanceRecord : null);
+      const sId = String(id);
+      let m = (window.maintenanceRecordsMap && (window.maintenanceRecordsMap[sId] || window.maintenanceRecordsMap[id])) 
+           || (currentMaintenanceRecord && String(currentMaintenanceRecord.id) === sId ? currentMaintenanceRecord : null);
+      if (!m && window.maintenanceRecordsMap) {
+        m = Object.values(window.maintenanceRecordsMap).find(x => String(x.id) === sId);
+      }
       if (m) viewQuickReceipt(m);
       else alert('Maintenance record details not found.');
     }
 
     function downloadReceiptPDFById(id) {
-      const m = (window.maintenanceRecordsMap && window.maintenanceRecordsMap[id]) || (currentReceiptRecord && currentReceiptRecord.id == id ? currentReceiptRecord : null);
+      const sId = String(id);
+      let m = (window.maintenanceRecordsMap && (window.maintenanceRecordsMap[sId] || window.maintenanceRecordsMap[id])) 
+           || (currentReceiptRecord && String(currentReceiptRecord.id) === sId ? currentReceiptRecord : null);
+      if (!m && window.maintenanceRecordsMap) {
+        m = Object.values(window.maintenanceRecordsMap).find(x => String(x.id) === sId);
+      }
       if (m) downloadReceiptPDF(m);
       else alert('Maintenance receipt details not found.');
     }
 
     function showInvoiceById(id) {
-      const m = (window.maintenanceRecordsMap && window.maintenanceRecordsMap[id]) || (currentMaintenanceRecord && currentMaintenanceRecord.id == id ? currentMaintenanceRecord : null);
+      const sId = String(id);
+      let m = (window.maintenanceRecordsMap && (window.maintenanceRecordsMap[sId] || window.maintenanceRecordsMap[id])) 
+           || (currentMaintenanceRecord && String(currentMaintenanceRecord.id) === sId ? currentMaintenanceRecord : null);
+      if (!m && window.maintenanceRecordsMap) {
+        m = Object.values(window.maintenanceRecordsMap).find(x => String(x.id) === sId);
+      }
       if (m) showInvoice(m);
       else alert('Statement details not found.');
     }
+
 
     let currentReceiptRecord = null;
 
