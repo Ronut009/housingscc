@@ -1926,6 +1926,7 @@ def create_payment_order():
 
     order_id = None
     is_real_razorpay = False
+    order_error = None
 
     # Call Razorpay SDK if valid credentials are set
     if client and key_id and not key_id.startswith("rzp_test_society"):
@@ -1943,7 +1944,11 @@ def create_payment_order():
             order_id = rz_order.get('id')
             is_real_razorpay = True
         except Exception as err:
-            print(f"Razorpay Order API call failed, creating sandbox order: {err}")
+            print(f"Razorpay Order API call failed: {err}")
+            order_error = str(err)
+
+    if not is_real_razorpay and order_error:
+        return jsonify({'ok': False, 'error': f'Razorpay API Error: {order_error}'}), 400
 
     # Fallback to test/sandbox order ID if test keys or offline sandbox
     if not order_id:
@@ -1952,6 +1957,7 @@ def create_payment_order():
     # Update maintenance record with razorpay_order_id
     target['razorpay_order_id'] = order_id
     _save('maintenance', records)
+
 
     return jsonify({
         'ok': True,

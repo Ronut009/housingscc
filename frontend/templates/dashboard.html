@@ -1089,11 +1089,11 @@
           name: 'Mahindra Gardens Society',
           description: `Maintenance Bill (${orderData.period})`,
           image: window.location.origin + '/static/logo.jpg',
-          order_id: orderData.order_id,
           prefill: orderData.prefill || {},
           theme: {
             color: '#1E4D31'
           },
+
           handler: async function (response) {
             payBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying Payment...';
             try {
@@ -1132,6 +1132,11 @@
             }
           }
         };
+
+        if (orderData.order_id && !orderData.order_id.startsWith('order_test_')) {
+          options.order_id = orderData.order_id;
+        }
+
 
         // Step 4: Always Open Razorpay Checkout Modal
         if (typeof Razorpay !== 'undefined') {
