@@ -2046,7 +2046,17 @@ def verify_payment_signature():
         target['receipt_no'] = f"REC-{target.get('year', datetime.datetime.now().year)}-{target['id']:04d}"
 
     _save('maintenance', records)
+    _update_item('maintenance', target['id'], {
+        'status': 'paid',
+        'paid_date': target['paid_date'],
+        'payment_mode': target['payment_mode'],
+        'transaction_id': target['transaction_id'],
+        'razorpay_order_id': target['razorpay_order_id'],
+        'razorpay_payment_id': target['razorpay_payment_id'],
+        'receipt_no': target['receipt_no']
+    })
     notify_listeners('maintenance', target)
+
 
     return jsonify({
         'ok': True,
@@ -2092,7 +2102,17 @@ def razorpay_webhook():
                     if not m.get('receipt_no'):
                         m['receipt_no'] = f"REC-{m.get('year', datetime.datetime.now().year)}-{m['id']:04d}"
                     _save('maintenance', records)
+                    _update_item('maintenance', m['id'], {
+                        'status': 'paid',
+                        'paid_date': m['paid_date'],
+                        'payment_mode': m['payment_mode'],
+                        'transaction_id': m['transaction_id'],
+                        'razorpay_order_id': m['razorpay_order_id'],
+                        'razorpay_payment_id': m['razorpay_payment_id'],
+                        'receipt_no': m['receipt_no']
+                    })
                     notify_listeners('maintenance', m)
+
                     break
 
     return jsonify({'ok': True, 'status': 'webhook processed'})
