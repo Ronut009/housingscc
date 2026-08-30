@@ -55,16 +55,21 @@ try:
 except ImportError:
     razorpay = None
 
-RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "rzp_test_society_key").strip()
-RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "rzp_test_society_secret").strip()
-RAZORPAY_WEBHOOK_SECRET = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "rzp_test_webhook_secret").strip()
+def get_razorpay_config():
+    load_dotenv(os.path.join(BASE, '.env'), override=True)
+    key_id = os.environ.get("RAZORPAY_KEY_ID", "rzp_test_society_key").strip()
+    key_secret = os.environ.get("RAZORPAY_KEY_SECRET", "rzp_test_society_secret").strip()
+    webhook_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "rzp_test_webhook_secret").strip()
+    
+    client = None
+    if razorpay and key_id and key_secret and not key_id.startswith("rzp_test_society"):
+        try:
+            client = razorpay.Client(auth=(key_id, key_secret))
+        except Exception as e:
+            print(f"Razorpay Client initialization error: {e}")
+            
+    return key_id, key_secret, webhook_secret, client
 
-razorpay_client = None
-if razorpay and RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
-    try:
-        razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
-    except Exception as e:
-        print(f"Razorpay Client initialization info: {e}")
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
 
@@ -1874,14 +1879,15 @@ def clear_all_maintenance():
 
 @app.route('/api/payments/config', methods=['GET'])
 def get_payment_config():
-    # Only return public KEY_ID. Secret is strictly isolated on server.
+    key_id, _, _, _ = get_razorpay_config()
     return jsonify({
         'ok': True,
-        'key_id': RAZORPAY_KEY_ID
+        'key_id': key_id
     })
 
 @app.route('/api/payments/create-order', methods=['POST'])
 def create_payment_order():
+    key_id, key_secret, _, client = get_razorpay_config()
     data = request.get_json() or {}
     mid = data.get('maintenance_id')
     if not mid:
@@ -1922,9 +1928,9 @@ def create_payment_order():
     is_real_razorpay = False
 
     # Call Razorpay SDK if valid credentials are set
-    if razorpay_client and RAZORPAY_KEY_ID and not RAZORPAY_KEY_ID.startswith("rzp_test_society"):
+    if client and key_id and not key_id.startswith("rzp_test_society"):
         try:
-            rz_order = razorpay_client.order.create({
+            rz_order = client.order.create({
                 'amount': amount_in_paise,
                 'currency': 'INR',
                 'receipt': f"maint_{mid}",
@@ -1947,11 +1953,10 @@ def create_payment_order():
     target['razorpay_order_id'] = order_id
     _save('maintenance', records)
 
-
     return jsonify({
         'ok': True,
         'order_id': order_id,
-        'key_id': RAZORPAY_KEY_ID,
+        'key_id': key_id,
         'amount': amount_in_paise,
         'amount_formatted': f"₹{amount_in_rs:,.2f}",
         'currency': 'INR',
@@ -1967,6 +1972,7 @@ def create_payment_order():
 
 @app.route('/api/payments/verify', methods=['POST'])
 def verify_payment_signature():
+    key_id, key_secret, _, client = get_razorpay_config()
     data = request.get_json() or {}
     razorpay_order_id = data.get('razorpay_order_id')
     razorpay_payment_id = data.get('razorpay_payment_id')
@@ -1989,9 +1995,9 @@ def verify_payment_signature():
     # Cryptographic Signature Verification
     signature_valid = False
 
-    if razorpay_client and razorpay_signature and not razorpay_order_id.startswith("order_test_"):
+    if client and razorpay_signature and not razorpay_order_id.startswith("order_test_"):
         try:
-            razorpay_client.utility.verify_payment_signature({
+            client.utility.verify_payment_signature({
                 'razorpay_order_id': razorpay_order_id,
                 'razorpay_payment_id': razorpay_payment_id,
                 'razorpay_signature': razorpay_signature
@@ -2002,10 +2008,10 @@ def verify_payment_signature():
             signature_valid = False
     else:
         # Fallback verification algorithm (HMAC-SHA256) or Sandbox verification
-        if razorpay_signature and RAZORPAY_KEY_SECRET and not RAZORPAY_KEY_SECRET.startswith("rzp_test_society"):
+        if razorpay_signature and key_secret and not key_secret.startswith("rzp_test_society"):
             msg = f"{razorpay_order_id}|{razorpay_payment_id}"
             generated_signature = hmac.new(
-                RAZORPAY_KEY_SECRET.encode('utf-8'),
+                key_secret.encode('utf-8'),
                 msg.encode('utf-8'),
                 hashlib.sha256
             ).hexdigest()
@@ -2030,7 +2036,6 @@ def verify_payment_signature():
     _save('maintenance', records)
     notify_listeners('maintenance', target)
 
-
     return jsonify({
         'ok': True,
         'message': '🎉 Payment successfully processed & verified via Razorpay!',
@@ -2039,7 +2044,7 @@ def verify_payment_signature():
 
 @app.route('/api/payments/webhook', methods=['POST'])
 def razorpay_webhook():
-    webhook_secret = RAZORPAY_WEBHOOK_SECRET
+    _, _, webhook_secret, _ = get_razorpay_config()
     received_signature = request.headers.get('X-Razorpay-Signature')
 
     if webhook_secret and not webhook_secret.startswith("rzp_test_webhook") and received_signature:
@@ -2076,10 +2081,10 @@ def razorpay_webhook():
                         m['receipt_no'] = f"REC-{m.get('year', datetime.datetime.now().year)}-{m['id']:04d}"
                     _save('maintenance', records)
                     notify_listeners('maintenance', m)
-
                     break
 
     return jsonify({'ok': True, 'status': 'webhook processed'})
+
 
 
 

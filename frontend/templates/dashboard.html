@@ -1088,7 +1088,7 @@
           currency: orderData.currency || 'INR',
           name: 'Mahindra Gardens Society',
           description: `Maintenance Bill (${orderData.period})`,
-          image: '/static/logo.jpg',
+          image: window.location.origin + '/static/logo.jpg',
           order_id: orderData.order_id,
           prefill: orderData.prefill || {},
           theme: {
@@ -1134,8 +1134,13 @@
         };
 
         // Step 4: Open Razorpay Checkout Modal or Fallback Sandbox Trigger
-        if (typeof Razorpay !== 'undefined' && !orderData.order_id.startsWith('order_test_')) {
+        if (typeof Razorpay !== 'undefined' && orderData.key_id && !orderData.key_id.startsWith('rzp_test_society')) {
           const rzp = new Razorpay(options);
+          rzp.on('payment.failed', function (resp) {
+            alert('⚠️ Payment Failed: ' + (resp.error ? (resp.error.description || resp.error.reason) : 'Payment was not authorized'));
+            payBtn.disabled = false;
+            payBtn.innerHTML = origBtnContent;
+          });
           rzp.open();
         } else {
           // Automatic Sandbox fallback trigger for offline testing / sandbox keys
@@ -1146,6 +1151,7 @@
             razorpay_signature: 'sandbox_verified_sig'
           });
         }
+
 
       } catch (err) {
         alert('Server connection error while connecting to payment gateway.');
