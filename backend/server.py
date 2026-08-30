@@ -1969,12 +1969,14 @@ def create_payment_order():
         'maintenance_id': mid,
         'period': f"{target.get('period', '')} {target.get('year', '')}",
         'is_real_razorpay': is_real_razorpay,
+        'order_error': order_error,
         'prefill': {
             'name': prefill_name,
             'email': prefill_email,
             'contact': prefill_contact
         }
     })
+
 
 @app.route('/api/payments/verify', methods=['POST'])
 def verify_payment_signature():
