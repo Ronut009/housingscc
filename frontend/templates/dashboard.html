@@ -1133,8 +1133,8 @@
           }
         };
 
-        // Step 4: Open Razorpay Checkout Modal or Fallback Sandbox Trigger
-        if (typeof Razorpay !== 'undefined' && orderData.key_id && !orderData.key_id.startsWith('rzp_test_society')) {
+        // Step 4: Always Open Razorpay Checkout Modal
+        if (typeof Razorpay !== 'undefined') {
           const rzp = new Razorpay(options);
           rzp.on('payment.failed', function (resp) {
             alert('⚠️ Payment Failed: ' + (resp.error ? (resp.error.description || resp.error.reason) : 'Payment was not authorized'));
@@ -1143,14 +1143,11 @@
           });
           rzp.open();
         } else {
-          // Automatic Sandbox fallback trigger for offline testing / sandbox keys
-          console.log("Using Razorpay Sandbox test workflow with order:", orderData.order_id);
-          options.handler({
-            razorpay_order_id: orderData.order_id,
-            razorpay_payment_id: 'pay_test_' + Math.floor(10000000 + Math.random() * 90000000),
-            razorpay_signature: 'sandbox_verified_sig'
-          });
+          alert('Razorpay Checkout SDK is loading or blocked by an ad-blocker. Please refresh the page and try again.');
+          payBtn.disabled = false;
+          payBtn.innerHTML = origBtnContent;
         }
+
 
 
       } catch (err) {
