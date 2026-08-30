@@ -1657,9 +1657,14 @@ def _enrich_maintenance_record(raw_m, users, residents):
         m['computed_status'] = status
     m['is_overdue'] = is_overdue
 
-    m['payment_mode'] = m.get('payment_mode') or ('UPI' if status == 'paid' else '')
-    m['transaction_id'] = m.get('transaction_id') or (f"TXN{m.get('id',0):06d}" if status == 'paid' else '')
+    m['payment_mode'] = 'Netbanking' if status == 'paid' else (m.get('payment_mode') or '')
+    real_txn = m.get('transaction_id') or m.get('razorpay_payment_id') or ''
+    if real_txn and not str(real_txn).startswith('TXN'):
+        m['transaction_id'] = real_txn
+    else:
+        m['transaction_id'] = ''
     m['receipt_no'] = m.get('receipt_no') or (f"REC-{year}-{m.get('id',0):04d}" if status == 'paid' else '')
+
     
     uid = str(m.get('user_id', ''))
     u = users.get(uid)
@@ -1773,8 +1778,8 @@ def create_maintenance():
         'due_date': due_date,
         'status': status,
         'paid_date': _today() if status == 'paid' else '',
-        'payment_mode': data.get('payment_mode', 'UPI' if status == 'paid' else ''),
-        'transaction_id': data.get('transaction_id', f"TXN{mid:06d}" if status == 'paid' else ''),
+        'payment_mode': data.get('payment_mode', 'Netbanking' if status == 'paid' else ''),
+        'transaction_id': data.get('transaction_id', ''),
         'receipt_no': f"REC-{year}-{mid:04d}" if status == 'paid' else '',
         'created_at': _now()
     }
@@ -2071,8 +2076,9 @@ def verify_payment_signature():
     # Record payment details securely
     target['status'] = 'paid'
     target['paid_date'] = _today()
-    target['payment_mode'] = data.get('payment_mode', 'Razorpay')
-    target['transaction_id'] = razorpay_payment_id
+    target['payment_mode'] = 'Netbanking'
+    target['transaction_id'] = razorpay_payment_id if (razorpay_payment_id and not str(razorpay_payment_id).startswith('TXN')) else ''
+
     target['razorpay_order_id'] = razorpay_order_id
     target['razorpay_payment_id'] = razorpay_payment_id
     if not target.get('receipt_no'):

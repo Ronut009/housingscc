@@ -2018,8 +2018,8 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E5E1; padding-bottom:16px; margin-bottom:16px;">
           <div>
             <h2 style="margin:0; color:#1E4D31; font-size:22px; font-weight:800;">MAHINDRA GARDENS</h2>
-            <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; Sector 62, Noida</p>
-            <p style="margin:2px 0 0; font-size:11px; color:#626A65;">Reg. No: CHS/NOD/2018/8924</p>
+            <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; S.V. Road, Malad West, Mumbai - 400064</p>
+            <p style="margin:2px 0 0; font-size:11px; color:#626A65;">Reg. No: CHS/MUM/2018/8924</p>
           </div>
           <div style="text-align:right;">
             <span style="display:inline-block; background:#E8EFEA; color:#1E4D31; padding:4px 12px; border-radius:20px; font-weight:700; font-size:12px; text-transform:uppercase;" id="rcptBadge">PAYMENT RECEIPT</span>
@@ -2064,9 +2064,10 @@
         <!-- Payment Info Footer -->
         <div style="display:flex; justify-content:space-between; align-items:center; background:#E9F4EE; padding:12px 16px; border-radius:8px; border:1px solid #C4E3D2; font-size:12px;">
           <div>
-            <div><strong>Payment Mode:</strong> <span id="rcptMode">UPI</span></div>
-            <div style="margin-top:2px;"><strong>Transaction Ref ID:</strong> <span id="rcptTxnId">TXN123456</span></div>
+            <div><strong>Payment Mode:</strong> <span id="rcptMode">Netbanking</span></div>
+            <div style="margin-top:2px;"><strong>Transaction Ref ID:</strong> <span id="rcptTxnId">-</span></div>
           </div>
+
           <div style="text-align:right; color:#1E4D31; font-weight:700;">
             <i class="fa-solid fa-circle-check"></i> Officially Verified & Settled
           </div>
@@ -4414,8 +4415,10 @@
       document.getElementById('rcptBreakdown').innerHTML = bdRows;
       document.getElementById('rcptTotal').textContent = '₹' + tot.toLocaleString(undefined,{minimumFractionDigits:2});
 
-      document.getElementById('rcptMode').textContent = m.payment_mode || (m.status === 'paid' ? 'UPI' : 'Unpaid');
-      document.getElementById('rcptTxnId').textContent = m.transaction_id || (m.status === 'paid' ? 'TXN' + m.id : '-');
+      document.getElementById('rcptMode').textContent = 'Netbanking';
+      const realTxn = m.transaction_id || m.razorpay_payment_id || '';
+      document.getElementById('rcptTxnId').textContent = (realTxn && !realTxn.startsWith('TXN')) ? realTxn : 'N/A';
+
 
       openModal('receiptModal');
     }

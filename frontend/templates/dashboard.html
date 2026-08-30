@@ -562,7 +562,7 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E5E1; padding-bottom:16px; margin-bottom:16px;">
           <div>
             <h2 style="margin:0; color:#1E4D31; font-size:22px; font-weight:800;">MAHINDRA GARDENS</h2>
-            <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; Sector 62, Noida</p>
+            <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; S.V. Road, Malad West, Mumbai - 400064</p>
           </div>
           <div style="text-align:right;">
             <span style="display:inline-block; background:#E8EFEA; color:#1E4D31; padding:4px 12px; border-radius:20px; font-weight:700; font-size:11px; text-transform:uppercase;" id="invBadge">STATEMENT</span>
@@ -594,13 +594,14 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E1D8; padding-bottom:16px; margin-bottom:16px;">
           <div>
             <h2 style="margin:0; color:#1E4D31; font-size:20px; font-weight:800; letter-spacing:0.5px;">MAHINDRA GARDENS</h2>
-            <p style="margin:2px 0 0; font-size:11px; color:#666;">Cooperative Housing Society Ltd. &middot; Sector 62, Noida</p>
+            <p style="margin:2px 0 0; font-size:11px; color:#666;">Cooperative Housing Society Ltd. &middot; S.V. Road, Malad West, Mumbai - 400064</p>
           </div>
           <div style="text-align:right;">
             <span style="display:inline-block; background:#E8F5E9; color:#2E7D32; border:1px solid #A5D6A7; padding:4px 12px; border-radius:20px; font-weight:800; font-size:11px; text-transform:uppercase;">✓ PAID & SETTLED</span>
             <div style="margin-top:6px; font-size:12px; font-weight:700; color:#1E4D31;" id="qrReceiptNo">REC-2026-0001</div>
           </div>
         </div>
+
 
         <div id="quickReceiptBody"></div>
       </div>
@@ -1077,6 +1078,35 @@
       const pen = bd.penalty || 0;
       const tot = m.amount || (base + water + sec + pen);
 
+      let rawTxn = m.transaction_id || m.razorpay_payment_id || '';
+      let realPaymentId = (rawTxn && !rawTxn.startsWith('TXN')) ? rawTxn : '';
+
+      let footerTxnHtml = '';
+      if (realPaymentId) {
+        footerTxnHtml = `
+          <div style="background:#E8F5E9; padding:12px 16px; border-radius:8px; border:1px solid #C8E6C9; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div><strong>Razorpay Payment ID:</strong> <span style="font-family:monospace; font-weight:700;">${realPaymentId}</span></div>
+              ${m.razorpay_order_id && !m.razorpay_order_id.startsWith('order_test_') ? `<div style="margin-top:2px; font-family:monospace;">Razorpay Order ID: ${m.razorpay_order_id}</div>` : ''}
+            </div>
+            <div style="text-align:right; color:#2E7D32; font-weight:800; font-size:12px;">
+              <i class="fa-solid fa-shield-halved"></i> VERIFIED TRANSACTION
+            </div>
+          </div>
+        `;
+      } else {
+        footerTxnHtml = `
+          <div style="background:#E8F5E9; padding:12px 16px; border-radius:8px; border:1px solid #C8E6C9; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div><strong>Status:</strong> <span style="font-weight:700; color:#1E4D31;">PAID & SETTLED</span></div>
+            </div>
+            <div style="text-align:right; color:#2E7D32; font-weight:800; font-size:12px;">
+              <i class="fa-solid fa-shield-halved"></i> VERIFIED TRANSACTION
+            </div>
+          </div>
+        `;
+      }
+
       document.getElementById('quickReceiptBody').innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#F4F5EC; padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:12px; border:1px solid #E0E1D8;">
           <div>
@@ -1086,7 +1116,7 @@
           </div>
           <div>
             <div><strong>Period:</strong> ${periodName}</div>
-            <div style="margin-top:3px;"><strong>Payment Mode:</strong> <span style="color:#1E4D31; font-weight:700;">${esc(m.payment_mode || 'Razorpay')}</span></div>
+            <div style="margin-top:3px;"><strong>Payment Mode:</strong> <span style="color:#1E4D31; font-weight:700;">Netbanking</span></div>
             <div style="margin-top:3px;"><strong>Paid On:</strong> ${m.paid_date || new Date().toISOString().split('T')[0]}</div>
           </div>
         </div>
@@ -1112,18 +1142,11 @@
           </tfoot>
         </table>
 
-        <div style="background:#E8F5E9; padding:12px 16px; border-radius:8px; border:1px solid #C8E6C9; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div><strong>Razorpay Payment ID:</strong> <span style="font-family:monospace; font-weight:700;">${m.transaction_id || m.razorpay_payment_id || '-'}</span></div>
-            ${m.razorpay_order_id ? `<div style="margin-top:2px; font-family:monospace;">Razorpay Order ID: ${m.razorpay_order_id}</div>` : ''}
-          </div>
-          <div style="text-align:right; color:#2E7D32; font-weight:800; font-size:12px;">
-            <i class="fa-solid fa-shield-halved"></i> VERIFIED TRANSACTION
-          </div>
-        </div>
+        ${footerTxnHtml}
       `;
 
       document.getElementById('quickReceiptModal').classList.add('show');
+
     }
 
     function downloadReceiptPDF(record) {
@@ -1225,9 +1248,10 @@
 
         <div style="background:#E9F4EE; padding:12px 16px; border-radius:8px; border:1px solid #C4E3D2; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <div><strong>Payment Mode:</strong> ${m.payment_mode || (m.status === 'paid' ? 'UPI' : 'Pending')}</div>
-            <div style="margin-top:2px;"><strong>Transaction ID:</strong> ${m.transaction_id || (m.status === 'paid' ? 'TXN' + m.id : '-')}</div>
+            <div><strong>Payment Mode:</strong> Netbanking</div>
+            ${(m.transaction_id && !m.transaction_id.startsWith('TXN')) ? `<div style="margin-top:2px;"><strong>Transaction ID:</strong> ${m.transaction_id}</div>` : ''}
             ${m.paid_date ? `<div style="margin-top:2px;"><strong>Paid On:</strong> ${m.paid_date}</div>` : ''}
+
           </div>
           <div style="font-weight:700; color:${m.status === 'paid' ? '#1E4D31' : '#B91C1C'}; text-transform:uppercase;">
             ${m.status === 'paid' ? '✓ Paid & Settled' : '⌛ Payment Pending'}
