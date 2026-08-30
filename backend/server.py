@@ -1879,11 +1879,15 @@ def clear_all_maintenance():
 
 @app.route('/api/payments/config', methods=['GET'])
 def get_payment_config():
-    key_id, _, _, _ = get_razorpay_config()
+    key_id, key_secret, _, client = get_razorpay_config()
+    has_valid_secret = bool(key_secret and not key_secret.startswith("rzp_test_society"))
     return jsonify({
         'ok': True,
-        'key_id': key_id
+        'key_id': key_id,
+        'has_valid_secret': has_valid_secret,
+        'client_active': client is not None
     })
+
 
 @app.route('/api/payments/create-order', methods=['POST'])
 def create_payment_order():
