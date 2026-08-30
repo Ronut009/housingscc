@@ -4,6 +4,8 @@
 *.env
 backend/.env
 firebase-key.json
+backend/data/
+
 
 # Python runtime & virtual environments
 __pycache__/

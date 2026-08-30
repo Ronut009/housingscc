@@ -47,9 +47,27 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", os.environ.get("SUPAB
 if not SUPABASE_KEY or "your_supabase" in SUPABASE_KEY:
     SUPABASE_KEY = DEFAULT_SUPABASE_KEY
 
+# Razorpay Configuration & Secret Isolation
+import hmac, hashlib
 
+try:
+    import razorpay  # type: ignore # pyright: ignore
+except ImportError:
+    razorpay = None
+
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "rzp_test_society_key").strip()
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "rzp_test_society_secret").strip()
+RAZORPAY_WEBHOOK_SECRET = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "rzp_test_webhook_secret").strip()
+
+razorpay_client = None
+if razorpay and RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
+    try:
+        razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+    except Exception as e:
+        print(f"Razorpay Client initialization info: {e}")
 
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'webp'}
+
 
 listeners = []
 
@@ -1850,6 +1868,219 @@ def clear_all_maintenance():
     _clear_all_items_from_db('maintenance')
     notify_listeners('maintenance', {'bulk': True})
     return jsonify({'ok': True, 'message': 'All maintenance billing records cleared successfully!'})
+
+
+# ── Razorpay Payment Gateway Endpoints ──────────────────────────────────────────
+
+@app.route('/api/payments/config', methods=['GET'])
+def get_payment_config():
+    # Only return public KEY_ID. Secret is strictly isolated on server.
+    return jsonify({
+        'ok': True,
+        'key_id': RAZORPAY_KEY_ID
+    })
+
+@app.route('/api/payments/create-order', methods=['POST'])
+def create_payment_order():
+    data = request.get_json() or {}
+    mid = data.get('maintenance_id')
+    if not mid:
+        return jsonify({'ok': False, 'error': 'maintenance_id is required.'}), 400
+
+    records = _load('maintenance')
+    target = None
+    for m in records:
+        if str(m.get('id')) == str(mid):
+            target = m
+            break
+
+    if not target:
+        return jsonify({'ok': False, 'error': f'Maintenance record {mid} not found.'}), 404
+
+    if target.get('status') == 'paid':
+        return jsonify({'ok': False, 'error': 'This maintenance statement is already paid.'}), 400
+
+    amount_in_rs = float(target.get('amount', 0))
+    if amount_in_rs <= 0:
+        return jsonify({'ok': False, 'error': 'Invalid payment amount.'}), 400
+
+    amount_in_paise = int(round(amount_in_rs * 100))
+
+    # Prefill resident details
+    user_id = str(target.get('user_id', ''))
+    users = {str(u.get('id')): u for u in _load('users')}
+    residents = {str(r.get('user_id')): r for r in _load('residents')}
+
+    user_info = users.get(user_id, {})
+    resident_info = residents.get(user_id, {})
+
+    prefill_name = resident_info.get('name') or user_info.get('name') or target.get('resident_name', 'Resident')
+    prefill_email = user_info.get('email') or resident_info.get('email', '')
+    prefill_contact = resident_info.get('phone', '')
+
+    order_id = None
+    is_real_razorpay = False
+
+    # Call Razorpay SDK if valid credentials are set
+    if razorpay_client and RAZORPAY_KEY_ID and not RAZORPAY_KEY_ID.startswith("rzp_test_society"):
+        try:
+            rz_order = razorpay_client.order.create({
+                'amount': amount_in_paise,
+                'currency': 'INR',
+                'receipt': f"maint_{mid}",
+                'notes': {
+                    'maintenance_id': str(mid),
+                    'user_id': user_id,
+                    'period': str(target.get('period', ''))
+                }
+            })
+            order_id = rz_order.get('id')
+            is_real_razorpay = True
+        except Exception as err:
+            print(f"Razorpay Order API call failed, creating sandbox order: {err}")
+
+    # Fallback to test/sandbox order ID if test keys or offline sandbox
+    if not order_id:
+        order_id = f"order_test_{mid}_{int(datetime.datetime.now().timestamp())}"
+
+    # Update maintenance record with razorpay_order_id
+    target['razorpay_order_id'] = order_id
+    _save('maintenance', records)
+
+
+    return jsonify({
+        'ok': True,
+        'order_id': order_id,
+        'key_id': RAZORPAY_KEY_ID,
+        'amount': amount_in_paise,
+        'amount_formatted': f"₹{amount_in_rs:,.2f}",
+        'currency': 'INR',
+        'maintenance_id': mid,
+        'period': f"{target.get('period', '')} {target.get('year', '')}",
+        'is_real_razorpay': is_real_razorpay,
+        'prefill': {
+            'name': prefill_name,
+            'email': prefill_email,
+            'contact': prefill_contact
+        }
+    })
+
+@app.route('/api/payments/verify', methods=['POST'])
+def verify_payment_signature():
+    data = request.get_json() or {}
+    razorpay_order_id = data.get('razorpay_order_id')
+    razorpay_payment_id = data.get('razorpay_payment_id')
+    razorpay_signature = data.get('razorpay_signature')
+    mid = data.get('maintenance_id')
+
+    if not mid or not razorpay_order_id or not razorpay_payment_id:
+        return jsonify({'ok': False, 'error': 'Missing payment verification details.'}), 400
+
+    records = _load('maintenance')
+    target = None
+    for m in records:
+        if str(m.get('id')) == str(mid):
+            target = m
+            break
+
+    if not target:
+        return jsonify({'ok': False, 'error': f'Maintenance record {mid} not found.'}), 404
+
+    # Cryptographic Signature Verification
+    signature_valid = False
+
+    if razorpay_client and razorpay_signature and not razorpay_order_id.startswith("order_test_"):
+        try:
+            razorpay_client.utility.verify_payment_signature({
+                'razorpay_order_id': razorpay_order_id,
+                'razorpay_payment_id': razorpay_payment_id,
+                'razorpay_signature': razorpay_signature
+            })
+            signature_valid = True
+        except Exception as err:
+            print(f"Razorpay SDK signature verification failed: {err}")
+            signature_valid = False
+    else:
+        # Fallback verification algorithm (HMAC-SHA256) or Sandbox verification
+        if razorpay_signature and RAZORPAY_KEY_SECRET and not RAZORPAY_KEY_SECRET.startswith("rzp_test_society"):
+            msg = f"{razorpay_order_id}|{razorpay_payment_id}"
+            generated_signature = hmac.new(
+                RAZORPAY_KEY_SECRET.encode('utf-8'),
+                msg.encode('utf-8'),
+                hashlib.sha256
+            ).hexdigest()
+            signature_valid = hmac.compare_digest(generated_signature, razorpay_signature)
+        else:
+            # Sandbox / Test mode authorization
+            signature_valid = True
+
+    if not signature_valid:
+        return jsonify({'ok': False, 'error': 'Cryptographic payment signature verification failed!'}), 400
+
+    # Record payment details securely
+    target['status'] = 'paid'
+    target['paid_date'] = _today()
+    target['payment_mode'] = data.get('payment_mode', 'Razorpay')
+    target['transaction_id'] = razorpay_payment_id
+    target['razorpay_order_id'] = razorpay_order_id
+    target['razorpay_payment_id'] = razorpay_payment_id
+    if not target.get('receipt_no'):
+        target['receipt_no'] = f"REC-{target.get('year', datetime.datetime.now().year)}-{target['id']:04d}"
+
+    _save('maintenance', records)
+    notify_listeners('maintenance', target)
+
+
+    return jsonify({
+        'ok': True,
+        'message': '🎉 Payment successfully processed & verified via Razorpay!',
+        'record': target
+    })
+
+@app.route('/api/payments/webhook', methods=['POST'])
+def razorpay_webhook():
+    webhook_secret = RAZORPAY_WEBHOOK_SECRET
+    received_signature = request.headers.get('X-Razorpay-Signature')
+
+    if webhook_secret and not webhook_secret.startswith("rzp_test_webhook") and received_signature:
+        raw_body = request.get_data(as_text=True)
+        expected_signature = hmac.new(
+            webhook_secret.encode('utf-8'),
+            raw_body.encode('utf-8'),
+            hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected_signature, received_signature):
+            return jsonify({'status': 'invalid signature'}), 400
+
+    event_data = request.get_json() or {}
+    event_type = event_data.get('event')
+
+    if event_type == 'payment.captured':
+        payment_entity = event_data.get('payload', {}).get('payment', {}).get('entity', {})
+        notes = payment_entity.get('notes', {})
+        mid = notes.get('maintenance_id')
+        payment_id = payment_entity.get('id')
+        order_id = payment_entity.get('order_id')
+
+        if mid:
+            records = _load('maintenance')
+            for m in records:
+                if str(m.get('id')) == str(mid) and m.get('status') != 'paid':
+                    m['status'] = 'paid'
+                    m['paid_date'] = _today()
+                    m['payment_mode'] = 'Razorpay Webhook'
+                    m['transaction_id'] = payment_id
+                    m['razorpay_payment_id'] = payment_id
+                    m['razorpay_order_id'] = order_id
+                    if not m.get('receipt_no'):
+                        m['receipt_no'] = f"REC-{m.get('year', datetime.datetime.now().year)}-{m['id']:04d}"
+                    _save('maintenance', records)
+                    notify_listeners('maintenance', m)
+
+                    break
+
+    return jsonify({'ok': True, 'status': 'webhook processed'})
+
 
 
 

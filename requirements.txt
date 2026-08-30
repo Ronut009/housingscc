@@ -4,3 +4,5 @@ werkzeug
 python-dotenv
 requests
 supabase
+razorpay
+

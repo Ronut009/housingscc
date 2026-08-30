@@ -4157,8 +4157,9 @@
               }
 
               const paymentInfo = m.status === 'paid' 
-                ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;">${m.payment_mode || 'UPI'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${m.transaction_id || ''}</div>`
+                ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;"><i class="fa-solid fa-shield-halved" style="color:#1E4D31;"></i> ${m.payment_mode || 'Razorpay'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${m.transaction_id || m.razorpay_payment_id || ''}</div>`
                 : `<span style="font-size:11px; color:var(--text-muted);">-</span>`;
+
 
               return `
                 <tr>

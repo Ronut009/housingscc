@@ -123,8 +123,11 @@ CREATE TABLE IF NOT EXISTS public.maintenance (
     payment_mode TEXT,
     transaction_id TEXT,
     receipt_no TEXT,
+    razorpay_order_id TEXT,
+    razorpay_payment_id TEXT,
     created_at TEXT
 );
+
 
 -- 8. EMERGENCY ALERTS TABLE
 CREATE TABLE IF NOT EXISTS public.emergency_alerts (
