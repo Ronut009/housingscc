@@ -1,0 +1,7 @@
+flask
+flask-cors
+werkzeug
+python-dotenv
+requests
+supabase
+razorpay
