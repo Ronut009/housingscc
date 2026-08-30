@@ -136,7 +136,34 @@ def _load(name):
     except Exception:
         return []
 
+MAINTENANCE_ALLOWED_COLUMNS = [
+    'id', 'user_id', 'resident_name', 'flat', 'month', 'year',
+    'billing_cycle', 'period', 'breakdown', 'amount', 'due_date',
+    'status', 'paid_date', 'payment_mode', 'transaction_id',
+    'receipt_no', 'created_at'
+]
+
+def _clean_record_for_db(name, record, is_update=False):
+    if not isinstance(record, dict):
+        return record
+    if name == 'maintenance':
+        if is_update:
+            return {k: v for k, v in record.items() if k in MAINTENANCE_ALLOWED_COLUMNS}
+        else:
+            return {col: record.get(col, None) for col in MAINTENANCE_ALLOWED_COLUMNS}
+    return record
+
+
 def _save(name, data):
+    # 1. Always update local JSON file for fallback & local state
+    try:
+        path = _get_file_path(name)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        print(f"Local save error for {name}: {e}")
+
+    # 2. Sync with Supabase DB if credentials are configured
     if SUPABASE_URL and SUPABASE_KEY:
         try:
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}"
@@ -146,25 +173,21 @@ def _save(name, data):
                 "Content-Type": "application/json",
                 "Prefer": "resolution=merge-duplicates"
             }
-            resp = requests.post(url, headers=headers, json=data, timeout=5)
-            if resp.status_code in (200, 201, 204):
-                try:
-                    path = _get_file_path(name)
-                    with open(path, 'w', encoding='utf-8') as f:
-                        json.dump(data, f, indent=2, ensure_ascii=False)
-                except Exception:
-                    pass
-                return
+            if isinstance(data, list):
+                clean_data = [_clean_record_for_db(name, item, is_update=False) for item in data]
+            else:
+                clean_data = _clean_record_for_db(name, data, is_update=False)
+            resp = requests.post(url, headers=headers, json=clean_data, timeout=5)
+            if resp.status_code not in (200, 201, 204):
+                print(f"Supabase DB save warning for {name} ({resp.status_code}): {resp.text}")
         except Exception as e:
-            print(f"Supabase DB save fallback for {name}: {e}")
-    try:
-        path = _get_file_path(name)
-        with open(path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    except Exception as e:
-        print(f"Local save error for {name}: {e}")
+            print(f"Supabase DB save error for {name}: {e}")
 
 def _insert_item(name, item):
+    items = _load(name)
+    items.append(item)
+    _save(name, items)
+
     if SUPABASE_URL and SUPABASE_KEY:
         try:
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}"
@@ -174,19 +197,31 @@ def _insert_item(name, item):
                 "Content-Type": "application/json",
                 "Prefer": "return=representation"
             }
-            resp = requests.post(url, headers=headers, json=item, timeout=5)
+            clean_item = _clean_record_for_db(name, item, is_update=False)
+            resp = requests.post(url, headers=headers, json=clean_item, timeout=5)
             if resp.status_code in (200, 201) and resp.json():
                 res = resp.json()
                 created = res[0] if isinstance(res, list) and res else res
                 return created
         except Exception as e:
             print(f"Supabase _insert_item error for {name}: {e}")
-    items = _load(name)
-    items.append(item)
-    _save(name, items)
     return item
 
 def _update_item(name, item_id, update_data):
+    # Always update local JSON file
+    items = _load(name)
+    for item in items:
+        if str(item.get('id')) == str(item_id):
+            item.update(update_data)
+            break
+    try:
+        path = _get_file_path(name)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(items, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        print(f"Local file update error for {name} id={item_id}: {e}")
+
+    # Sync with Supabase DB
     if SUPABASE_URL and SUPABASE_KEY:
         try:
             url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=eq.{item_id}"
@@ -196,17 +231,15 @@ def _update_item(name, item_id, update_data):
                 "Content-Type": "application/json",
                 "Prefer": "return=representation"
             }
-            resp = requests.patch(url, headers=headers, json=update_data, timeout=5)
-            if resp.status_code in (200, 204):
-                return
+            clean_update = _clean_record_for_db(name, update_data, is_update=True)
+            resp = requests.patch(url, headers=headers, json=clean_update, timeout=5)
+            if resp.status_code not in (200, 204):
+                print(f"Supabase _update_item warning for {name} id={item_id} ({resp.status_code}): {resp.text}")
         except Exception as e:
             print(f"Supabase _update_item error for {name} id={item_id}: {e}")
-    items = _load(name)
-    for item in items:
-        if str(item.get('id')) == str(item_id):
-            item.update(update_data)
-            break
-    _save(name, items)
+
+
+
 
 def _delete_item_from_db(name, item_id):
     if SUPABASE_URL and SUPABASE_KEY:

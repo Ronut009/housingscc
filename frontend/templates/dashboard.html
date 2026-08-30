@@ -1277,12 +1277,13 @@
               const verifyData = await verifyRes.json();
 
               if (verifyData.ok) {
-                loadMaintenance();
-                loadDashboard();
+                await loadMaintenance();
+                await loadDashboard();
                 if (verifyData.record) {
                   viewQuickReceipt(verifyData.record);
                 }
               } else {
+
 
                 alert('❌ Payment Verification Failed: ' + verifyData.error);
               }
