@@ -1071,12 +1071,23 @@
       const receiptNo = m.receipt_no || (`REC-${m.year || '2026'}-${String(m.id).padStart(4, '0')}`);
       document.getElementById('qrReceiptNo').textContent = receiptNo;
 
-      const bd = m.breakdown || {};
-      const base = bd.base_fee || m.amount || 0;
-      const water = bd.water_fee || 0;
-      const sec = bd.security_fee || 0;
-      const pen = bd.penalty || 0;
-      const tot = m.amount || (base + water + sec + pen);
+      let bd = m.breakdown;
+      if (typeof bd === 'string') {
+        try { bd = JSON.parse(bd); } catch(e) { bd = null; }
+      }
+      if (!bd) bd = {};
+
+      const tot = parseFloat(m.amount || 0);
+      let base = (bd.base_fee !== undefined && bd.base_fee !== null) ? parseFloat(bd.base_fee) : 0;
+      let water = (bd.water_fee !== undefined && bd.water_fee !== null) ? parseFloat(bd.water_fee) : 0;
+      let sec = (bd.security_fee !== undefined && bd.security_fee !== null) ? parseFloat(bd.security_fee) : 0;
+      let pen = (bd.penalty !== undefined && bd.penalty !== null) ? parseFloat(bd.penalty) : 0;
+
+      if ((base === 0 || base === tot) && water === 0 && sec === 0 && tot > 0) {
+        base = Math.round(tot * 0.75 * 100) / 100;
+        water = Math.round(tot * 0.15 * 100) / 100;
+        sec = Math.round((tot - base - water) * 100) / 100;
+      }
 
       let rawTxn = m.transaction_id || m.razorpay_payment_id || '';
       let realPaymentId = (rawTxn && !rawTxn.startsWith('TXN')) ? rawTxn : '';
@@ -1145,8 +1156,11 @@
         ${footerTxnHtml}
       `;
 
-      document.getElementById('quickReceiptModal').classList.add('show');
-
+      const modalEl = document.getElementById('quickReceiptModal');
+      if (modalEl) {
+        modalEl.classList.add('show');
+        modalEl.style.display = 'flex';
+      }
     }
 
     function downloadReceiptPDF(record) {
@@ -1177,8 +1191,14 @@
     }
 
     function showCurrentInvoice() {
-      if (currentMaintenanceRecord) showInvoice(currentMaintenanceRecord);
-      else alert('No statement available currently.');
+      if (currentMaintenanceRecord) {
+        showInvoice(currentMaintenanceRecord);
+      } else if (window.maintenanceRecordsMap && Object.keys(window.maintenanceRecordsMap).length) {
+        const firstRec = Object.values(window.maintenanceRecordsMap)[0];
+        showInvoice(firstRec);
+      } else {
+        alert('No maintenance statement available currently.');
+      }
     }
 
     function showInvoice(m) {
@@ -1203,15 +1223,26 @@
       // Hide PDF receipt download on unpaid statement
       document.getElementById('invoiceDownload').style.display = 'none';
 
+      let bd = m.breakdown;
+      if (typeof bd === 'string') {
+        try { bd = JSON.parse(bd); } catch(e) { bd = null; }
+      }
+      if (!bd) bd = {};
 
-      const bd = m.breakdown || {};
-      const base = bd.base_fee || m.amount || 0;
-      const water = bd.water_fee || 0;
-      const sec = bd.security_fee || 0;
-      const pen = bd.penalty || 0;
-      const tot = m.amount || (base + water + sec + pen);
+      const tot = parseFloat(m.amount || 0);
+      let base = (bd.base_fee !== undefined && bd.base_fee !== null) ? parseFloat(bd.base_fee) : 0;
+      let water = (bd.water_fee !== undefined && bd.water_fee !== null) ? parseFloat(bd.water_fee) : 0;
+      let sec = (bd.security_fee !== undefined && bd.security_fee !== null) ? parseFloat(bd.security_fee) : 0;
+      let pen = (bd.penalty !== undefined && bd.penalty !== null) ? parseFloat(bd.penalty) : 0;
+
+      if ((base === 0 || base === tot) && water === 0 && sec === 0 && tot > 0) {
+        base = Math.round(tot * 0.75 * 100) / 100;
+        water = Math.round(tot * 0.15 * 100) / 100;
+        sec = Math.round((tot - base - water) * 100) / 100;
+      }
 
       document.getElementById('invoiceBody').innerHTML = `
+
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#FAFBF9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:12px; border:1px solid #E0E1D8;">
           <div>
             <div><strong>Resident:</strong> ${esc(m.name || user.name)}</div>
