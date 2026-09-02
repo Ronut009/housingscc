@@ -1746,6 +1746,11 @@
     function renderDocumentInContainer(container, c) {
       let url = (c.file_url || '').trim();
 
+      // If URL is a blob: URL (expired browser session URL), clear url so it falls back to Letterhead
+      if (url.startsWith('blob:')) {
+        url = '';
+      }
+
       // Case 1: Base64 PDF Data URL -> Convert to Blob URL for 100% iframe compatibility
       if (url && (url.startsWith('data:application/pdf') || url.startsWith('data:pdf') || (url.startsWith('data:') && url.includes('pdf')))) {
         try {
@@ -1769,7 +1774,7 @@
                     <a href="${blobUrl}" target="_blank" style="color:#fff; text-decoration:none; background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:4px; font-weight:700; font-size:12px;">
                       <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Fullscreen
                     </a>
-                    <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 12px; border-radius:4px; font-weight:700; font-size:12px;">
+                    <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 14px; border-radius:4px; font-weight:700; font-size:12px;">
                       <i class="fa-solid fa-download"></i> Download PDF
                     </a>
                   </div>
@@ -1799,8 +1804,8 @@
         return;
       }
 
-      // Case 3: Standard HTTP URL
-      if (url && url !== '#' && !url.startsWith('blob:') && url.length > 10) {
+      // Case 3: Standard HTTP/HTTPS URL
+      if (url && url.startsWith('http') && url.length > 10) {
         container.innerHTML = `
           <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
             <div style="width:100%; background:#1E4D31; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
@@ -1815,7 +1820,7 @@
         return;
       }
 
-      // Case 4: Formatted Official Letterhead Directive (Fallback for text circulars or missing PDF)
+      // Case 4: Formatted Official Letterhead Directive (Fallback for text circulars, missing PDF, or expired blob links)
       container.innerHTML = `
         <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
           <div style="text-align:center; border-bottom:2px solid #E0E5E1; padding-bottom:18px; margin-bottom:22px;">
