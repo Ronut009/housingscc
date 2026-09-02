@@ -629,6 +629,26 @@
     </div>
   </div>
 
+  <!-- Official Circular / Document Viewer Modal -->
+  <div class="modal-overlay" id="docModal" style="display:none;">
+    <div class="modal" style="max-width: 780px; width:92%; padding: 24px; border-radius: 16px; background:#fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #E5E7EB; padding-bottom:12px;">
+        <h3 style="margin:0; color:#1E4D31; font-size:18px; font-weight:800; display:flex; align-items:center; gap:8px;" id="docModalTitle">
+          <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> Official Circular Document
+        </h3>
+        <button class="modal-close" onclick="closeModal('docModal')" style="position:static; background:none; border:none; font-size:24px; cursor:pointer; color:#666; font-weight:700;">&times;</button>
+      </div>
+      
+      <div id="docViewerContainer" style="background:#f9fafb; border-radius:12px; min-height:450px; display:flex; justify-content:center; align-items:center; overflow:hidden; border:1px solid #E5E7EB;">
+        <!-- Dynamic iframe or letterhead document -->
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+        <button type="button" class="btn btn-outline" style="padding:10px 22px; border-radius:50px; border:1px solid #1E4D31; background:#fff; color:#1E4D31; font-weight:700; font-size:13px; cursor:pointer;" onclick="closeModal('docModal')">Close Document</button>
+      </div>
+    </div>
+  </div>
+
   <script>
 
     const API = (window.location.origin && window.location.origin.startsWith('http')) 
