@@ -2664,14 +2664,22 @@
 
     // Modals
     function openModal(id) { 
-      document.getElementById(id).classList.add('open'); 
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.display = 'flex';
+        el.classList.add('open'); 
+      }
     }
     function closeModal(id) { 
-      document.getElementById(id).classList.remove('open'); 
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.display = 'none';
+        el.classList.remove('open'); 
+      }
     }
     document.querySelectorAll('.modal-overlay').forEach(m => { 
       m.addEventListener('click', e => { 
-        if (e.target === m) m.classList.remove('open'); 
+        if (e.target === m) closeModal(m.id); 
       }); 
     });
 
