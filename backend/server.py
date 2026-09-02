@@ -625,7 +625,15 @@ def upload_file():
                 file.seek(0)
         
         try:
-            save_path = os.path.join(UPLOAD_DIR, unique_name)
+            upload_target = UPLOAD_DIR
+            if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not os.access(STATIC_DIR, os.W_OK):
+                upload_target = os.path.join('/tmp', 'uploads')
+                try:
+                    os.makedirs(upload_target, exist_ok=True)
+                except Exception:
+                    pass
+
+            save_path = os.path.join(upload_target, unique_name)
             file.save(save_path)
             file_url = f"/static/uploads/{unique_name}"
             return jsonify({
@@ -2209,114 +2217,6 @@ def serve_uploaded_file(filename):
     if os.path.exists(os.path.join(tmp_upload_dir, filename)):
         return send_from_directory(tmp_upload_dir, filename)
     return jsonify({'error': 'File not found'}), 404
-
-@app.route('/api/upload', methods=['POST'])
-def upload_file():
-    if 'file' not in request.files:
-        return jsonify({'ok': False, 'error': 'No file attached in request.'}), 400
-    file = request.files['file']
-    if file.filename == '':
-        return jsonify({'ok': False, 'error': 'No file selected.'}), 400
-
-    raw_filename = secure_filename(file.filename) or 'document.pdf'
-    safe_filename = f"{int(datetime.datetime.now().timestamp())}_{raw_filename}"
-
-    upload_target = UPLOAD_DIR
-    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not os.access(STATIC_DIR, os.W_OK):
-        upload_target = os.path.join('/tmp', 'uploads')
-
-    try:
-        os.makedirs(upload_target, exist_ok=True)
-    except Exception:
-        pass
-
-    filepath = os.path.join(upload_target, safe_filename)
-    try:
-        file.save(filepath)
-    except Exception as e:
-        print(f"Error saving uploaded file: {e}")
-
-    file_url = f"/static/uploads/{safe_filename}"
-    return jsonify({
-        'ok': True,
-        'message': 'File uploaded successfully!',
-        'url': file_url,
-        'file_name': raw_filename
-    })
-
-@app.route('/api/circulars', methods=['GET'])
-def get_circulars():
-    user_id = request.headers.get('X-User-ID') or request.args.get('user_id')
-    circulars = _load('circulars')
-    for c in circulars:
-        c['acknowledged'] = bool(user_id and str(user_id) in [str(x) for x in c.get('acknowledgements', [])])
-    circulars.sort(key=lambda x: x.get('created_at', ''), reverse=True)
-    return jsonify(circulars)
-
-@app.route('/api/circulars', methods=['POST'])
-def create_circular():
-    data = request.get_json() or {}
-    title = data.get('title', '').strip()
-    if not title:
-        return jsonify({'ok': False, 'error': 'Title is required.'}), 400
-
-    circulars = _load('circulars')
-    cid = _next_id('circulars')
-    ref_no = f"CIRC/{datetime.datetime.now().year}/{cid:03d}"
-
-    new_circ = {
-        'id': cid,
-        'ref_no': ref_no,
-        'title': title,
-        'subject': data.get('subject') or title,
-        'category': data.get('category', 'General Directive'),
-        'issuing_authority': data.get('issuing_authority', 'Managing Committee'),
-        'effective_date': data.get('effective_date') or _today(),
-        'file_name': data.get('file_name', ''),
-        'file_url': data.get('file_url', ''),
-        'content': data.get('content') or data.get('description') or '',
-        'posted_by': data.get('posted_by', 'Managing Committee'),
-        'created_at': _today(),
-        'acknowledgements': []
-    }
-
-    circulars.append(new_circ)
-    _save('circulars', circulars)
-    _insert_item('circulars', new_circ)
-    notify_listeners('circular', new_circ)
-
-    return jsonify({'ok': True, 'message': 'Official Circular published successfully!', 'circular': new_circ}), 201
-
-@app.route('/api/circulars/<int:cid>/acknowledge', methods=['POST'])
-def acknowledge_circular(cid):
-    data = request.get_json() or {}
-    user_id = data.get('user_id') or request.headers.get('X-User-ID')
-    if not user_id:
-        return jsonify({'ok': False, 'error': 'user_id is required'}), 400
-
-    circulars = _load('circulars')
-    target = next((c for c in circulars if c['id'] == cid), None)
-    if not target:
-        return jsonify({'ok': False, 'error': 'Circular not found'}), 404
-
-    acks = target.get('acknowledgements', [])
-    if str(user_id) not in [str(x) for x in acks]:
-        acks.append(str(user_id))
-        target['acknowledgements'] = acks
-        _save('circulars', circulars)
-        _update_item('circulars', cid, {'acknowledgements': acks})
-        notify_listeners('circular', target)
-
-    return jsonify({'ok': True, 'message': 'Circular acknowledged.', 'circular': target})
-
-@app.route('/api/circulars/<int:cid>', methods=['DELETE'])
-def delete_circular(cid):
-    circulars = _load('circulars')
-    circulars = [c for c in circulars if c['id'] != cid]
-    _save('circulars', circulars)
-    _delete_item_from_db('circulars', cid)
-    notify_listeners('circular', {'id': cid})
-    return jsonify({'ok': True, 'message': 'Circular deleted successfully!'})
 
 @app.route('/')
 def serve_index():
