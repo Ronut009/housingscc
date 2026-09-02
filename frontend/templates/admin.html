@@ -1657,9 +1657,9 @@
               <input type="text" id="mtResSearchInput" onkeyup="filterMtResidentDirectory()" placeholder="🔍 Search resident name, flat..." style="padding:6px 12px; font-size:12px; border-radius:8px; border:1px solid #ccc; width:220px;">
               <select id="mtResStatusFilter" onchange="filterMtResidentDirectory()" style="padding:6px 10px; font-size:12px; border-radius:8px; border:1px solid #ccc;">
                 <option value="all">All Resident Dues Statuses</option>
-                <option value="dues">Has Outstanding Dues (Pending/Overdue)</option>
-                <option value="overdue">Has Overdue Bills</option>
-                <option value="settled">Settled (Up to Date)</option>
+                <option value="paid">Paid (Settled)</option>
+                <option value="pending">Pending Dues</option>
+                <option value="overdue">Overdue Bills</option>
               </select>
             </div>
           </div>
@@ -4203,9 +4203,9 @@
           
           let totalDues = records.filter(m => m.status !== 'paid').reduce((sum, m) => sum + (m.amount || 0), 0);
 
-          let duesStatus = 'settled';
+          let duesStatus = 'paid';
           if (overdueRecs.length > 0) duesStatus = 'overdue';
-          else if (pendingRecs.length > 0) duesStatus = 'dues';
+          else if (pendingRecs.length > 0) duesStatus = 'pending';
 
           return {
             ...r,
@@ -4231,7 +4231,7 @@
       if (!tableBody) return;
 
       if (!list || list.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-users-slash"></i><p>No resident records found.</p></td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-users-slash"></i><p>No resident records found matching filter criteria.</p></td></tr>`;
         return;
       }
 
@@ -4239,10 +4239,10 @@
         let badgeHtml = '';
         if (r.duesStatus === 'overdue') {
           badgeHtml = `<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C; font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> Overdue Dues: ₹${r.totalDues.toLocaleString()}</span>`;
-        } else if (r.duesStatus === 'dues') {
+        } else if (r.duesStatus === 'pending') {
           badgeHtml = `<span class="badge badge-open" style="background:#FEF3C7; color:#92400E; font-weight:700;"><i class="fa-solid fa-clock"></i> Pending Dues: ₹${r.totalDues.toLocaleString()}</span>`;
         } else {
-          badgeHtml = `<span class="badge badge-resolved" style="background:#E8EFEA; color:#1E4D31; font-weight:700;"><i class="fa-solid fa-check"></i> Settled (Up to Date)</span>`;
+          badgeHtml = `<span class="badge badge-resolved" style="background:#E8EFEA; color:#1E4D31; font-weight:700;"><i class="fa-solid fa-check"></i> Paid (Up to Date)</span>`;
         }
 
         const resTypeBadge = (r.resident_type === 'tenant')
@@ -4265,11 +4265,11 @@
             </td>
             <td>
               ${badgeHtml}
-              <div style="font-size:10px; color:var(--text-muted); margin-top:3px;">Total Outstanding: <strong>₹${r.totalDues.toLocaleString()}</strong></div>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:3px;">Unpaid Balance: <strong>₹${r.totalDues.toLocaleString()}</strong></div>
             </td>
             <td>
               <div style="font-size:12px; font-weight:700; color:#111;">Billed: ₹${r.totalBilled.toLocaleString()}</div>
-              <div style="font-size:11px; color:#059669;">Settled: ₹${r.totalPaid.toLocaleString()} (${r.paidCount}/${r.records.length} Bills)</div>
+              <div style="font-size:11px; color:#059669;">Paid: ₹${r.totalPaid.toLocaleString()} (${r.paidCount}/${r.records.length} Bills)</div>
             </td>
             <td style="text-align:right;">
               <div class="actions" style="justify-content:flex-end; gap:6px;">
@@ -4293,9 +4293,9 @@
       let filtered = allResidentDirectoryCached.filter(r => {
         const matchesQuery = !q || (r.name && r.name.toLowerCase().includes(q)) || (r.flat_number && r.flat_number.toLowerCase().includes(q)) || (r.email && r.email.toLowerCase().includes(q));
         let matchesStatus = true;
-        if (statusFilter === 'dues') matchesStatus = r.duesStatus !== 'settled';
+        if (statusFilter === 'paid') matchesStatus = r.duesStatus === 'paid';
+        else if (statusFilter === 'pending') matchesStatus = r.duesStatus === 'pending';
         else if (statusFilter === 'overdue') matchesStatus = r.duesStatus === 'overdue';
-        else if (statusFilter === 'settled') matchesStatus = r.duesStatus === 'settled';
 
         return matchesQuery && matchesStatus;
       });
