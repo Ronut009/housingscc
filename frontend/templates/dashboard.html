@@ -1773,7 +1773,7 @@
         url = '';
       }
 
-      // Case 1: Base64 PDF Data URL -> Convert to Blob URL for 100% iframe compatibility
+      // Case 1: Base64 PDF Data URL -> Convert to Blob URL for 100% compatibility
       if (url && (url.startsWith('data:application/pdf') || url.startsWith('data:pdf') || (url.startsWith('data:') && url.includes('pdf')))) {
         try {
           const base64Index = url.indexOf('base64,');
@@ -1789,19 +1789,36 @@
             const blobUrl = URL.createObjectURL(blob);
 
             container.innerHTML = `
-              <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
-                <div style="width:100%; background:#1E4D31; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
-                  <span><i class="fa-solid fa-file-pdf" style="color:#D99B26;"></i> ${esc(c.file_name || 'Official_Circular.pdf')}</span>
+              <div style="width:100%; padding:16px; background:#fff; border-radius:12px; display:flex; flex-direction:column; align-items:center;">
+                <div style="width:100%; background:#1E4D31; color:#fff; padding:14px 18px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <i class="fa-solid fa-file-pdf" style="font-size:28px; color:#D99B26;"></i>
+                    <div>
+                      <div style="font-weight:800; font-size:14px; color:#fff;">${esc(c.file_name || 'Official_Circular.pdf')}</div>
+                      <div style="font-size:11px; color:#A7F3D0; margin-top:2px;">PDF Document &middot; ${esc(c.title)}</div>
+                    </div>
+                  </div>
                   <div style="display:flex; gap:8px;">
-                    <a href="${blobUrl}" target="_blank" style="color:#fff; text-decoration:none; background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:4px; font-weight:700; font-size:12px;">
-                      <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Fullscreen
+                    <a href="${blobUrl}" target="_blank" style="background:#D99B26; color:#fff; text-decoration:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
+                      <i class="fa-solid fa-expand"></i> Open Fullscreen PDF
                     </a>
-                    <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 14px; border-radius:4px; font-weight:700; font-size:12px;">
+                    <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" style="background:#fff; color:#1E4D31; text-decoration:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
                       <i class="fa-solid fa-download"></i> Download PDF
                     </a>
                   </div>
                 </div>
-                <iframe src="${blobUrl}" style="width:100%; height:550px; border:none;"></iframe>
+
+                <div style="width:100%; height:460px; border:1px solid #E5E7EB; border-radius:10px; overflow:hidden; background:#525659;">
+                  <object data="${blobUrl}" type="application/pdf" style="width:100%; height:100%;">
+                    <embed src="${blobUrl}" type="application/pdf" style="width:100%; height:100%;" />
+                    <div style="padding:40px; text-align:center; color:#fff;">
+                      <p style="font-size:15px; font-weight:700;">Inline preview restricted by browser security settings.</p>
+                      <a href="${blobUrl}" target="_blank" style="display:inline-block; margin-top:10px; background:#D99B26; color:#fff; padding:10px 20px; border-radius:6px; font-weight:700; text-decoration:none;">
+                        Click here to Open PDF in Fullscreen Viewer
+                      </a>
+                    </div>
+                  </object>
+                </div>
               </div>
             `;
             return;
