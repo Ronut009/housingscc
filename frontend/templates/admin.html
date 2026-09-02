@@ -1619,114 +1619,165 @@
       <div class="page" id="page-maintenance">
         <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:18px;">
           <div class="page-header-text">
-            <h1><i class="fa-solid fa-receipt"></i> Maintenance Accounts</h1>
-            <p>Generate bills (Monthly/Quarterly), track payment statuses, itemized charges, and manage receipts</p>
+            <h1><i class="fa-solid fa-receipt"></i> Maintenance Management</h1>
+            <p>Categorized resident dues directory, billing accounts, itemized charges, and payment tracking</p>
           </div>
           <div class="page-header-actions" style="display:flex; gap:8px;">
             <button class="btn btn-outline" style="padding:7px 14px; font-size:12px;" onclick="openSingleBillModal()" title="Generate individual bill for resident">
-              <i class="fa-solid fa-user-plus"></i> Single Bill
+              <i class="fa-solid fa-user-plus"></i> Charge Single Resident
             </button>
-            <button class="btn btn-primary" style="padding:7px 14px; font-size:12px;" onclick="openGenBillsModal()">
-              <i class="fa-solid fa-calculator"></i> Generate Bulk Bills
+            <button class="btn btn-primary" style="padding:7px 14px; font-size:12px;" onclick="openGenBillsModal()" title="Charge maintenance rate to all active residents">
+              <i class="fa-solid fa-calculator"></i> Charge All Residents (Bulk)
             </button>
             <button class="btn btn-outline" onclick="clearAllMaintenanceAdmin()" style="color:#DC2626; border-color:#DC2626; padding:7px 14px; font-size:12px;" title="Clear All Maintenance Bills">
               <i class="fa-solid fa-trash-can"></i> Clear All Bills
             </button>
           </div>
-
         </div>
         
         <div class="message" id="mtMsg"></div>
 
-        <!-- Summary Metric Cards block -->
-        <div class="mt-summary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;">
-          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid var(--primary); display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
-            <div>
-              <div style="font-size:20px; font-weight:800; color:var(--primary); line-height:1.2;" id="mtTotal">0</div>
-              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Total Bills</div>
+        <!-- Sub-Tab Navigation Switcher Bar -->
+        <div style="display:flex; gap:10px; margin-bottom:20px; border-bottom:2px solid var(--border-light); padding-bottom:2px;">
+          <button class="btn" id="mtSubTabBtn-residents" onclick="switchMtSubTab('residents')" style="background:#1E4D31; color:#fff; border-radius:10px 10px 0 0; padding:9px 18px; font-weight:700; font-size:13px; cursor:pointer;">
+            <i class="fa-solid fa-users"></i> Resident Dues Directory
+          </button>
+          <button class="btn btn-outline" id="mtSubTabBtn-accounts" onclick="switchMtSubTab('accounts')" style="background:#FAFBF9; color:#666; border:1px solid #E0E1D8; border-bottom:none; border-radius:10px 10px 0 0; padding:9px 18px; font-weight:700; font-size:13px; cursor:pointer;">
+            <i class="fa-solid fa-chart-pie"></i> Maintenance Accounts (Category View)
+          </button>
+        </div>
+
+        <!-- ── SUB-TAB 1: RESIDENT DUES DIRECTORY ────────────────────────── -->
+        <div id="mtSubTab-residents">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:#fff; padding:12px 16px; border-radius:14px; border:1px solid var(--border-light); margin-bottom:18px; box-shadow:var(--shadow-sm);">
+            <div style="font-weight:700; font-size:14px; color:#111;">
+              <i class="fa-solid fa-address-book" style="color:var(--primary);"></i> Resident Accounts & Categorized Dues History
             </div>
-            <div style="width:34px; height:34px; border-radius:10px; background:#E9F4EE; color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:15px;">
-              <i class="fa-solid fa-file-invoice"></i>
-            </div>
-          </div>
-          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #059669; display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
-            <div>
-              <div style="font-size:20px; font-weight:800; color:#059669; line-height:1.2;" id="mtPaid">0</div>
-              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Settled (Paid)</div>
-            </div>
-            <div style="width:34px; height:34px; border-radius:10px; background:#D1FAE5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:15px;">
-              <i class="fa-solid fa-circle-check"></i>
-            </div>
-          </div>
-          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #D97706; display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
-            <div>
-              <div style="font-size:20px; font-weight:800; color:#D97706; line-height:1.2;" id="mtPending">0</div>
-              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Pending Dues</div>
-            </div>
-            <div style="width:34px; height:34px; border-radius:10px; background:#FEF3C7; color:#D97706; display:flex; align-items:center; justify-content:center; font-size:15px;">
-              <i class="fa-solid fa-clock"></i>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <input type="text" id="mtResSearchInput" onkeyup="filterMtResidentDirectory()" placeholder="🔍 Search resident name, flat..." style="padding:6px 12px; font-size:12px; border-radius:8px; border:1px solid #ccc; width:220px;">
+              <select id="mtResStatusFilter" onchange="filterMtResidentDirectory()" style="padding:6px 10px; font-size:12px; border-radius:8px; border:1px solid #ccc;">
+                <option value="all">All Resident Dues Statuses</option>
+                <option value="dues">Has Outstanding Dues (Pending/Overdue)</option>
+                <option value="overdue">Has Overdue Bills</option>
+                <option value="settled">Settled (Up to Date)</option>
+              </select>
             </div>
           </div>
-          <div class="card" style="margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #DC2626; display:flex; justify-content:space-between; align-items:center; border-radius:14px;">
-            <div>
-              <div style="font-size:20px; font-weight:800; color:#DC2626; line-height:1.2;" id="mtOverdue">0</div>
-              <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Overdue Bills</div>
-            </div>
-            <div style="width:34px; height:34px; border-radius:10px; background:#FEE2E2; color:#DC2626; display:flex; align-items:center; justify-content:center; font-size:15px;">
-              <i class="fa-solid fa-triangle-exclamation"></i>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Resident & Contact</th>
+                    <th>Flat & Block</th>
+                    <th>Residency / Status</th>
+                    <th>Current Dues Status</th>
+                    <th>Total Bills Billed / Paid</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mtResDirTable">
+                  <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading resident directory...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
 
-        <!-- Filter & Action Bar -->
-        <div class="mt-bulk-bar" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-light); margin-bottom: 20px; box-shadow: var(--shadow-sm);">
-          <div class="form-group" style="margin-bottom:0; min-width: 110px;">
-            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Cycle</label>
-            <select id="mtFilterCycle" onchange="onMtCycleChange()" style="padding:5px 8px; font-size:12px; height:34px;">
-              <option value="monthly" selected>Monthly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="all">All Cycles</option>
-            </select>
+        <!-- ── SUB-TAB 2: MAINTENANCE ACCOUNTS (CATEGORY VIEW) ───────────── -->
+        <div id="mtSubTab-accounts" style="display:none;">
+          <!-- Summary Metric Cards block (Interactive Categories) -->
+          <div class="mt-summary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;">
+            <div class="card" onclick="filterByMtCategory('all')" title="Filter by All Bills" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid var(--primary); display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+              <div>
+                <div style="font-size:20px; font-weight:800; color:var(--primary); line-height:1.2;" id="mtTotal">0</div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Total Bills</div>
+              </div>
+              <div style="width:34px; height:34px; border-radius:10px; background:#E9F4EE; color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:15px;">
+                <i class="fa-solid fa-file-invoice"></i>
+              </div>
+            </div>
+            <div class="card" onclick="filterByMtCategory('paid')" title="Filter by Settled (Paid) Bills" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #059669; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+              <div>
+                <div style="font-size:20px; font-weight:800; color:#059669; line-height:1.2;" id="mtPaid">0</div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Settled (Paid)</div>
+              </div>
+              <div style="width:34px; height:34px; border-radius:10px; background:#D1FAE5; color:#059669; display:flex; align-items:center; justify-content:center; font-size:15px;">
+                <i class="fa-solid fa-circle-check"></i>
+              </div>
+            </div>
+            <div class="card" onclick="filterByMtCategory('pending')" title="Filter by Pending Dues" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #D97706; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+              <div>
+                <div style="font-size:20px; font-weight:800; color:#D97706; line-height:1.2;" id="mtPending">0</div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Pending Dues</div>
+              </div>
+              <div style="width:34px; height:34px; border-radius:10px; background:#FEF3C7; color:#D97706; display:flex; align-items:center; justify-content:center; font-size:15px;">
+                <i class="fa-solid fa-clock"></i>
+              </div>
+            </div>
+            <div class="card" onclick="filterByMtCategory('overdue')" title="Filter by Overdue Bills" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #DC2626; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+              <div>
+                <div style="font-size:20px; font-weight:800; color:#DC2626; line-height:1.2;" id="mtOverdue">0</div>
+                <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Overdue Bills</div>
+              </div>
+              <div style="width:34px; height:34px; border-radius:10px; background:#FEE2E2; color:#DC2626; display:flex; align-items:center; justify-content:center; font-size:15px;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+            </div>
           </div>
-          <div class="form-group" style="margin-bottom:0; min-width: 100px;">
-            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Period</label>
-            <select id="mtFilterPeriod" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;"></select>
+
+          <!-- Filter & Action Bar -->
+          <div class="mt-bulk-bar" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border-light); margin-bottom: 20px; box-shadow: var(--shadow-sm);">
+            <div class="form-group" style="margin-bottom:0; min-width: 110px;">
+              <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Cycle</label>
+              <select id="mtFilterCycle" onchange="onMtCycleChange()" style="padding:5px 8px; font-size:12px; height:34px;">
+                <option value="monthly" selected>Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="all">All Cycles</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0; min-width: 100px;">
+              <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Period</label>
+              <select id="mtFilterPeriod" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0; min-width: 90px;">
+              <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Year</label>
+              <select id="mtFilterYear" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0; min-width: 100px;">
+              <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
+              <select id="mtFilterStatus" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;">
+                <option value="all">All Statuses</option>
+                <option value="paid">Paid</option>
+                <option value="pending">Pending</option>
+                <option value="overdue">Overdue</option>
+              </select>
+            </div>
           </div>
-          <div class="form-group" style="margin-bottom:0; min-width: 90px;">
-            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Year</label>
-            <select id="mtFilterYear" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;"></select>
-          </div>
-          <div class="form-group" style="margin-bottom:0; min-width: 100px;">
-            <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--text-muted);">Status</label>
-            <select id="mtFilterStatus" onchange="loadMaintenanceAdmin()" style="padding:5px 8px; font-size:12px; height:34px;">
-              <option value="all">All Statuses</option>
-              <option value="paid">Paid</option>
-              <option value="pending">Pending</option>
-              <option value="overdue">Overdue</option>
-            </select>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Resident & Flat</th>
+                    <th>Period & Cycle</th>
+                    <th>Breakdown (Base / Water / Sec / Pen)</th>
+                    <th>Total Amount</th>
+                    <th>Due Date & Status</th>
+                    <th>Payment Details</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mtTable">
+                  <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading maintenance records...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Resident & Flat</th>
-                  <th>Period & Cycle</th>
-                  <th>Breakdown (Base / Water / Sec / Pen)</th>
-                  <th>Total Amount</th>
-                  <th>Due Date & Status</th>
-                  <th>Payment Details</th>
-                  <th style="text-align:right;">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="mtTable">
-                <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading maintenance records...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </div>
 
     </div>
@@ -1855,6 +1906,11 @@
           </select>
         </div>
 
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="mtDueDate" required>
+        </div>
+
         <div id="paymentDetailsGroup" style="display:none; background:#E9F4EE; padding:14px; border-radius:8px; margin-bottom:16px; border:1px solid #C4E3D2;">
           <div class="form-group">
             <label>Payment Method</label>
@@ -1881,6 +1937,47 @@
           <button type="submit" class="btn"><i class="fa-solid fa-floppy-disk"></i> Save Record</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Resident Specific Maintenance History Modal -->
+  <div class="modal-overlay" id="resHistoryModal">
+    <div class="modal" style="max-width: 820px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="margin:0; font-size:18px; color:var(--primary);"><i class="fa-solid fa-user-clock"></i> <span id="resHistTitle">Resident Maintenance History</span></h3>
+        <button class="modal-close" onclick="closeModal('resHistoryModal')" style="position:static; background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
+      </div>
+      
+      <div id="resHistHeader" style="background:#F4F5EC; padding:14px 18px; border-radius:10px; margin-bottom:16px; border:1px solid #E0E1D8;">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h4 style="margin:0; font-size:14px; color:#111;"><i class="fa-solid fa-receipt"></i> Statement & Billing History</h4>
+        <button class="btn btn-sm btn-primary" id="btnResHistCharge" onclick="chargeCurrentModalResident()"><i class="fa-solid fa-plus"></i> Charge Maintenance to Resident</button>
+      </div>
+
+      <div class="table-wrap" style="max-height: 360px; overflow-y: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Period & Cycle</th>
+              <th>Breakdown</th>
+              <th>Amount</th>
+              <th>Due Date & Status</th>
+              <th>Payment Info</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="resHistTable">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-actions" style="margin-top:20px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('resHistoryModal')">Close</button>
+      </div>
     </div>
   </div>
 
@@ -4022,6 +4119,307 @@
     let mtEditId = null;
     let mtCurrentRecordCached = null;
     let allMaintenanceAdminCached = [];
+    let activeMtSubTab = 'residents';
+    let currentModalResidentId = null;
+    let allResidentDirectoryCached = [];
+
+    function switchMtSubTab(tabName) {
+      activeMtSubTab = tabName;
+      const btnRes = document.getElementById('mtSubTabBtn-residents');
+      const btnAcc = document.getElementById('mtSubTabBtn-accounts');
+      const viewRes = document.getElementById('mtSubTab-residents');
+      const viewAcc = document.getElementById('mtSubTab-accounts');
+
+      if (!btnRes || !btnAcc || !viewRes || !viewAcc) return;
+
+      if (tabName === 'residents') {
+        btnRes.style.background = '#1E4D31';
+        btnRes.style.color = '#fff';
+        btnRes.className = 'btn';
+        btnAcc.style.background = '#FAFBF9';
+        btnAcc.style.color = '#666';
+        btnAcc.className = 'btn btn-outline';
+
+        viewRes.style.display = 'block';
+        viewAcc.style.display = 'none';
+
+        loadResidentMaintenanceDirectory();
+      } else {
+        btnAcc.style.background = '#1E4D31';
+        btnAcc.style.color = '#fff';
+        btnAcc.className = 'btn';
+        btnRes.style.background = '#FAFBF9';
+        btnRes.style.color = '#666';
+        btnRes.className = 'btn btn-outline';
+
+        viewAcc.style.display = 'block';
+        viewRes.style.display = 'none';
+
+        loadMaintenanceAdmin();
+      }
+    }
+
+    function strVal(v) {
+      return v !== undefined && v !== null ? String(v).trim() : '';
+    }
+
+    async function loadResidentMaintenanceDirectory() {
+      try {
+        const [resResidents, resMaint] = await Promise.all([
+          fetch(API + '/residents').then(r => r.json()),
+          fetch(API + '/maintenance').then(r => r.json())
+        ]);
+
+        allMaintenanceAdminCached = resMaint;
+
+        // Group maintenance by resident user_id or flat
+        const maintByUser = {};
+        resMaint.forEach(m => {
+          const uid = strVal(m.user_id);
+          if (uid) {
+            if (!maintByUser[uid]) maintByUser[uid] = [];
+            maintByUser[uid].push(m);
+          }
+        });
+
+        const maintByFlat = {};
+        resMaint.forEach(m => {
+          const f = strVal(m.flat_number || m.flat);
+          if (f && f !== '-') {
+            if (!maintByFlat[f]) maintByFlat[f] = [];
+            maintByFlat[f].push(m);
+          }
+        });
+
+        allResidentDirectoryCached = resResidents.map(r => {
+          const uid = strVal(r.user_id);
+          const f = strVal(r.flat_number || r.flat);
+          let records = maintByUser[uid] || (f ? maintByFlat[f] : []) || [];
+          
+          let totalBilled = records.reduce((sum, m) => sum + (m.amount || 0), 0);
+          let totalPaid = records.filter(m => m.status === 'paid').reduce((sum, m) => sum + (m.amount || 0), 0);
+          let pendingRecs = records.filter(m => m.status === 'pending' && !m.is_overdue);
+          let overdueRecs = records.filter(m => m.is_overdue || m.computed_status === 'overdue' || m.status === 'overdue');
+          
+          let totalDues = records.filter(m => m.status !== 'paid').reduce((sum, m) => sum + (m.amount || 0), 0);
+
+          let duesStatus = 'settled';
+          if (overdueRecs.length > 0) duesStatus = 'overdue';
+          else if (pendingRecs.length > 0) duesStatus = 'dues';
+
+          return {
+            ...r,
+            records,
+            totalBilled,
+            totalPaid,
+            totalDues,
+            duesStatus,
+            overdueCount: overdueRecs.length,
+            pendingCount: pendingRecs.length,
+            paidCount: records.filter(m => m.status === 'paid').length
+          };
+        });
+
+        renderMtResidentDirectory(allResidentDirectoryCached);
+      } catch (err) {
+        console.error("Error loading resident maintenance directory:", err);
+      }
+    }
+
+    function renderMtResidentDirectory(list) {
+      const tableBody = document.getElementById('mtResDirTable');
+      if (!tableBody) return;
+
+      if (!list || list.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-users-slash"></i><p>No resident records found.</p></td></tr>`;
+        return;
+      }
+
+      tableBody.innerHTML = list.map(r => {
+        let badgeHtml = '';
+        if (r.duesStatus === 'overdue') {
+          badgeHtml = `<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C; font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> Overdue Dues: ₹${r.totalDues.toLocaleString()}</span>`;
+        } else if (r.duesStatus === 'dues') {
+          badgeHtml = `<span class="badge badge-open" style="background:#FEF3C7; color:#92400E; font-weight:700;"><i class="fa-solid fa-clock"></i> Pending Dues: ₹${r.totalDues.toLocaleString()}</span>`;
+        } else {
+          badgeHtml = `<span class="badge badge-resolved" style="background:#E8EFEA; color:#1E4D31; font-weight:700;"><i class="fa-solid fa-check"></i> Settled (Up to Date)</span>`;
+        }
+
+        const resTypeBadge = (r.resident_type === 'tenant')
+          ? '<span style="font-size:10px; background:#EFF6FF; color:#1D4ED8; padding:2px 6px; border-radius:4px; font-weight:700; text-transform:uppercase;">Tenant</span>'
+          : '<span style="font-size:10px; background:#F4F5EC; color:#1E4D31; padding:2px 6px; border-radius:4px; font-weight:700; text-transform:uppercase;">Owner</span>';
+
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700; color:#111; font-size:14px;">${esc(r.name || 'Resident')}</div>
+              <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-envelope"></i> ${esc(r.email || '-')} &middot; <i class="fa-solid fa-phone"></i> ${esc(r.phone || '-')}</div>
+            </td>
+            <td>
+              <div style="font-weight:700; color:var(--primary); font-size:13px;">Flat ${esc(r.flat_number || '-')}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${esc(r.block || 'Block A')} &middot; ${esc(r.flat_type || '2 BHK')}</div>
+            </td>
+            <td>
+              <div>${resTypeBadge}</div>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:3px; text-transform:capitalize;">${(r.occupancy_status || 'occupied').replace('_',' ')}</div>
+            </td>
+            <td>
+              ${badgeHtml}
+              <div style="font-size:10px; color:var(--text-muted); margin-top:3px;">Total Outstanding: <strong>₹${r.totalDues.toLocaleString()}</strong></div>
+            </td>
+            <td>
+              <div style="font-size:12px; font-weight:700; color:#111;">Billed: ₹${r.totalBilled.toLocaleString()}</div>
+              <div style="font-size:11px; color:#059669;">Settled: ₹${r.totalPaid.toLocaleString()} (${r.paidCount}/${r.records.length} Bills)</div>
+            </td>
+            <td style="text-align:right;">
+              <div class="actions" style="justify-content:flex-end; gap:6px;">
+                <button class="btn btn-sm btn-primary" style="padding:5px 10px; font-size:11px;" onclick="openResidentHistoryModal('${r.user_id}')" title="View complete billing & payment history">
+                  <i class="fa-solid fa-clock-rotate-left"></i> History (${r.records.length})
+                </button>
+                <button class="btn btn-sm btn-outline" style="padding:5px 10px; font-size:11px;" onclick="openSingleBillForUser('${r.user_id}')" title="Charge maintenance bill to this resident">
+                  <i class="fa-solid fa-file-invoice-dollar"></i> Charge Bill
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function filterMtResidentDirectory() {
+      const qInput = document.getElementById('mtResSearchInput');
+      const q = qInput ? qInput.value.toLowerCase().trim() : '';
+      const statusFilter = document.getElementById('mtResStatusFilter')?.value || 'all';
+
+      let filtered = allResidentDirectoryCached.filter(r => {
+        const matchesQuery = !q || (r.name && r.name.toLowerCase().includes(q)) || (r.flat_number && r.flat_number.toLowerCase().includes(q)) || (r.email && r.email.toLowerCase().includes(q));
+        let matchesStatus = true;
+        if (statusFilter === 'dues') matchesStatus = r.duesStatus !== 'settled';
+        else if (statusFilter === 'overdue') matchesStatus = r.duesStatus === 'overdue';
+        else if (statusFilter === 'settled') matchesStatus = r.duesStatus === 'settled';
+
+        return matchesQuery && matchesStatus;
+      });
+
+      renderMtResidentDirectory(filtered);
+    }
+
+    function openResidentHistoryModal(userId) {
+      currentModalResidentId = userId;
+      const resident = allResidentDirectoryCached.find(r => strVal(r.user_id) === strVal(userId));
+      if (!resident) {
+        alert('Resident details not found.');
+        return;
+      }
+
+      document.getElementById('resHistTitle').textContent = `Maintenance History: ${resident.name} (Flat ${resident.flat_number})`;
+      
+      document.getElementById('resHistHeader').innerHTML = `
+        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap:12px; font-size:12px; align-items:center;">
+          <div>
+            <div style="font-weight:800; font-size:15px; color:var(--primary);">${esc(resident.name)}</div>
+            <div style="color:#555; margin-top:2px;">Flat <strong>${esc(resident.flat_number)}</strong> (${esc(resident.block || 'Block A')}) &middot; ${esc(resident.flat_type || '2 BHK')}</div>
+            <div style="color:#666; font-size:11px; margin-top:2px;">${esc(resident.email || '-')} &middot; ${esc(resident.phone || '-')}</div>
+          </div>
+          <div style="background:#fff; padding:8px 12px; border-radius:8px; border:1px solid #E0E1D8; text-align:center;">
+            <div style="font-size:10px; font-weight:700; color:#666; text-transform:uppercase;">Total Billed</div>
+            <div style="font-size:16px; font-weight:800; color:var(--primary);">₹${resident.totalBilled.toLocaleString()}</div>
+          </div>
+          <div style="background:#fff; padding:8px 12px; border-radius:8px; border:1px solid #E0E1D8; text-align:center;">
+            <div style="font-size:10px; font-weight:700; color:#666; text-transform:uppercase;">Total Paid</div>
+            <div style="font-size:16px; font-weight:800; color:#059669;">₹${resident.totalPaid.toLocaleString()}</div>
+          </div>
+          <div style="background:#fff; padding:8px 12px; border-radius:8px; border:1px solid #E0E1D8; text-align:center;">
+            <div style="font-size:10px; font-weight:700; color:#666; text-transform:uppercase;">Outstanding Dues</div>
+            <div style="font-size:16px; font-weight:800; color:${resident.totalDues > 0 ? '#DC2626' : '#059669'};">₹${resident.totalDues.toLocaleString()}</div>
+          </div>
+        </div>
+      `;
+
+      const records = resident.records || [];
+      const tableBody = document.getElementById('resHistTable');
+
+      if (records.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No billing statements created for this resident yet.</p></td></tr>`;
+      } else {
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        tableBody.innerHTML = records.map(m => {
+          let periodLabel = m.period;
+          if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+            periodLabel = months[parseInt(m.period)-1] + ' ' + m.year;
+          } else {
+            periodLabel = m.period + ' ' + m.year;
+          }
+
+          const bd = m.breakdown || {};
+          const base = bd.base_fee || m.amount || 0;
+          const water = bd.water_fee || 0;
+          const sec = bd.security_fee || 0;
+          const pen = bd.penalty || 0;
+
+          let statusBadge = '';
+          if (m.status === 'paid') {
+            statusBadge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
+          } else if (m.status === 'overdue' || (m.status === 'pending' && m.computed_status === 'overdue')) {
+            statusBadge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;"><i class="fa-solid fa-clock"></i> Overdue</span>';
+          } else {
+            statusBadge = '<span class="badge badge-open" style="background:#FEF3C7; color:#92400E;"><i class="fa-solid fa-hourglass-half"></i> Pending</span>';
+          }
+
+          const paymentInfo = m.status === 'paid' 
+            ? `<div style="font-size:11px; color:#111; font-weight:600;"><i class="fa-solid fa-shield-halved" style="color:#1E4D31;"></i> ${m.payment_mode || 'Netbanking'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:#666; font-family:monospace;">${m.transaction_id || ''}</div>`
+            : `<span style="font-size:11px; color:#666;">-</span>`;
+
+          return `
+            <tr>
+              <td>
+                <strong>${periodLabel}</strong>
+                <div style="font-size:10px; text-transform:uppercase; color:#666; font-weight:700;">${m.billing_cycle || 'monthly'}</div>
+              </td>
+              <td style="font-size:11px; color:#333;">
+                Base ₹${base} | Wtr ₹${water} | Sec ₹${sec} ${pen ? '| Pen ₹'+pen : ''}
+              </td>
+              <td><strong style="color:var(--primary); font-size:13px;">₹${(m.amount||0).toLocaleString()}</strong></td>
+              <td>
+                ${statusBadge}
+                <div style="font-size:10px; color:#666; margin-top:2px;">Due: ${m.due_date || '-'}</div>
+              </td>
+              <td>${paymentInfo}</td>
+              <td style="text-align:right;">
+                <div class="actions" style="justify-content:flex-end;">
+                  <button class="action-btn" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                  <button class="action-btn" onclick="viewReceiptAdminById(${m.id})" title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      openModal('resHistoryModal');
+    }
+
+    function openSingleBillForUser(userId) {
+      populateSingleBillUsers().then(() => {
+        const sel = document.getElementById('sbUser');
+        if (sel) sel.value = userId;
+        openModal('singleBillModal');
+      });
+    }
+
+    function chargeCurrentModalResident() {
+      if (currentModalResidentId) {
+        closeModal('resHistoryModal');
+        openSingleBillForUser(currentModalResidentId);
+      }
+    }
+
+    function filterByMtCategory(category) {
+      switchMtSubTab('accounts');
+      const statusSel = document.getElementById('mtFilterStatus');
+      if (statusSel) {
+        statusSel.value = category;
+        loadMaintenanceAdmin();
+      }
+    }
 
     function initMtFilters() {
       const MathNow = new Date(); 
@@ -4035,9 +4433,9 @@
       for (let y = cy + 1; y >= cy - 5; y--) {
         yearOpts += `<option value="${y}" ${y === cy ? 'selected' : ''}>${y}</option>`;
       }
-      yearSel.innerHTML = yearOpts;
-      gbYear.innerHTML = yearOpts;
-      sbYear.innerHTML = yearOpts;
+      if (yearSel) yearSel.innerHTML = yearOpts;
+      if (gbYear) gbYear.innerHTML = yearOpts;
+      if (sbYear) sbYear.innerHTML = yearOpts;
 
       onMtCycleChange();
       onGbCycleChange();
@@ -4045,6 +4443,9 @@
 
       // Populate resident dropdown for single bill
       populateSingleBillUsers();
+
+      // Load initial resident directory view
+      loadResidentMaintenanceDirectory();
     }
 
     async function populateSingleBillUsers() {
@@ -4151,14 +4552,14 @@
               let statusBadge = '';
               if (m.status === 'paid') {
                 statusBadge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
-              } else if (m.status === 'overdue' || m.is_overdue || m.computed_status === 'overdue') {
+              } else if (m.status === 'overdue' || (m.status === 'pending' && m.computed_status === 'overdue')) {
                 statusBadge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;"><i class="fa-solid fa-clock"></i> Overdue</span>';
               } else {
                 statusBadge = '<span class="badge badge-open" style="background:#FEF3C7; color:#92400E;"><i class="fa-solid fa-hourglass-half"></i> Pending</span>';
               }
 
               const paymentInfo = m.status === 'paid' 
-                ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;"><i class="fa-solid fa-shield-halved" style="color:#1E4D31;"></i> ${m.payment_mode || 'Razorpay'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${m.transaction_id || m.razorpay_payment_id || ''}</div>`
+                ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;"><i class="fa-solid fa-shield-halved" style="color:#1E4D31;"></i> ${m.payment_mode || 'Netbanking'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${m.transaction_id || m.razorpay_payment_id || ''}</div>`
                 : `<span style="font-size:11px; color:var(--text-muted);">-</span>`;
 
 
@@ -4185,7 +4586,7 @@
                   <td style="text-align:right;">
                     <div class="actions" style="justify-content:flex-end;">
                       <button class="action-btn" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                      <button class="action-btn" onclick='viewReceipt(${JSON.stringify(m).replace(/'/g,"&#39;")})' title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
+                      <button class="action-btn" onclick="viewReceiptAdminById(${m.id})" title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
                       <button class="action-btn del-btn" onclick="deleteMaintenanceAdmin(${m.id})" title="Delete Maintenance Bill"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                   </td>
@@ -4198,6 +4599,15 @@
       }
     }
 
+    function viewReceiptAdminById(id) {
+      const record = allMaintenanceAdminCached.find(m => m.id === id);
+      if (record) {
+        viewReceipt(record);
+      } else {
+        alert('Maintenance record not found.');
+      }
+    }
+
     async function deleteMaintenanceAdmin(id) {
       if (!confirm('Permanently delete this maintenance bill record?')) return;
       try {
@@ -4205,8 +4615,7 @@
         const d = await r.json();
         showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
         if (d.ok) {
-          loadMaintenanceAdmin();
-          loadDashboardStats();
+          refreshAllMtData();
         }
       } catch (err) {
         showMsg('mtMsg', 'Error deleting maintenance record.', 'error');
@@ -4220,8 +4629,7 @@
         const d = await r.json();
         showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
         if (d.ok) {
-          loadMaintenanceAdmin();
-          loadDashboardStats();
+          refreshAllMtData();
         }
       } catch (err) {
         showMsg('mtMsg', 'Error clearing maintenance records.', 'error');
@@ -4237,6 +4645,15 @@
     function openSingleBillModal() {
       populateSingleBillUsers();
       openModal('singleBillModal');
+    }
+
+    function refreshAllMtData() {
+      loadResidentMaintenanceDirectory();
+      loadMaintenanceAdmin();
+      loadDashboardStats();
+      if (document.getElementById('resHistoryModal')?.classList.contains('show') && currentModalResidentId) {
+        openResidentHistoryModal(currentModalResidentId);
+      }
     }
 
     document.getElementById('genBillsForm').addEventListener('submit', async e => {
@@ -4259,8 +4676,7 @@
       showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
       closeModal('genBillsModal');
       if (d.ok) {
-        loadMaintenanceAdmin();
-        loadDashboardStats();
+        refreshAllMtData();
       }
     });
 
@@ -4286,8 +4702,7 @@
       showMsg('mtMsg', d.message, d.ok ? 'success' : 'error');
       closeModal('singleBillModal');
       if (d.ok) {
-        loadMaintenanceAdmin();
-        loadDashboardStats();
+        refreshAllMtData();
       }
     });
 
@@ -4319,6 +4734,7 @@
       `;
 
       document.getElementById('mtEditStatus').value = record.status; 
+      document.getElementById('mtDueDate').value = record.due_date || '';
       document.getElementById('mtPaymentMode').value = record.payment_mode || 'UPI';
       document.getElementById('mtTxnId').value = record.transaction_id || '';
       document.getElementById('mtPaidDate').value = record.paid_date || new Date().toISOString().split('T')[0];
@@ -4330,6 +4746,7 @@
     document.getElementById('mtForm').addEventListener('submit', async e => {
       e.preventDefault();
       const status = document.getElementById('mtEditStatus').value;
+      const due_date = document.getElementById('mtDueDate').value;
       const payment_mode = document.getElementById('mtPaymentMode').value;
       const transaction_id = document.getElementById('mtTxnId').value.trim();
       const paid_date = document.getElementById('mtPaidDate').value;
@@ -4337,12 +4754,11 @@
       await fetch(API + '/maintenance/' + mtEditId, { 
         method: 'PATCH', 
         headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ status, payment_mode, transaction_id, paid_date }) 
+        body: JSON.stringify({ status, due_date, payment_mode, transaction_id, paid_date }) 
       });
       closeModal('mtModal'); 
-      loadMaintenanceAdmin(); 
+      refreshAllMtData();
       showMsg('mtMsg', 'Maintenance payment record updated.', 'success');
-      loadDashboardStats();
     });
 
     async function bulkMarkPaid() {
@@ -4387,11 +4803,11 @@
       document.getElementById('rcptBadge').style.background = m.status === 'paid' ? '#E8EFEA' : '#FEF3C7';
       document.getElementById('rcptBadge').style.color = m.status === 'paid' ? '#1E4D31' : '#92400E';
 
-      document.getElementById('rcptNo').textContent = m.receipt_no || ('INV-' + m.year + '-' + m.id);
+      document.getElementById('rcptNo').textContent = m.receipt_no || (m.status === 'paid' ? `REC-${m.year || '2026'}-${String(m.id).padStart(4, '0')}` : `INV-${m.year || '2026'}-${m.id}`);
       document.getElementById('rcptDate').textContent = 'Date: ' + (m.paid_date || m.created_at || new Date().toISOString().split('T')[0]);
 
-      document.getElementById('rcptName').textContent = m.name || 'Resident';
-      document.getElementById('rcptFlat').textContent = (m.flat_number || '-') + (m.block ? ' (' + m.block + ')' : '');
+      document.getElementById('rcptName').textContent = m.name || m.resident_name || 'Resident';
+      document.getElementById('rcptFlat').textContent = (m.flat_number || m.flat || '-') + (m.block ? ' (' + m.block + ')' : '');
       document.getElementById('rcptFlatType').textContent = m.flat_type || '2 BHK';
       document.getElementById('rcptPeriod').textContent = periodName;
       document.getElementById('rcptCycle').textContent = (m.billing_cycle || 'Monthly').toUpperCase();
@@ -4415,10 +4831,9 @@
       document.getElementById('rcptBreakdown').innerHTML = bdRows;
       document.getElementById('rcptTotal').textContent = '₹' + tot.toLocaleString(undefined,{minimumFractionDigits:2});
 
-      document.getElementById('rcptMode').textContent = 'Netbanking';
+      document.getElementById('rcptMode').textContent = m.payment_mode || (m.status === 'paid' ? 'Netbanking' : '-');
       const realTxn = m.transaction_id || m.razorpay_payment_id || '';
-      document.getElementById('rcptTxnId').textContent = (realTxn && !realTxn.startsWith('TXN')) ? realTxn : 'N/A';
-
+      document.getElementById('rcptTxnId').textContent = realTxn || (m.status === 'paid' ? 'TXN-SETTLED' : '-');
 
       openModal('receiptModal');
     }

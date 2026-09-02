@@ -1649,21 +1649,30 @@ def _enrich_maintenance_record(raw_m, users, residents):
             due_date = f"{year}-{q_months.get(period, '03-31')}"
     m['due_date'] = due_date
 
-    status = m.get('status', 'pending')
+    status = str(m.get('status', 'pending')).lower()
     is_overdue = False
-    if status == 'pending' and due_date and due_date < now_str:
-        is_overdue = True
+    if status == 'paid':
+        m['computed_status'] = 'paid'
+        m['is_overdue'] = False
+    elif status == 'overdue':
         m['computed_status'] = 'overdue'
+        m['is_overdue'] = True
+    elif status == 'pending':
+        if due_date and due_date < now_str:
+            is_overdue = True
+            m['computed_status'] = 'overdue'
+        else:
+            is_overdue = False
+            m['computed_status'] = 'pending'
+        m['is_overdue'] = is_overdue
     else:
         m['computed_status'] = status
-    m['is_overdue'] = is_overdue
+        m['is_overdue'] = False
 
-    m['payment_mode'] = 'Netbanking' if status == 'paid' else (m.get('payment_mode') or '')
+    m['status'] = status
+    m['payment_mode'] = m.get('payment_mode') or ('Netbanking' if status == 'paid' else '')
     real_txn = m.get('transaction_id') or m.get('razorpay_payment_id') or ''
-    if real_txn and not str(real_txn).startswith('TXN'):
-        m['transaction_id'] = real_txn
-    else:
-        m['transaction_id'] = ''
+    m['transaction_id'] = str(real_txn) if real_txn else ''
     m['receipt_no'] = m.get('receipt_no') or (f"REC-{year}-{m.get('id',0):04d}" if status == 'paid' else '')
 
     

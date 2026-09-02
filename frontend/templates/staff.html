@@ -1197,7 +1197,7 @@
 
             let badge = '';
             if (m.status === 'paid') badge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
-            else if (m.is_overdue || m.computed_status === 'overdue') badge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;">Overdue</span>';
+            else if (m.status === 'overdue' || (m.status === 'pending' && m.computed_status === 'overdue')) badge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;">Overdue</span>';
             else badge = '<span class="badge badge-open">Pending</span>';
 
             const bd = m.breakdown || {};
