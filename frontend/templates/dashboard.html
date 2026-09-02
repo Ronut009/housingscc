@@ -549,69 +549,82 @@
     </div>
   </div>
 
-  <!-- Official Receipt / Invoice Modal -->
-  <div class="modal-overlay" id="invoiceModal">
-    <div class="modal" style="max-width: 640px; padding: 24px;">
+  <!-- Official Society Receipt & Statement View Modal -->
+  <div class="modal-overlay" id="receiptModal">
+    <div class="modal" style="max-width: 680px; padding: 24px; border-radius: 16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="margin:0;">Society Maintenance Statement</h3>
-        <button class="modal-close" id="invoiceClose" onclick="closeModal('invoiceModal')" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+        <h3 style="margin:0; color:#1E4D31; font-size:18px; font-weight:800; display:flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-receipt" style="color:#1E4D31;"></i> Official Society Receipt
+        </h3>
+        <button class="modal-close" onclick="closeModal('receiptModal')" style="position:static; background:none; border:none; font-size:22px; cursor:pointer; color:#666;">&times;</button>
       </div>
-
-      <!-- PDF Printable Element Target -->
-      <div id="printableInvoice" style="background:#ffffff; border:2px solid #1E4D31; border-radius:12px; padding:24px; color:#1E2320; font-family:'Inter', sans-serif;">
+      
+      <!-- Printable & PDF Target Container -->
+      <div id="printableReceipt" style="background:#ffffff; border:2px solid #1E4D31; border-radius:12px; padding:24px; color:#1E2320; font-family:'Inter', sans-serif;">
+        <!-- Header -->
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E5E1; padding-bottom:16px; margin-bottom:16px;">
           <div>
             <h2 style="margin:0; color:#1E4D31; font-size:22px; font-weight:800;">MAHINDRA GARDENS</h2>
             <p style="margin:2px 0 0; font-size:12px; color:#626A65;">Cooperative Housing Society Ltd. &middot; S.V. Road, Malad West, Mumbai - 400064</p>
+            <p style="margin:2px 0 0; font-size:11px; color:#626A65;">Reg. No: CHS/MUM/2018/8924</p>
           </div>
           <div style="text-align:right;">
-            <span style="display:inline-block; background:#E8EFEA; color:#1E4D31; padding:4px 12px; border-radius:20px; font-weight:700; font-size:11px; text-transform:uppercase;" id="invBadge">STATEMENT</span>
-            <div style="margin-top:6px; font-size:13px; font-weight:700; color:#1E4D31;" id="invNo">INV-2026-001</div>
+            <span style="display:inline-block; background:#E8EFEA; color:#1E4D31; padding:4px 12px; border-radius:20px; font-weight:700; font-size:11px; text-transform:uppercase;" id="rcptBadge">PAYMENT RECEIPT</span>
+            <div style="margin-top:6px; font-size:13px; font-weight:700; color:#1E4D31;" id="rcptNo">REC-2026-0001</div>
+            <div style="font-size:11px; color:#626A65;" id="rcptDate">Date: 2026-08-06</div>
           </div>
         </div>
 
-        <div id="invoiceBody"></div>
-      </div>
-
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-        <button class="btn-print" id="invoicePrint" onclick="window.print()" style="padding:10px 16px; border-radius:8px; border:1px solid #ccc; background:#fff; font-weight:600; cursor:pointer;">Print Statement</button>
-        <button class="btn-download" id="invoiceDownload" onclick="downloadInvoicePDF()" style="padding:10px 16px; border-radius:8px; border:none; background:#1E4D31; color:#fff; font-weight:700; cursor:pointer;">Download PDF</button>
-      </div>
-    </div>
-  </div>
-  <!-- Quick View Receipt Modal (Post-Payment & Paid History) -->
-  <div class="modal-overlay" id="quickReceiptModal">
-    <div class="modal" style="max-width: 620px; padding: 24px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-circle-check" style="color:#2E7D32; font-size:22px;"></i>
-          <h3 style="margin:0; font-size:18px; color:#1E4D31;">Official Payment Receipt</h3>
-        </div>
-        <button class="modal-close" onclick="closeModal('quickReceiptModal')" style="position:static; background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
-      </div>
-
-      <!-- Printable Receipt Target Container -->
-      <div id="printableReceiptTarget" style="background:#ffffff; border:2px solid #1E4D31; border-radius:12px; padding:24px; color:#111; font-family:'Inter', sans-serif;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #E0E1D8; padding-bottom:16px; margin-bottom:16px;">
+        <!-- Meta Details -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; background:#FAFBF9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13px; border:1px solid #E0E5E1;">
           <div>
-            <h2 style="margin:0; color:#1E4D31; font-size:20px; font-weight:800; letter-spacing:0.5px;">MAHINDRA GARDENS</h2>
-            <p style="margin:2px 0 0; font-size:11px; color:#666;">Cooperative Housing Society Ltd. &middot; S.V. Road, Malad West, Mumbai - 400064</p>
+            <div><strong>Resident Name:</strong> <span id="rcptName">-</span></div>
+            <div style="margin-top:4px;"><strong>Flat & Wing:</strong> <span id="rcptFlat">-</span></div>
+            <div style="margin-top:4px;"><strong>Flat Type:</strong> <span id="rcptFlatType">-</span></div>
           </div>
-          <div style="text-align:right;">
-            <span style="display:inline-block; background:#E8F5E9; color:#2E7D32; border:1px solid #A5D6A7; padding:4px 12px; border-radius:20px; font-weight:800; font-size:11px; text-transform:uppercase;">✓ PAID & SETTLED</span>
-            <div style="margin-top:6px; font-size:12px; font-weight:700; color:#1E4D31;" id="qrReceiptNo">REC-2026-0001</div>
+          <div>
+            <div><strong>Billing Period:</strong> <span id="rcptPeriod">-</span></div>
+            <div style="margin-top:4px;"><strong>Billing Cycle:</strong> <span id="rcptCycle">-</span></div>
+            <div style="margin-top:4px;"><strong>Due Date:</strong> <span id="rcptDueDate">-</span></div>
           </div>
         </div>
 
+        <!-- Itemized Table -->
+        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:13px;">
+          <thead>
+            <tr style="background:#1E4D31; color:#ffffff; text-align:left;">
+              <th style="padding:8px 12px; border-radius:4px 0 0 4px;">Charge Particulars</th>
+              <th style="padding:8px 12px; text-align:right; border-radius:0 4px 4px 0;">Amount (INR)</th>
+            </tr>
+          </thead>
+          <tbody id="rcptBreakdown">
+            <!-- Populated dynamically -->
+          </tbody>
+          <tfoot>
+            <tr style="font-weight:800; font-size:14px; border-top:2px solid #1E4D31;">
+              <td style="padding:10px 12px;" id="rcptTotalLabel">Total Dues Paid</td>
+              <td style="padding:10px 12px; text-align:right; color:#1E4D31;" id="rcptTotal">₹0.00</td>
+            </tr>
+          </tfoot>
+        </table>
 
-        <div id="quickReceiptBody"></div>
+        <!-- Payment Info Footer -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#E9F4EE; padding:12px 16px; border-radius:8px; border:1px solid #C4E3D2; font-size:12px;" id="rcptFooterBox">
+          <div>
+            <div><strong>Payment Mode:</strong> <span id="rcptMode">Netbanking</span></div>
+            <div style="margin-top:2px;"><strong>Transaction Ref ID:</strong> <span id="rcptTxnId">-</span></div>
+          </div>
+
+          <div style="text-align:right; color:#1E4D31; font-weight:700;" id="rcptStatusTag">
+            <i class="fa-solid fa-circle-check"></i> Officially Verified & Settled
+          </div>
+        </div>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
-        <button type="button" onclick="closeModal('quickReceiptModal')" style="padding:10px 18px; border-radius:8px; border:1px solid #ccc; background:#fff; font-weight:600; font-size:13px; cursor:pointer;">Close</button>
-        <button type="button" id="quickReceiptDownloadBtn" onclick="downloadReceiptPDF()" style="padding:10px 18px; border-radius:8px; border:none; background:#1E4D31; color:#fff; font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-file-pdf"></i> Download Receipt PDF
-        </button>
+        <button type="button" class="btn btn-outline" style="padding:10px 18px; border-radius:50px; border:1px solid #ccc; background:#fff; font-weight:600; font-size:13px; cursor:pointer;" onclick="closeModal('receiptModal')">Close</button>
+        <button type="button" class="btn btn-outline" style="padding:10px 18px; border-radius:50px; border:1px solid #1E4D31; background:#fff; color:#1E4D31; font-weight:600; font-size:13px; cursor:pointer;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        <button type="button" class="btn" style="padding:10px 22px; border-radius:50px; border:none; background:#D99B26; color:#fff; font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;" onclick="downloadReceiptPDF()"><i class="fa-solid fa-file-pdf"></i> Download PDF</button>
       </div>
     </div>
   </div>
@@ -996,27 +1009,6 @@
               else if (m.status === 'overdue' || (m.status === 'pending' && m.computed_status === 'overdue')) stBadge = '<span style="color:#B91C1C; font-weight:700; font-size:12px;">⚠ Overdue</span>';
               else stBadge = '<span style="color:#92400E; font-weight:700; font-size:12px;">⌛ Pending</span>';
 
-              let actionBtns = '';
-              if (m.status === 'paid') {
-                actionBtns = `
-                  <button type="button" style="padding:6px 12px; background:#E8F5E9; border:1px solid #A5D6A7; color:#1E4D31; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px;" onclick="viewQuickReceiptById('${m.id}')">
-                    <i class="fa-solid fa-receipt"></i> View Receipt
-                  </button>
-                  <button type="button" style="padding:6px 12px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px;" onclick="downloadReceiptPDFById('${m.id}')">
-                    <i class="fa-solid fa-download"></i> PDF
-                  </button>
-                `;
-              } else {
-                actionBtns = `
-                  <button type="button" style="padding:6px 12px; background:#FAFBF9; border:1px solid #ccc; color:#444; border-radius:8px; font-weight:600; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px;" onclick="showInvoiceById('${m.id}')">
-                    <i class="fa-solid fa-file-invoice"></i> View Statement
-                  </button>
-                  <button type="button" style="padding:6px 12px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px;" onclick="downloadReceiptPDFById('${m.id}')">
-                    <i class="fa-solid fa-download"></i> PDF
-                  </button>
-                `;
-              }
-
               return `
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid #E0E1D8;">
                   <div>
@@ -1028,7 +1020,9 @@
                       <div style="font-weight:800; font-size:15px; color:#1E4D31;">₹${(m.amount||0).toLocaleString()}</div>
                       <div>${stBadge}</div>
                     </div>
-                    ${actionBtns}
+                    <button type="button" style="padding:7px 14px; background:#1E4D31; border:none; color:#fff; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;" onclick="downloadReceiptPDFById('${m.id}')">
+                      <i class="fa-solid fa-file-pdf"></i> Download PDF
+                    </button>
                   </div>
                 </div>`;
             }).join('')
@@ -1075,44 +1069,30 @@
       return currentMaintenanceRecord || null;
     }
 
-    function viewQuickReceiptById(id) {
-      const m = findMaintenanceRecord(id);
-      if (m) {
-        if (m.status === 'paid') viewQuickReceipt(m);
-        else showInvoice(m);
-      } else {
-        alert('Maintenance record details not found.');
-      }
-    }
+    let mtCurrentRecordCached = null;
 
-    function downloadReceiptPDFById(id) {
-      const m = findMaintenanceRecord(id);
-      if (m) {
-        downloadReceiptPDF(m);
-      } else {
-        alert('Maintenance receipt details not found.');
-      }
-    }
-
-    function showInvoiceById(id) {
-      const m = findMaintenanceRecord(id);
-      if (m) {
-        if (m.status === 'paid') viewQuickReceipt(m);
-        else showInvoice(m);
-      } else {
-        alert('Statement details not found.');
-      }
-    }
-
-    let currentReceiptRecord = null;
-
-    function viewQuickReceipt(m) {
+    function viewReceipt(m) {
       if (!m) return;
-      currentReceiptRecord = m;
+      mtCurrentRecordCached = m;
+
       let periodName = formatPeriodLabel(m.period, m.year, m.billing_cycle);
 
-      const receiptNo = m.receipt_no || (m.status === 'paid' ? `REC-${m.year || '2026'}-${String(m.id).padStart(4, '0')}` : `INV-${m.year || '2026'}-${m.id}`);
-      document.getElementById('qrReceiptNo').textContent = receiptNo;
+      const badge = document.getElementById('rcptBadge');
+      if (badge) {
+        badge.textContent = m.status === 'paid' ? 'OFFICIAL PAYMENT RECEIPT' : 'MAINTENANCE INVOICE';
+        badge.style.background = m.status === 'paid' ? '#E8EFEA' : '#FEF3C7';
+        badge.style.color = m.status === 'paid' ? '#1E4D31' : '#92400E';
+      }
+
+      document.getElementById('rcptNo').textContent = m.receipt_no || (m.status === 'paid' ? `REC-${m.year || '2026'}-${String(m.id).padStart(4, '0')}` : `INV-${m.year || '2026'}-${m.id}`);
+      document.getElementById('rcptDate').textContent = 'Date: ' + (m.paid_date || m.created_at || new Date().toISOString().split('T')[0]);
+
+      document.getElementById('rcptName').textContent = m.name || m.resident_name || (user ? user.name : 'Resident');
+      document.getElementById('rcptFlat').textContent = (m.flat_number || m.flat || (user ? user.flat_number : '-')) + (m.block ? ' (' + m.block + ')' : '');
+      document.getElementById('rcptFlatType').textContent = m.flat_type || '2 BHK';
+      document.getElementById('rcptPeriod').textContent = periodName;
+      document.getElementById('rcptCycle').textContent = (m.billing_cycle || 'Monthly').toUpperCase();
+      document.getElementById('rcptDueDate').textContent = m.due_date || '-';
 
       let bd = m.breakdown;
       if (typeof bd === 'string') {
@@ -1132,88 +1112,73 @@
         sec = Math.round((tot - base - water) * 100) / 100;
       }
 
-      let rawTxn = m.transaction_id || m.razorpay_payment_id || '';
-      let displayTxn = rawTxn ? rawTxn : 'TXN-SETTLED';
-      let payMode = m.payment_mode || 'Netbanking';
-      let paidDateStr = m.paid_date || new Date().toISOString().split('T')[0];
-
-      let footerTxnHtml = `
-        <div style="background:#E8F5E9; padding:12px 16px; border-radius:8px; border:1px solid #C8E6C9; font-size:11px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div><strong>Transaction / Payment ID:</strong> <span style="font-family:monospace; font-weight:700;">${esc(displayTxn)}</span></div>
-            ${m.razorpay_order_id && !m.razorpay_order_id.startsWith('order_test_') ? `<div style="margin-top:2px; font-family:monospace;">Razorpay Order ID: ${esc(m.razorpay_order_id)}</div>` : ''}
-          </div>
-          <div style="text-align:right; color:#2E7D32; font-weight:800; font-size:12px;">
-            <i class="fa-solid fa-shield-halved"></i> VERIFIED TRANSACTION
-          </div>
-        </div>
+      let bdRows = `
+        <tr style="border-bottom:1px solid #E0E5E1;"><td style="padding:8px 12px;">Base Society Maintenance Fee</td><td style="padding:8px 12px; text-align:right;">₹${base.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+        <tr style="border-bottom:1px solid #E0E5E1;"><td style="padding:8px 12px;">Water & Sanitation Charges</td><td style="padding:8px 12px; text-align:right;">₹${water.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
+        <tr style="border-bottom:1px solid #E0E5E1;"><td style="padding:8px 12px;">Security & Facility Services</td><td style="padding:8px 12px; text-align:right;">₹${sec.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
       `;
+      if (pen > 0) {
+        bdRows += `<tr style="border-bottom:1px solid #E0E5E1; color:#C62828;"><td style="padding:8px 12px;">Late Payment Penalty</td><td style="padding:8px 12px; text-align:right;">₹${pen.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>`;
+      }
+      document.getElementById('rcptBreakdown').innerHTML = bdRows;
+      document.getElementById('rcptTotal').textContent = '₹' + tot.toLocaleString(undefined,{minimumFractionDigits:2});
+      document.getElementById('rcptTotalLabel').textContent = m.status === 'paid' ? 'Total Dues Paid' : 'Total Dues Payable';
 
-      document.getElementById('quickReceiptBody').innerHTML = `
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#F4F5EC; padding:12px 16px; border-radius:10px; margin-bottom:16px; font-size:12px; border:1px solid #E0E1D8;">
-          <div>
-            <div><strong>Resident:</strong> ${esc(m.name || m.resident_name || (user ? user.name : 'Resident'))}</div>
-            <div style="margin-top:3px;"><strong>Flat Number:</strong> ${esc(m.flat_number || m.flat || '-')}</div>
-            <div style="margin-top:3px;"><strong>Flat Type:</strong> ${esc(m.flat_type || '2 BHK')}</div>
-          </div>
-          <div>
-            <div><strong>Period:</strong> ${periodName}</div>
-            <div style="margin-top:3px;"><strong>Payment Mode:</strong> <span style="color:#1E4D31; font-weight:700;">${esc(payMode)}</span></div>
-            <div style="margin-top:3px;"><strong>Paid On:</strong> ${paidDateStr}</div>
-          </div>
-        </div>
+      document.getElementById('rcptMode').textContent = m.payment_mode || (m.status === 'paid' ? 'Netbanking' : '-');
+      const realTxn = m.transaction_id || m.razorpay_payment_id || '';
+      document.getElementById('rcptTxnId').textContent = realTxn || (m.status === 'paid' ? 'TXN-SETTLED' : '-');
 
-        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:13px;">
-          <thead>
-            <tr style="background:#1E4D31; color:#fff; text-align:left;">
-              <th style="padding:8px 12px; border-radius:4px 0 0 4px;">Charge Category</th>
-              <th style="padding:8px 12px; text-align:right; border-radius:0 4px 4px 0;">Amount Paid (INR)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Base Society Maintenance Fee</td><td style="padding:8px 12px; text-align:right;">₹${base.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
-            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Water & Sanitation Services</td><td style="padding:8px 12px; text-align:right;">₹${water.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
-            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Security & Common Facility Maintenance</td><td style="padding:8px 12px; text-align:right;">₹${sec.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
-            ${pen > 0 ? `<tr style="border-bottom:1px solid #E0E1D8; color:#C62828;"><td style="padding:8px 12px;">Late Payment Penalty</td><td style="padding:8px 12px; text-align:right;">₹${pen.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>` : ''}
-          </tbody>
-          <tfoot>
-            <tr style="font-weight:800; font-size:14px; border-top:2px solid #1E4D31;">
-              <td style="padding:10px 12px;">Total Paid Amount</td>
-              <td style="padding:10px 12px; text-align:right; color:#1E4D31;">₹${tot.toLocaleString(undefined,{minimumFractionDigits:2})}</td>
-            </tr>
-          </tfoot>
-        </table>
+      const statusTag = document.getElementById('rcptStatusTag');
+      if (statusTag) {
+        if (m.status === 'paid') {
+          statusTag.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#1E4D31;"></i> Officially Verified & Settled';
+          statusTag.style.color = '#1E4D31';
+        } else {
+          statusTag.innerHTML = '<i class="fa-solid fa-clock" style="color:#B91C1C;"></i> Payment Pending Settlement';
+          statusTag.style.color = '#B91C1C';
+        }
+      }
 
-        ${footerTxnHtml}
-      `;
+      openModal('receiptModal');
+    }
 
-      openModal('quickReceiptModal');
+    function showCurrentInvoice() {
+      const m = currentMaintenanceRecord || (window.allResidentMaintenanceList && window.allResidentMaintenanceList[0]);
+      if (m) {
+        viewReceipt(m);
+      } else {
+        alert('No maintenance statement available currently.');
+      }
+    }
+
+    function downloadReceiptPDFById(id) {
+      const m = findMaintenanceRecord(id);
+      if (m) {
+        downloadReceiptPDF(m);
+      } else {
+        alert('Maintenance receipt details not found.');
+      }
     }
 
     function downloadReceiptPDF(record) {
-      const m = record || currentReceiptRecord || currentMaintenanceRecord;
+      const m = record || mtCurrentRecordCached || currentMaintenanceRecord;
       if (!m) {
         alert('No maintenance statement selected for PDF download.');
         return;
       }
 
-      if (m.status === 'paid') {
-        viewQuickReceipt(m);
-      } else {
-        showInvoice(m);
-      }
+      viewReceipt(m);
 
-      const targetId = (m.status === 'paid') ? 'printableReceiptTarget' : 'printableInvoice';
-      const element = document.getElementById(targetId);
+      const element = document.getElementById('printableReceipt');
       if (!element) {
-        alert('Printable element not found.');
+        alert('Printable receipt element not found.');
         return;
       }
 
-      const receiptNo = m.receipt_no || (m.status === 'paid' ? `REC-${m.year || '2026'}-${String(m.id).padStart(4, '0')}` : `INV-${m.year || '2026'}-${m.id}`);
+      const rcptNo = m.receipt_no || (m.status === 'paid' ? `REC-${m.year || '2026'}-${String(m.id).padStart(4, '0')}` : `INV-${m.year || '2026'}-${m.id}`);
       const opt = {
         margin:       8,
-        filename:     `MahindraGardens_${m.status === 'paid' ? 'Receipt' : 'Invoice'}_${receiptNo}.pdf`,
+        filename:     `${rcptNo}_MahindraGardens.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
         html2canvas:  { scale: 2, useCORS: true, logging: false },
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -1229,115 +1194,6 @@
       } else {
         window.print();
       }
-    }
-
-    function showCurrentInvoice() {
-      if (currentMaintenanceRecord) {
-        if (currentMaintenanceRecord.status === 'paid') {
-          viewQuickReceipt(currentMaintenanceRecord);
-        } else {
-          showInvoice(currentMaintenanceRecord);
-        }
-      } else if (window.allResidentMaintenanceList && window.allResidentMaintenanceList.length) {
-        const firstRec = window.allResidentMaintenanceList[0];
-        if (firstRec.status === 'paid') {
-          viewQuickReceipt(firstRec);
-        } else {
-          showInvoice(firstRec);
-        }
-      } else {
-        alert('No maintenance statement available currently.');
-      }
-    }
-
-    function showInvoice(m) {
-      if (!m) return;
-      if (m.status === 'paid') {
-        viewQuickReceipt(m);
-        return;
-      }
-
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      let periodName = m.period;
-      if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
-        periodName = months[parseInt(m.period)-1] + ' ' + m.year;
-      } else {
-        periodName = m.period + ' ' + m.year;
-      }
-
-      document.getElementById('invBadge').textContent = 'MAINTENANCE STATEMENT';
-      document.getElementById('invBadge').style.background = '#FEF3C7';
-      document.getElementById('invBadge').style.color = '#92400E';
-      document.getElementById('invNo').textContent = 'INV-' + m.year + '-' + m.id;
-
-      const dlBtn = document.getElementById('invoiceDownload');
-      if (dlBtn) dlBtn.style.display = 'inline-block';
-
-      let bd = m.breakdown;
-      if (typeof bd === 'string') {
-        try { bd = JSON.parse(bd); } catch(e) { bd = null; }
-      }
-      if (!bd) bd = {};
-
-      const tot = parseFloat(m.amount || 0);
-      let base = (bd.base_fee !== undefined && bd.base_fee !== null) ? parseFloat(bd.base_fee) : 0;
-      let water = (bd.water_fee !== undefined && bd.water_fee !== null) ? parseFloat(bd.water_fee) : 0;
-      let sec = (bd.security_fee !== undefined && bd.security_fee !== null) ? parseFloat(bd.security_fee) : 0;
-      let pen = (bd.penalty !== undefined && bd.penalty !== null) ? parseFloat(bd.penalty) : 0;
-
-      if ((base === 0 || base === tot) && water === 0 && sec === 0 && tot > 0) {
-        base = Math.round(tot * 0.75 * 100) / 100;
-        water = Math.round(tot * 0.15 * 100) / 100;
-        sec = Math.round((tot - base - water) * 100) / 100;
-      }
-
-      document.getElementById('invoiceBody').innerHTML = `
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#FAFBF9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:12px; border:1px solid #E0E1D8;">
-          <div>
-            <div><strong>Resident:</strong> ${esc(m.name || (user ? user.name : 'Resident'))}</div>
-            <div style="margin-top:2px;"><strong>Flat Number:</strong> ${m.flat_number || m.flat || '-'}</div>
-            <div style="margin-top:2px;"><strong>Flat Type:</strong> ${m.flat_type || '2 BHK'}</div>
-          </div>
-          <div>
-            <div><strong>Period:</strong> ${periodName}</div>
-            <div style="margin-top:2px;"><strong>Billing Cycle:</strong> ${(m.billing_cycle || 'monthly').toUpperCase()}</div>
-            <div style="margin-top:2px;"><strong>Due Date:</strong> ${m.due_date || '-'}</div>
-          </div>
-        </div>
-
-        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:13px;">
-          <thead>
-            <tr style="background:#1E4D31; color:#fff; text-align:left;">
-              <th style="padding:8px 12px; border-radius:4px 0 0 4px;">Charge Head</th>
-              <th style="padding:8px 12px; text-align:right; border-radius:0 4px 4px 0;">Amount (INR)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Base Society Maintenance Fee</td><td style="padding:8px 12px; text-align:right;">₹${base.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
-            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Water & Sanitation Services</td><td style="padding:8px 12px; text-align:right;">₹${water.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
-            <tr style="border-bottom:1px solid #E0E1D8;"><td style="padding:8px 12px;">Security & Common Area Maintenance</td><td style="padding:8px 12px; text-align:right;">₹${sec.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>
-            ${pen > 0 ? `<tr style="border-bottom:1px solid #E0E1D8; color:#C62828;"><td style="padding:8px 12px;">Overdue Penalty</td><td style="padding:8px 12px; text-align:right;">₹${pen.toLocaleString(undefined,{minimumFractionDigits:2})}</td></tr>` : ''}
-          </tbody>
-          <tfoot>
-            <tr style="font-weight:800; font-size:14px; border-top:2px solid #1E4D31;">
-              <td style="padding:10px 12px;">Total Bill Amount</td>
-              <td style="padding:10px 12px; text-align:right; color:#1E4D31;">₹${tot.toLocaleString(undefined,{minimumFractionDigits:2})}</td>
-            </tr>
-          </tfoot>
-        </table>
-
-        <div style="background:#FEF3C7; padding:12px 16px; border-radius:8px; border:1px solid #FDE68A; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div><strong>Payment Status:</strong> Pending Settlement</div>
-            <div style="margin-top:2px; color:#92400E;">Please pay on or before <strong>${m.due_date || 'Due Date'}</strong> to avoid penalties.</div>
-          </div>
-          <div style="font-weight:700; color:#B91C1C; text-transform:uppercase;">
-            ⌛ Payment Pending
-          </div>
-        </div>
-      `;
-
-      openModal('invoiceModal');
     }
 
     function downloadInvoicePDF() {

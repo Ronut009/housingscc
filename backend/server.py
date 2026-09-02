@@ -1708,7 +1708,20 @@ def get_maintenance():
     enriched = [_enrich_maintenance_record(m, users, residents) for m in records]
 
     if user_id:
-        enriched = [m for m in enriched if str(m['user_id']) == user_id]
+        target_u = users.get(user_id) or users.get(int(user_id) if str(user_id).isdigit() else None)
+        target_res = residents.get(user_id) or (residents.get(target_u['id']) if target_u else None)
+        target_flat = str(target_res.get('flat_number', '') if target_res else (target_u.get('flat_number', '') if target_u else '')).strip()
+
+        def is_match(m):
+            if str(m.get('user_id', '')) == str(user_id):
+                return True
+            if target_u and str(m.get('user_id', '')) == str(target_u.get('id', '')):
+                return True
+            if target_flat and str(m.get('flat_number', '')).strip() == target_flat:
+                return True
+            return False
+
+        enriched = [m for m in enriched if is_match(m)]
     if billing_cycle and billing_cycle.lower() != 'all':
         target_cycle = billing_cycle.strip().lower()
         enriched = [m for m in enriched if str(m.get('billing_cycle', 'monthly')).strip().lower() == target_cycle]
@@ -1736,12 +1749,25 @@ def get_current_maintenance():
     users = {u['id']: u for u in _load('users')}
     residents = {r['user_id']: r for r in _load('residents')}
     
-    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if str(m['user_id']) == user_id]
+    target_u = users.get(user_id) or users.get(int(user_id) if str(user_id).isdigit() else None)
+    target_res = residents.get(user_id) or (residents.get(target_u['id']) if target_u else None)
+    target_flat = str(target_res.get('flat_number', '') if target_res else (target_u.get('flat_number', '') if target_u else '')).strip()
+
+    def is_match(m):
+        if str(m.get('user_id', '')) == str(user_id):
+            return True
+        if target_u and str(m.get('user_id', '')) == str(target_u.get('id', '')):
+            return True
+        if target_flat and str(m.get('flat_number', '')).strip() == target_flat:
+            return True
+        return False
+
+    user_records = [_enrich_maintenance_record(m, users, residents) for m in records if is_match(m)]
     
     # Priority: pending/overdue records first, then latest record
-    pending = [m for m in user_records if m['status'] == 'pending']
+    pending = [m for m in user_records if m['status'] == 'pending' or m.get('computed_status') == 'overdue']
     if pending:
-        pending.sort(key=lambda x: x['due_date'])
+        pending.sort(key=lambda x: x.get('due_date', ''))
         return jsonify(pending[0])
     
     if user_records:
