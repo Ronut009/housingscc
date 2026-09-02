@@ -94,7 +94,10 @@ def allowed_file(filename):
 # ── Database helpers (Supabase REST primary + Local JSON Fallback) ──────────
 
 def _get_file_path(name):
-    if os.environ.get("VERCEL"):
+    is_vercel = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or os.environ.get("NOW_REGION"))
+    is_readonly = not os.access(DATA_DIR, os.W_OK) if os.path.exists(DATA_DIR) else True
+
+    if is_vercel or is_readonly:
         tmp_dir = os.path.join('/tmp', 'data')
         try:
             os.makedirs(tmp_dir, exist_ok=True)
@@ -2198,6 +2201,15 @@ def razorpay_webhook():
 
 
 
+@app.route('/static/uploads/<path:filename>')
+def serve_uploaded_file(filename):
+    if os.path.exists(os.path.join(UPLOAD_DIR, filename)):
+        return send_from_directory(UPLOAD_DIR, filename)
+    tmp_upload_dir = os.path.join('/tmp', 'uploads')
+    if os.path.exists(os.path.join(tmp_upload_dir, filename)):
+        return send_from_directory(tmp_upload_dir, filename)
+    return jsonify({'error': 'File not found'}), 404
+
 @app.route('/api/upload', methods=['POST'])
 def upload_file():
     if 'file' not in request.files:
@@ -2208,8 +2220,21 @@ def upload_file():
 
     raw_filename = secure_filename(file.filename) or 'document.pdf'
     safe_filename = f"{int(datetime.datetime.now().timestamp())}_{raw_filename}"
-    filepath = os.path.join(UPLOAD_DIR, safe_filename)
-    file.save(filepath)
+
+    upload_target = UPLOAD_DIR
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not os.access(STATIC_DIR, os.W_OK):
+        upload_target = os.path.join('/tmp', 'uploads')
+
+    try:
+        os.makedirs(upload_target, exist_ok=True)
+    except Exception:
+        pass
+
+    filepath = os.path.join(upload_target, safe_filename)
+    try:
+        file.save(filepath)
+    except Exception as e:
+        print(f"Error saving uploaded file: {e}")
 
     file_url = f"/static/uploads/{safe_filename}"
     return jsonify({
