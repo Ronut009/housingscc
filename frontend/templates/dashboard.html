@@ -913,6 +913,26 @@
     // Maintenance
     let currentMaintenanceRecord = null;
 
+    function formatPeriodLabel(period, year, billingCycle) {
+      if (!period) return year || '2026';
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const fullMonths = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+      const pStr = String(period).trim();
+      if (billingCycle === 'quarterly' || pStr.startsWith('Q')) {
+        return `${pStr} ${year || '2026'}`;
+      }
+      const pNum = parseInt(pStr, 10);
+      if (!isNaN(pNum) && pNum >= 1 && pNum <= 12) {
+        return `${months[pNum - 1]} ${year || '2026'}`;
+      }
+      const lowerP = pStr.toLowerCase();
+      const idx = fullMonths.findIndex(m => m.startsWith(lowerP.substring(0, 3)));
+      if (idx !== -1) {
+        return `${months[idx]} ${year || '2026'}`;
+      }
+      return `${pStr} ${year || '2026'}`;
+    }
+
     async function loadMaintenance() {
       if (!user) return;
       try {
@@ -926,28 +946,6 @@
         const dStr = document.getElementById('mtDueDateStr');
         const bdSum = document.getElementById('mtBreakdownSummary');
         const btnPay = document.getElementById('btnPayOnline');
-
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-        function formatPeriodLabel(period, year, billingCycle) {
-          if (!period) return year || '2026';
-          const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-          const fullMonths = ['january','february','march','april','may','june','july','august','september','october','november','december'];
-          const pStr = String(period).trim();
-          if (billingCycle === 'quarterly' || pStr.startsWith('Q')) {
-            return `${pStr} ${year || '2026'}`;
-          }
-          const pNum = parseInt(pStr, 10);
-          if (!isNaN(pNum) && pNum >= 1 && pNum <= 12) {
-            return `${months[pNum - 1]} ${year || '2026'}`;
-          }
-          const lowerP = pStr.toLowerCase();
-          const idx = fullMonths.findIndex(m => m.startsWith(lowerP.substring(0, 3)));
-          if (idx !== -1) {
-            return `${months[idx]} ${year || '2026'}`;
-          }
-          return `${pStr} ${year || '2026'}`;
-        }
 
         if (row && row.id) {
           let periodLabel = formatPeriodLabel(row.period, row.year, row.billing_cycle);
