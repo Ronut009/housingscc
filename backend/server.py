@@ -1234,6 +1234,13 @@ def delete_circular(circular_id):
     notify_listeners('circular', {'deleted_id': circular_id})
     return jsonify({'ok': True, 'message': 'Circular deleted!'})
 
+@app.route('/api/circulars/clear-all', methods=['DELETE'])
+def clear_all_circulars():
+    _save('circulars', [])
+    _clear_all_items_from_db('circulars')
+    notify_listeners('circular', {})
+    return jsonify({'ok': True, 'message': 'All official circulars cleared successfully!'})
+
 
 @app.route('/api/circulars/<int:circular_id>/acknowledge', methods=['POST'])
 def acknowledge_circular(circular_id):

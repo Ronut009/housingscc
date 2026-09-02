@@ -1692,8 +1692,9 @@
           ? `<span style="color:#059669; font-weight:700; font-size:12px; display:inline-flex; align-items:center; gap:4px;"><i class="fa-solid fa-circle-check"></i> Acknowledged</span>`
           : `<button onclick="acknowledgeCircular('${c.id}')" style="background:#1E4D31; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;"><i class="fa-solid fa-check-double"></i> Mark as Read & Acknowledged</button>`;
 
-        const fileBtn = `<button onclick='openCircularViewerById("${c.id}")' style="background:#F4F5EC; color:#1E4D31; border:1px solid #C4E3D2; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-          <i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.file_name || 'View Official Document')}
+        const docLabel = c.file_name ? ` (${esc(c.file_name)})` : '';
+        const fileBtn = `<button onclick='openCircularViewerById("${c.id}")' style="background:#1E4D31; color:#fff; border:none; padding:7px 16px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 5px rgba(30,77,49,0.15);">
+          <i class="fa-solid fa-file-pdf" style="color:#D99B26;"></i> View Circular${docLabel}
         </button>`;
 
         return `
