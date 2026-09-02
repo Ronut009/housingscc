@@ -94,10 +94,7 @@ def allowed_file(filename):
 # ── Database helpers (Supabase REST primary + Local JSON Fallback) ──────────
 
 def _get_file_path(name):
-    is_vercel = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or os.environ.get("NOW_REGION"))
-    is_readonly = not os.access(DATA_DIR, os.W_OK) if os.path.exists(DATA_DIR) else True
-
-    if is_vercel or is_readonly:
+    if os.environ.get("VERCEL"):
         tmp_dir = os.path.join('/tmp', 'data')
         try:
             os.makedirs(tmp_dir, exist_ok=True)
@@ -625,15 +622,7 @@ def upload_file():
                 file.seek(0)
         
         try:
-            upload_target = UPLOAD_DIR
-            if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not os.access(STATIC_DIR, os.W_OK):
-                upload_target = os.path.join('/tmp', 'uploads')
-                try:
-                    os.makedirs(upload_target, exist_ok=True)
-                except Exception:
-                    pass
-
-            save_path = os.path.join(upload_target, unique_name)
+            save_path = os.path.join(UPLOAD_DIR, unique_name)
             file.save(save_path)
             file_url = f"/static/uploads/{unique_name}"
             return jsonify({
@@ -2208,15 +2197,6 @@ def razorpay_webhook():
 
 
 
-
-@app.route('/static/uploads/<path:filename>')
-def serve_uploaded_file(filename):
-    if os.path.exists(os.path.join(UPLOAD_DIR, filename)):
-        return send_from_directory(UPLOAD_DIR, filename)
-    tmp_upload_dir = os.path.join('/tmp', 'uploads')
-    if os.path.exists(os.path.join(tmp_upload_dir, filename)):
-        return send_from_directory(tmp_upload_dir, filename)
-    return jsonify({'error': 'File not found'}), 404
 
 @app.route('/')
 def serve_index():
