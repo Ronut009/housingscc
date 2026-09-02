@@ -143,6 +143,12 @@ MAINTENANCE_ALLOWED_COLUMNS = [
     'receipt_no', 'created_at'
 ]
 
+CIRCULAR_ALLOWED_COLUMNS = [
+    'id', 'ref_no', 'title', 'subject', 'category', 'issuing_authority',
+    'issue_date', 'effective_date', 'file_url', 'file_name', 'posted_by',
+    'created_at', 'acknowledgements'
+]
+
 def _clean_record_for_db(name, record, is_update=False):
     if not isinstance(record, dict):
         return record
@@ -151,6 +157,14 @@ def _clean_record_for_db(name, record, is_update=False):
             return {k: v for k, v in record.items() if k in MAINTENANCE_ALLOWED_COLUMNS}
         else:
             return {col: record.get(col, None) for col in MAINTENANCE_ALLOWED_COLUMNS}
+    elif name == 'circulars':
+        clean_rec = dict(record)
+        if 'acknowledgements' in clean_rec and isinstance(clean_rec['acknowledgements'], (list, dict)):
+            clean_rec['acknowledgements'] = json.dumps(clean_rec['acknowledgements'])
+        if is_update:
+            return {k: v for k, v in clean_rec.items() if k in CIRCULAR_ALLOWED_COLUMNS}
+        else:
+            return {col: clean_rec.get(col, None) for col in CIRCULAR_ALLOWED_COLUMNS}
     return record
 
 
@@ -1082,17 +1096,26 @@ def get_circulars():
     search = request.args.get('search', '').strip().lower()
     
     circulars = _load('circulars')
+    for c in circulars:
+        if 'acknowledgements' not in c or c['acknowledgements'] is None:
+            c['acknowledgements'] = []
+        elif isinstance(c['acknowledgements'], str):
+            try:
+                c['acknowledgements'] = json.loads(c['acknowledgements'])
+            except Exception:
+                c['acknowledgements'] = []
+
     if category and category != 'all':
         circulars = [c for c in circulars if c.get('category', '').lower() == category.lower()]
     if search:
         circulars = [c for c in circulars if search in c.get('title', '').lower() or search in c.get('ref_no', '').lower() or search in c.get('subject', '').lower()]
         
-    circulars.sort(key=lambda x: x.get('issue_date', ''), reverse=True)
+    circulars.sort(key=lambda x: str(x.get('created_at', '') or x.get('effective_date', '')), reverse=True)
     return jsonify(circulars)
 
 @app.route('/api/circulars', methods=['POST'])
 def create_circular():
-    data = request.get_json()
+    data = request.get_json() or {}
     title = data.get('title', '').strip()
     subject = data.get('subject', '').strip() or title
     category = data.get('category', 'Rules & Governance').strip()
@@ -1106,10 +1129,11 @@ def create_circular():
         return jsonify({'ok': False, 'error': 'Title is required.'}), 400
         
     circulars = _load('circulars')
+    cid = _next_id('circulars')
     ref_no = data.get('ref_no') or _generate_circular_ref_no()
     
     new_circular = {
-        'id': _next_id('circulars'),
+        'id': cid,
         'ref_no': ref_no,
         'title': title,
         'subject': subject,
@@ -1117,26 +1141,28 @@ def create_circular():
         'issuing_authority': issuing_authority,
         'issue_date': _today(),
         'effective_date': effective_date,
-        'file_url': file_url,
+        'file_url': file_url if file_url != '#' else '',
         'file_name': file_name,
         'posted_by': posted_by,
         'created_at': _now(),
         'acknowledgements': []
     }
-    circulars.append(new_circular)
+    circulars.insert(0, new_circular)
     _save('circulars', circulars)
+    _insert_item('circulars', new_circular)
     notify_listeners('circular', new_circular)
     return jsonify({'ok': True, 'message': 'Official circular published successfully!', 'circular': new_circular}), 201
 
 @app.route('/api/circulars/<int:circular_id>', methods=['PUT'])
 def update_circular(circular_id):
-    data = request.get_json()
+    data = request.get_json() or {}
     title = data.get('title', '').strip()
     subject = data.get('subject', '').strip()
     if not title or not subject:
         return jsonify({'ok': False, 'error': 'Title and subject are required.'}), 400
         
     circulars = _load('circulars')
+    target = None
     for c in circulars:
         if c['id'] == circular_id:
             c['title'] = title
@@ -1144,10 +1170,13 @@ def update_circular(circular_id):
             c['category'] = data.get('category', c.get('category', 'General')).strip()
             c['issuing_authority'] = data.get('issuing_authority', c.get('issuing_authority', 'Managing Committee')).strip()
             c['effective_date'] = data.get('effective_date', c.get('effective_date', _today())).strip()
-            c['file_url'] = data.get('file_url', c.get('file_url', '#')).strip()
+            c['file_url'] = data.get('file_url', c.get('file_url', '')).strip()
             c['file_name'] = data.get('file_name', c.get('file_name', 'Official_Circular.pdf')).strip()
+            target = c
             break
     _save('circulars', circulars)
+    if target:
+        _update_item('circulars', circular_id, target)
     return jsonify({'ok': True, 'message': 'Circular updated!'})
 
 @app.route('/api/circulars/<int:circular_id>', methods=['DELETE'])
@@ -1156,26 +1185,42 @@ def delete_circular(circular_id):
     circulars = [c for c in circulars if str(c.get('id')) != str(circular_id)]
     _save('circulars', circulars)
     _delete_item_from_db('circulars', circular_id)
-    notify_listeners('circular', {})
+    notify_listeners('circular', {'deleted_id': circular_id})
     return jsonify({'ok': True, 'message': 'Circular deleted!'})
 
 
 @app.route('/api/circulars/<int:circular_id>/acknowledge', methods=['POST'])
 def acknowledge_circular(circular_id):
-    data = request.get_json()
-    user_id = data.get('user_id')
+    data = request.get_json() or {}
+    user_id = str(data.get('user_id', '')).strip()
+    user_name = data.get('name', 'Resident').strip()
     if not user_id:
         return jsonify({'ok': False, 'error': 'user_id required.'}), 400
         
     circulars = _load('circulars')
+    target = None
     for c in circulars:
-        if c['id'] == circular_id:
-            acks = c.get('acknowledgements', [])
-            if user_id not in acks:
-                acks.append(user_id)
+        if str(c.get('id')) == str(circular_id):
+            acks = c.get('acknowledgements') or []
+            if isinstance(acks, str):
+                try: acks = json.loads(acks)
+                except Exception: acks = []
+            
+            already = any(str(a.get('user_id', '')) == user_id if isinstance(a, dict) else str(a) == user_id for a in acks)
+            if not already:
+                ack_entry = {
+                    'user_id': user_id,
+                    'name': user_name,
+                    'timestamp': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                }
+                acks.append(ack_entry)
                 c['acknowledgements'] = acks
+                target = c
             break
     _save('circulars', circulars)
+    if target:
+        _update_item('circulars', circular_id, {'acknowledgements': json.dumps(target['acknowledgements'])})
+        notify_listeners('circular', target)
     return jsonify({'ok': True, 'message': 'Circular acknowledged!'})
 
 # ── Complaints ────────────────────────────────────────────────────────────
@@ -2193,6 +2238,9 @@ def razorpay_webhook():
                     break
 
     return jsonify({'ok': True, 'status': 'webhook processed'})
+
+
+@app.route('/')
 
 
 

@@ -3294,10 +3294,14 @@
 
 
     // ── OFFICIAL CIRCULARS MANAGEMENT (Integrated) ───────────────────────
+    let currentAdminCircularsCached = [];
+
     async function loadCircularsAdmin() {
       try {
         const r = await fetch(API + '/circulars');
         const list = await r.json();
+        currentAdminCircularsCached = list;
+
         const resR = await fetch(API + '/residents');
         const totalResidents = resR.ok ? (await resR.json()).length : 5;
 
@@ -3309,16 +3313,19 @@
                 <tr>
                   <td style="padding:14px 16px;">
                     <strong style="font-size:14px; color:#111;">${esc(c.title)}</strong>
+                    <div style="font-size:11px; color:#6B7280; margin-top:2px;">Ref: ${esc(c.ref_no || 'MG/CIRC/001')}</div>
                   </td>
                   <td style="padding:14px 16px;"><span style="background:#E9F4EE; color:#1E4D31; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700;">${esc(c.category||'Rules')}</span></td>
                   <td style="padding:14px 16px; font-size:12px; color:#4B5563; font-family:monospace;">${c.effective_date || '-'}</td>
                   <td style="padding:14px 16px;">
-                    <button onclick='openCircularViewer(${JSON.stringify(c).replace(/'/g, "&#39;")})' style="background:none; border:none; color:#1E4D31; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:0;">
+                    <button onclick='openCircularViewerById("${c.id}")' style="background:none; border:none; color:#1E4D31; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:0;">
                       <i class="fa-solid fa-file-pdf" style="color:#DC2626; font-size:14px;"></i> ${esc(c.file_name || 'View PDF Document')}
                     </button>
                   </td>
                   <td style="padding:14px 16px;">
-                    <div style="font-size:12px; font-weight:700; color:#1E4D31;">${acks} / ${totalResidents} Residents (${pct}%)</div>
+                    <div style="font-size:12px; font-weight:700; color:#1E4D31; cursor:pointer;" onclick="viewCircularAckRoster('${c.id}')" title="Click to view resident read roster">
+                      ${acks} / ${totalResidents} Residents (${pct}%) <i class="fa-solid fa-circle-info" style="font-size:11px;"></i>
+                    </div>
                     <div style="width:100px; height:6px; background:#E5E7EB; border-radius:4px; margin-top:4px; overflow:hidden;">
                       <div style="width:${pct}%; height:100%; background:#059669;"></div>
                     </div>
@@ -3336,13 +3343,22 @@
       }
     }
 
+    function openCircularViewerById(id) {
+      const c = currentAdminCircularsCached.find(x => String(x.id) === String(id));
+      if (c) openCircularViewer(c);
+    }
+
     function openCircularViewer(c) {
       document.getElementById('docModalTitle').innerHTML = `<i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.title || 'Official Circular Document')}`;
       const container = document.getElementById('docViewerContainer');
       const url = c.file_url || '';
       
-      if (url && url !== '#' && !url.startsWith('blob:')) {
-        container.innerHTML = `<iframe src="${url}" style="width:100%; height:550px; border:none;"></iframe>`;
+      if (url && url !== '#' && url.length > 20) {
+        if (url.startsWith('data:image') || url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.png') || url.endsWith('.webp')) {
+          container.innerHTML = `<div style="padding:16px; text-align:center;"><img src="${url}" style="max-width:100%; max-height:550px; border-radius:8px; border:1px solid #ccc;"></div>`;
+        } else {
+          container.innerHTML = `<iframe src="${url}" style="width:100%; height:550px; border:none;"></iframe>`;
+        }
       } else {
         container.innerHTML = `
           <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
@@ -3353,47 +3369,25 @@
             </div>
             
             <div style="display:flex; justify-content:space-between; font-size:12px; color:#4B5563; margin-bottom:20px; font-weight:600; background:#F8FAFC; padding:10px 14px; border-radius:8px;">
-              <div>Ref No: <strong>${esc(c.ref_no || 'MG/RWA/ID/2026/08')}</strong></div>
-              <div>Effective: <strong>${esc(c.effective_date || '15 August 2026')}</strong></div>
+              <div>Ref No: <strong>${esc(c.ref_no || 'MG/RWA/CIRC/2026')}</strong></div>
+              <div>Effective: <strong>${esc(c.effective_date || '2026-08-15')}</strong></div>
             </div>
 
             <div style="background:#F4F5EC; border-left:5px solid #1E4D31; padding:16px 20px; border-radius:8px; margin-bottom:24px;">
-              <h3 style="margin:0 0 6px; color:#1E4D31; font-size:20px; font-weight:800;">${esc(c.title || '79th Independence Day Celebration')}</h3>
+              <h3 style="margin:0 0 6px; color:#1E4D31; font-size:20px; font-weight:800;">${esc(c.title || 'Official Society Directive')}</h3>
               <div style="font-size:13px; color:#374151; font-weight:600;">Category: <span style="background:#E9F4EE; color:#1E4D31; padding:2px 8px; border-radius:6px;">${esc(c.category || 'Rules & Governance')}</span></div>
             </div>
 
-            <div style="margin-bottom:28px;">
-              <table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:20px;">
-                <tr style="border-bottom:1px solid #E5E7EB;">
-                  <td style="padding:10px; font-weight:800; color:#1E4D31; width:100px; background:#E9F4EE;">DATE</td>
-                  <td style="padding:10px; color:#111;">Saturday, 15 August 2026</td>
-                </tr>
-                <tr style="border-bottom:1px solid #E5E7EB;">
-                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">TIME</td>
-                  <td style="padding:10px; color:#111;">8:00 AM onwards (Assemble by 7:50 AM)</td>
-                </tr>
-                <tr style="border-bottom:1px solid #E5E7EB;">
-                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">VENUE</td>
-                  <td style="padding:10px; color:#111;">Central Lawn, Mahindra Gardens</td>
-                </tr>
-                <tr>
-                  <td style="padding:10px; font-weight:800; color:#1E4D31; background:#E9F4EE;">PROGRAMME</td>
-                  <td style="padding:10px; color:#111;">Flag hoisting, national anthem, cultural performances & refreshments</td>
-                </tr>
-              </table>
-              
-              <div style="font-size:14px; color:#374151; line-height:1.6;">
-                <p><strong>Dear Residents,</strong></p>
-                <p>You and your family are warmly invited to join this community celebration. Let us come together in pride, unity, and respect for our nation.</p>
-                <p style="color:#1E4D31; font-weight:800; font-size:16px;">Jai Hind!</p>
-              </div>
+            <div style="margin-bottom:28px; font-size:14px; color:#374151; line-height:1.6;">
+              <p><strong>Dear Residents,</strong></p>
+              <p>${esc(c.subject || c.content || 'Please refer to society bye-laws for full compliance.')}</p>
             </div>
 
             <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; pt:16px;">
               <div style="text-align:right; background:#F8FAFC; padding:12px 20px; border-radius:10px; border:1px solid #E2E8F0;">
                 <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#6B7280; letter-spacing:0.5px;">ISSUED BY</div>
-                <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Ronit Jaiswal')}</div>
-                <div style="font-size:11px; color:#6B7280; font-weight:600;">Society Head, Mahindra Gardens</div>
+                <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Managing Committee')}</div>
+                <div style="font-size:11px; color:#6B7280; font-weight:600;">Society RWA</div>
               </div>
             </div>
           </div>
@@ -3402,66 +3396,50 @@
       openModal('circularDocModal');
     }
 
-    async function uploadNoticeDocument(input) {
-      if (!input.files || !input.files[0]) return;
-      const file = input.files[0];
-      const formData = new FormData();
-      formData.append('file', file);
-      
-      const statusEl = document.getElementById('nFileStatus');
-      statusEl.textContent = 'Uploading file...';
-      
+    function viewCircularAckRoster(id) {
+      const c = currentAdminCircularsCached.find(x => String(x.id) === String(id));
+      if (!c) return;
+      const acks = c.acknowledgements || [];
+      let rosterText = acks.length 
+        ? acks.map(a => `• ${a.name} (${a.timestamp})`).join('\n')
+        : 'No residents have acknowledged this circular yet.';
+      alert(`📋 Resident Read & Acknowledgment Roster for:\n"${c.title}"\n\nTotal Reads: ${acks.length}\n\n${rosterText}`);
+    }
+
+    async function deleteCircularAdmin(id) {
+      if (!confirm('Permanently delete this official circular record?')) return;
       try {
-        const r = await fetch(API + '/upload', { method: 'POST', body: formData });
+        const r = await fetch(API + '/circulars/' + id, { method: 'DELETE' });
         const d = await r.json();
         if (d.ok) {
-          document.getElementById('nAttachment').value = d.url;
-          statusEl.style.color = '#1E4D31';
-          statusEl.textContent = '✓ Uploaded: ' + d.file_name;
+          loadCircularsAdmin();
+          alert('Circular deleted successfully.');
         } else {
-          const blobUrl = URL.createObjectURL(file);
-          document.getElementById('nAttachment').value = blobUrl;
-          statusEl.style.color = '#1E4D31';
-          statusEl.textContent = '✓ File attached: ' + file.name;
+          alert('Error deleting circular: ' + (d.error || 'Failed'));
         }
       } catch (err) {
-        const blobUrl = URL.createObjectURL(file);
-        document.getElementById('nAttachment').value = blobUrl;
-        statusEl.style.color = '#1E4D31';
-        statusEl.textContent = '✓ File attached: ' + file.name;
+        console.error('Delete circular error:', err);
       }
     }
 
-    async function uploadCircularDocument(input) {
+    function uploadCircularDocument(input) {
       if (!input.files || !input.files[0]) return;
       const file = input.files[0];
-      const formData = new FormData();
-      formData.append('file', file);
-      
       const statusEl = document.getElementById('cFileStatus');
-      statusEl.textContent = 'Uploading file...';
+      statusEl.textContent = 'Processing file for cloud storage...';
       document.getElementById('cFileName').value = file.name;
-      
-      try {
-        const r = await fetch(API + '/upload', { method: 'POST', body: formData });
-        const d = await r.json();
-        if (d.ok) {
-          document.getElementById('cFileUrl').value = d.url;
-          document.getElementById('cFileName').value = d.file_name;
-          statusEl.style.color = '#1E4D31';
-          statusEl.textContent = '✓ Uploaded: ' + d.file_name;
-        } else {
-          const blobUrl = URL.createObjectURL(file);
-          document.getElementById('cFileUrl').value = blobUrl;
-          statusEl.style.color = '#1E4D31';
-          statusEl.textContent = '✓ File attached: ' + file.name;
-        }
-      } catch (err) {
-        const blobUrl = URL.createObjectURL(file);
-        document.getElementById('cFileUrl').value = blobUrl;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('cFileUrl').value = e.target.result;
         statusEl.style.color = '#1E4D31';
-        statusEl.textContent = '✓ File attached: ' + file.name;
-      }
+        statusEl.textContent = '✓ Persistent document attached: ' + file.name + ' (' + Math.round(file.size/1024) + ' KB)';
+      };
+      reader.onerror = function() {
+        statusEl.style.color = '#DC2626';
+        statusEl.textContent = '❌ Failed to process file.';
+      };
+      reader.readAsDataURL(file);
     }
 
     document.getElementById('circularForm').addEventListener('submit', async e => {
@@ -3476,9 +3454,6 @@
       if (!file_name) {
         file_name = (title ? title.replace(/[^a-zA-Z0-9]/g, '_') : 'Official') + '_Circular.pdf';
       }
-      if (!file_url || file_url === '#') {
-        file_url = '/static/uploads/' + file_name;
-      }
 
       const body = {
         title: title,
@@ -3487,8 +3462,8 @@
         issuing_authority: 'Managing Committee',
         effective_date: effective_date,
         file_name: file_name,
-        file_url: file_url,
-        posted_by: currentUser.name || 'Admin User'
+        file_url: file_url !== '#' ? file_url : '',
+        posted_by: currentUser.name || 'Managing Committee'
       };
 
       try {
@@ -3508,6 +3483,13 @@
           loadCircularsAdmin();
           alert('✅ ' + (d.message || 'Official Circular published successfully!'));
         } else {
+          alert('❌ Publishing error: ' + (d.error || 'Failed to publish circular'));
+        }
+      } catch (err) {
+        console.error('Publish circular error:', err);
+        alert('❌ Network error publishing circular.');
+      }
+    });
           alert('❌ Failed to publish circular: ' + (d.error || 'Server error'));
         }
       } catch (err) {
