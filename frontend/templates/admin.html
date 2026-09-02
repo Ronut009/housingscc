@@ -3490,13 +3490,6 @@
         alert('❌ Network error publishing circular.');
       }
     });
-          alert('❌ Failed to publish circular: ' + (d.error || 'Server error'));
-        }
-      } catch (err) {
-        console.error('Error publishing circular:', err);
-        alert('❌ Error publishing circular. Please check server connection.');
-      }
-    });
 
     async function deleteCircularAdmin(id) {
       if (!confirm('Permanently delete this official circular?')) return;

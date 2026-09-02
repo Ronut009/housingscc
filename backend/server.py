@@ -1213,11 +1213,11 @@ def update_circular(circular_id):
         if c['id'] == circular_id:
             c['title'] = title
             c['subject'] = subject
-            c['category'] = data.get('category', c.get('category', 'General')).strip()
-            c['issuing_authority'] = data.get('issuing_authority', c.get('issuing_authority', 'Managing Committee')).strip()
-            c['effective_date'] = data.get('effective_date', c.get('effective_date', _today())).strip()
-            c['file_url'] = data.get('file_url', c.get('file_url', '')).strip()
-            c['file_name'] = data.get('file_name', c.get('file_name', 'Official_Circular.pdf')).strip()
+            c['category'] = (data.get('category') or c.get('category') or 'General').strip()
+            c['issuing_authority'] = (data.get('issuing_authority') or c.get('issuing_authority') or 'Managing Committee').strip()
+            c['effective_date'] = (data.get('effective_date') or c.get('effective_date') or _today()).strip()
+            c['file_url'] = (data.get('file_url') or c.get('file_url') or '').strip()
+            c['file_name'] = (data.get('file_name') or c.get('file_name') or 'Official_Circular.pdf').strip()
             target = c
             break
     _save('circulars', circulars)

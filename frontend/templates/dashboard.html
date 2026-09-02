@@ -1762,11 +1762,17 @@
               <p>${esc(c.subject || c.content || 'Please refer to society bye-laws for full compliance.')}</p>
             </div>
 
-            <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; pt:16px;">
+            <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; padding-top:16px;">
               <div style="text-align:right; background:#F8FAFC; padding:12px 20px; border-radius:10px; border:1px solid #E2E8F0;">
                 <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#6B7280; letter-spacing:0.5px;">ISSUED BY</div>
+                <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Managing Committee')}</div>
+                <div style="font-size:11px; color:#6B7280; font-weight:600;">Society RWA</div>
+              </div>
+            </div>
+          </div>
+        `;
       }
-      openModal('circularDocModal');
+      openModal('docModal');
     }
 
 
