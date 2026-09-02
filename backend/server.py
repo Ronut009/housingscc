@@ -687,7 +687,7 @@ def get_users():
 
 @app.route('/api/profile', methods=['POST'])
 def get_profile():
-    data = request.get_json()
+    data = request.get_json() or {}
     uid = data.get('uid', '')
     if not uid:
         return jsonify({'ok': False, 'error': 'uid required'}), 400
@@ -695,6 +695,52 @@ def get_profile():
     if not profile:
         return jsonify({'ok': False, 'error': 'User not found'}), 404
     return jsonify(profile)
+
+# ── Residents Endpoints ───────────────────────────────────────────────────
+
+@app.route('/api/residents', methods=['GET'])
+def get_all_residents():
+    residents = _load('residents')
+    users = {str(u['id']): u for u in _load('users')}
+    for r in residents:
+        uid = str(r.get('user_id', ''))
+        if uid and uid in users:
+            r['email'] = r.get('email') or users[uid].get('email', '')
+            r['name'] = r.get('name') or users[uid].get('name', '')
+    return jsonify(residents)
+
+@app.route('/api/resident/<uid>', methods=['GET'])
+def get_single_resident(uid):
+    residents = _load('residents')
+    users = _load('users')
+
+    target_u = next((u for u in users if str(u.get('id')) == str(uid)), None)
+    target_r = next((r for r in residents if str(r.get('user_id')) == str(uid)), None)
+
+    if not target_r and target_u:
+        target_r = next((r for r in residents if str(r.get('email', '')).lower() == str(target_u.get('email', '')).lower()), None)
+
+    if not target_r:
+        target_r = {
+            'user_id': uid,
+            'name': target_u.get('name', 'Resident') if target_u else 'Resident',
+            'email': target_u.get('email', '') if target_u else '',
+            'flat_number': '105',
+            'block': 'Block A',
+            'floor': '1st Floor',
+            'flat_type': '2 BHK',
+            'family_members': 1,
+            'family_members_list': [],
+            'occupation': 'Resident',
+            'resident_type': 'owner',
+            'occupancy_status': 'occupied'
+        }
+    else:
+        if target_u:
+            target_r['name'] = target_r.get('name') or target_u.get('name', 'Resident')
+            target_r['email'] = target_r.get('email') or target_u.get('email', '')
+
+    return jsonify(target_r)
 
 # ── Notices ───────────────────────────────────────────────────────────────
 

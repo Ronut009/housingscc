@@ -671,25 +671,29 @@
     async function loadDashboard() {
       try {
         const [noticesR, eventsR, complaintsR, residentR] = await Promise.all([
-          fetch(API + '/notices'),
-          fetch(API + '/events'),
-          fetch(API + '/complaints?user_id=' + user.id),
-          fetch(API + '/resident/' + user.id)
+          fetch(API + '/notices').catch(() => null),
+          fetch(API + '/events').catch(() => null),
+          fetch(API + '/complaints?user_id=' + user.id).catch(() => null),
+          fetch(API + '/resident/' + user.id).catch(() => null)
         ]);
-        const notices = await noticesR.json();
-        const events = await eventsR.json();
-        const complaints = await complaintsR.json();
+
+        const notices = (noticesR && noticesR.ok) ? (await noticesR.json()) : [];
+        const events = (eventsR && eventsR.ok) ? (await eventsR.json()) : [];
+        const complaints = (complaintsR && complaintsR.ok) ? (await complaintsR.json()) : [];
         
-        if (residentR.ok) {
+        if (residentR && residentR.ok) {
           const res = await residentR.json();
-          document.getElementById('resFlatVal').textContent = (res.block || 'Block A') + ' ' + (res.flat_number || 'TBD') + ' (' + (res.flat_type || '2 BHK') + ')';
+          document.getElementById('resFlatVal').textContent = (res.block || 'Block A') + ' ' + (res.flat_number || '105') + ' (' + (res.flat_type || '2 BHK') + ')';
           document.getElementById('resTypeVal').textContent = (res.resident_type === 'tenant' ? 'Tenant' : 'Owner') + ' (' + (res.floor || '1st Floor') + ')';
           
           const occMap = { 'occupied': 'Occupied', 'vacant': 'Vacant', 'under_maintenance': 'Under Maintenance' };
           document.getElementById('resOccVal').textContent = occMap[res.occupancy_status] || 'Occupied';
           
           const famTxt = (res.family_members || 1) + ' Member(s)';
-          document.getElementById('resFamVal').textContent = res.family_members_list ? famTxt + ' (' + res.family_members_list + ')' : famTxt;
+          let famListStr = '';
+          if (Array.isArray(res.family_members_list)) famListStr = res.family_members_list.join(', ');
+          else if (typeof res.family_members_list === 'string') famListStr = res.family_members_list;
+          document.getElementById('resFamVal').textContent = famListStr ? famTxt + ' (' + famListStr + ')' : famTxt;
         }
 
         document.getElementById('sumNotices').textContent = notices.length;
@@ -698,15 +702,18 @@
 
         document.getElementById('dashNoticeCount').textContent = Math.min(notices.length, 3);
         document.getElementById('dashNoticeList').innerHTML = notices.slice(0, 3).map(n =>
-          `<div class="notice-item"><div class="notice-title">${esc(n.title)}</div><div class="notice-content">${esc(n.content)}</div><div class="notice-meta">Posted by ${esc(n.posted_by)} &middot; ${n.created_at}</div></div>`
+          `<div class="notice-item"><div class="notice-title">${esc(n.title)}</div><div class="notice-content">${esc(n.content)}</div><div class="notice-meta">Posted by ${esc(n.posted_by)} &middot; ${n.created_at || ''}</div></div>`
         ).join('') || '<div class="empty-state">No notices yet.</div>';
 
         document.getElementById('dashEventCount').textContent = Math.min(events.length, 3);
         document.getElementById('dashEventList').innerHTML = events.slice(0, 3).map(e => {
-          const d = new Date(e.event_date + 'T00:00:00');
+          const validDate = e.event_date && !isNaN(new Date(e.event_date).getTime());
+          const d = validDate ? new Date(e.event_date + 'T00:00:00') : new Date();
           return `<div class="event-item"><div class="event-date-box"><div class="event-date-day">${d.getDate()}</div><div class="event-date-mon">${d.toLocaleString('en',{month:'short'})}</div></div><div class="event-info"><div class="event-title">${esc(e.title)}</div><div class="event-desc">${esc(e.description)}</div><div class="event-venue">${e.venue ? '&#x1F4CD; ' + esc(e.venue) : ''}</div></div></div>`;
         }).join('') || '<div class="empty-state">No upcoming events.</div>';
-      } catch {}
+      } catch (err) {
+        console.error("loadDashboard error:", err);
+      }
     }
 
     // Notices
