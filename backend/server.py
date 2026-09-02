@@ -278,7 +278,7 @@ def _delete_item_from_db(name, item_id):
 def _clear_all_items_from_db(name):
     if SUPABASE_URL and SUPABASE_KEY:
         try:
-            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=gt.0"
+            url = f"{SUPABASE_URL.rstrip('/')}/rest/v1/{name}?id=not.is.null"
             headers = {
                 "apikey": SUPABASE_KEY,
                 "Authorization": f"Bearer {SUPABASE_KEY}"
