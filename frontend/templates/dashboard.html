@@ -1072,7 +1072,7 @@
 
     let mtCurrentRecordCached = null;
 
-    function viewReceipt(m) {
+    function populateReceiptData(m) {
       if (!m) return;
       mtCurrentRecordCached = m;
 
@@ -1139,7 +1139,11 @@
           statusTag.style.color = '#B91C1C';
         }
       }
+    }
 
+    function viewReceipt(m) {
+      if (!m) return;
+      populateReceiptData(m);
       openModal('receiptModal');
     }
 
@@ -1168,7 +1172,7 @@
         return;
       }
 
-      viewReceipt(m);
+      populateReceiptData(m);
 
       const element = document.getElementById('printableReceipt');
       if (!element) {
@@ -1186,12 +1190,10 @@
       };
 
       if (window.html2pdf) {
-        setTimeout(() => {
-          html2pdf().set(opt).from(element).save().catch(err => {
-            console.error("PDF generation error:", err);
-            window.print();
-          });
-        }, 150);
+        html2pdf().set(opt).from(element).save().catch(err => {
+          console.error("PDF generation error:", err);
+          window.print();
+        });
       } else {
         window.print();
       }
