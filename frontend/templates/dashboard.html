@@ -1743,6 +1743,111 @@
       }).join('') || '<div class="empty-state">No official circulars published.</div>';
     }
 
+    function renderDocumentInContainer(container, c) {
+      let url = (c.file_url || '').trim();
+
+      // Case 1: Base64 PDF Data URL -> Convert to Blob URL for 100% iframe compatibility
+      if (url.startsWith('data:application/pdf') || (url.startsWith('data:') && url.includes('pdf'))) {
+        try {
+          const parts = url.split(',');
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mime = mimeMatch ? mimeMatch[1] : 'application/pdf';
+          const bstr = atob(parts[1]);
+          let n = bstr.length;
+          const u8arr = new Uint8Array(n);
+          while (n--) {
+            u8arr[n] = bstr.charCodeAt(n);
+          }
+          const blob = new Blob([u8arr], { type: mime });
+          const blobUrl = URL.createObjectURL(blob);
+
+          container.innerHTML = `
+            <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+              <div style="width:100%; background:#1E4D31; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+                <span><i class="fa-solid fa-file-pdf" style="color:#D99B26;"></i> ${esc(c.file_name || 'Official_Circular.pdf')}</span>
+                <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" target="_blank" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 14px; border-radius:4px; font-weight:700; font-size:12px;">
+                  <i class="fa-solid fa-download"></i> Open / Download PDF
+                </a>
+              </div>
+              <object data="${blobUrl}" type="application/pdf" style="width:100%; height:550px; border:none;">
+                <iframe src="${blobUrl}" style="width:100%; height:550px; border:none;">
+                  <p>Your browser cannot display inline PDFs. <a href="${blobUrl}" target="_blank">Click here to download PDF</a>.</p>
+                </iframe>
+              </object>
+            </div>
+          `;
+          return;
+        } catch (e) {
+          console.error("Error decoding base64 PDF:", e);
+        }
+      }
+
+      // Case 2: Image Data URL or Direct Image URL
+      if (url.startsWith('data:image') || url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.png') || url.endsWith('.webp')) {
+        container.innerHTML = `
+          <div style="padding:20px; text-align:center; width:100%;">
+            <img src="${url}" style="max-width:100%; max-height:550px; border-radius:8px; border:1px solid #ccc; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+            <div style="margin-top:12px;">
+              <a href="${url}" download="${esc(c.file_name || 'Circular_Image.png')}" target="_blank" class="btn btn-sm btn-outline" style="font-size:12px; font-weight:700;">
+                <i class="fa-solid fa-download"></i> Download Full Resolution Image
+              </a>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 3: Standard PDF URL or External HTTP URL
+      if (url && url !== '#' && !url.startsWith('blob:') && url.length > 10) {
+        container.innerHTML = `
+          <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+            <div style="width:100%; background:#1E4D31; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+              <span><i class="fa-solid fa-file-pdf" style="color:#D99B26;"></i> ${esc(c.file_name || 'Official_Circular.pdf')}</span>
+              <a href="${url}" target="_blank" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 14px; border-radius:4px; font-weight:700; font-size:12px;">
+                <i class="fa-solid fa-external-link"></i> Open Document in New Tab
+              </a>
+            </div>
+            <iframe src="${url}" style="width:100%; height:550px; border:none;"></iframe>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 4: Formatted Official Letterhead Directive
+      container.innerHTML = `
+        <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
+          <div style="text-align:center; border-bottom:2px solid #E0E5E1; padding-bottom:18px; margin-bottom:22px;">
+            <div style="font-size:24px; font-weight:900; color:#1E4D31; letter-spacing:-0.5px;">MAHINDRA GARDENS</div>
+            <div style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px; margin-top:2px;">Residents' Welfare Society</div>
+            <div style="display:inline-block; background:#1E4D31; color:#fff; font-size:12px; font-weight:800; padding:4px 16px; border-radius:20px; margin-top:12px; text-transform:uppercase; letter-spacing:1px;">OFFICIAL CIRCULAR</div>
+          </div>
+          
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:#4B5563; margin-bottom:20px; font-weight:600; background:#F8FAFC; padding:10px 14px; border-radius:8px;">
+            <div>Ref No: <strong>${esc(c.ref_no || 'MG/RWA/CIRC/2026')}</strong></div>
+            <div>Effective: <strong>${esc(c.effective_date || '2026-08-15')}</strong></div>
+          </div>
+
+          <div style="background:#F4F5EC; border-left:5px solid #1E4D31; padding:16px 20px; border-radius:8px; margin-bottom:24px;">
+            <h3 style="margin:0 0 6px; color:#1E4D31; font-size:20px; font-weight:800;">${esc(c.title || 'Official Society Directive')}</h3>
+            <div style="font-size:13px; color:#374151; font-weight:600;">Category: <span style="background:#E9F4EE; color:#1E4D31; padding:2px 8px; border-radius:6px;">${esc(c.category || 'Rules & Governance')}</span></div>
+          </div>
+
+          <div style="margin-bottom:28px; font-size:14px; color:#374151; line-height:1.6;">
+            <p><strong>Dear Residents,</strong></p>
+            <p>${esc(c.subject || c.content || 'Please refer to society bye-laws for full compliance.')}</p>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; padding-top:16px;">
+            <div style="text-align:right; background:#F8FAFC; padding:12px 20px; border-radius:10px; border:1px solid #E2E8F0;">
+              <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#6B7280; letter-spacing:0.5px;">ISSUED BY</div>
+              <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Managing Committee')}</div>
+              <div style="font-size:11px; color:#6B7280; font-weight:600;">Society RWA</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function openCircularViewerById(id) {
       const c = currentResidentCircularsCached.find(x => String(x.id) === String(id));
       if (c) openCircularViewer(c);
@@ -1751,48 +1856,7 @@
     function openCircularViewer(c) {
       document.getElementById('docModalTitle').innerHTML = `<i class="fa-solid fa-file-pdf" style="color:#DC2626;"></i> ${esc(c.title || 'Official Circular Document')}`;
       const container = document.getElementById('docViewerContainer');
-      const url = c.file_url || '';
-      
-      if (url && url !== '#' && url.length > 20) {
-        if (url.startsWith('data:image') || url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.png') || url.endsWith('.webp')) {
-          container.innerHTML = `<div style="padding:16px; text-align:center;"><img src="${url}" style="max-width:100%; max-height:550px; border-radius:8px; border:1px solid #ccc;"></div>`;
-        } else {
-          container.innerHTML = `<iframe src="${url}" style="width:100%; height:550px; border:none;"></iframe>`;
-        }
-      } else {
-        container.innerHTML = `
-          <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
-            <div style="text-align:center; border-bottom:2px solid #E0E5E1; padding-bottom:18px; margin-bottom:22px;">
-              <div style="font-size:24px; font-weight:900; color:#1E4D31; letter-spacing:-0.5px;">MAHINDRA GARDENS</div>
-              <div style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px; margin-top:2px;">Residents' Welfare Society</div>
-              <div style="display:inline-block; background:#1E4D31; color:#fff; font-size:12px; font-weight:800; padding:4px 16px; border-radius:20px; margin-top:12px; text-transform:uppercase; letter-spacing:1px;">OFFICIAL CIRCULAR</div>
-            </div>
-            
-            <div style="display:flex; justify-content:space-between; font-size:12px; color:#4B5563; margin-bottom:20px; font-weight:600; background:#F8FAFC; padding:10px 14px; border-radius:8px;">
-              <div>Ref No: <strong>${esc(c.ref_no || 'MG/RWA/CIRC/2026')}</strong></div>
-              <div>Effective: <strong>${esc(c.effective_date || '2026-08-15')}</strong></div>
-            </div>
-
-            <div style="background:#F4F5EC; border-left:5px solid #1E4D31; padding:16px 20px; border-radius:8px; margin-bottom:24px;">
-              <h3 style="margin:0 0 6px; color:#1E4D31; font-size:20px; font-weight:800;">${esc(c.title || 'Official Society Directive')}</h3>
-              <div style="font-size:13px; color:#374151; font-weight:600;">Category: <span style="background:#E9F4EE; color:#1E4D31; padding:2px 8px; border-radius:6px;">${esc(c.category || 'Rules & Governance')}</span></div>
-            </div>
-
-            <div style="margin-bottom:28px; font-size:14px; color:#374151; line-height:1.6;">
-              <p><strong>Dear Residents,</strong></p>
-              <p>${esc(c.subject || c.content || 'Please refer to society bye-laws for full compliance.')}</p>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; padding-top:16px;">
-              <div style="text-align:right; background:#F8FAFC; padding:12px 20px; border-radius:10px; border:1px solid #E2E8F0;">
-                <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#6B7280; letter-spacing:0.5px;">ISSUED BY</div>
-                <div style="font-size:15px; font-weight:800; color:#1E4D31; margin-top:2px;">${esc(c.posted_by || 'Managing Committee')}</div>
-                <div style="font-size:11px; color:#6B7280; font-weight:600;">Society RWA</div>
-              </div>
-            </div>
-          </div>
-        `;
-      }
+      renderDocumentInContainer(container, c);
       openModal('docModal');
     }
 
