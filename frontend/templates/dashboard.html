@@ -996,6 +996,9 @@
         if (cycle !== 'all') histUrl += '&billing_cycle=' + cycle;
         if (status !== 'all') histUrl += '&status=' + status;
 
+        const r2 = await fetch(histUrl);
+        const all = await r2.json();
+
         window.maintenanceRecordsMap = window.maintenanceRecordsMap || {};
         window.allResidentMaintenanceList = all;
         all.forEach(m => { window.maintenanceRecordsMap[String(m.id)] = m; });
