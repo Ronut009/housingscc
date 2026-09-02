@@ -1747,36 +1747,38 @@
       let url = (c.file_url || '').trim();
 
       // Case 1: Base64 PDF Data URL -> Convert to Blob URL for 100% iframe compatibility
-      if (url.startsWith('data:application/pdf') || (url.startsWith('data:') && url.includes('pdf'))) {
+      if (url && (url.startsWith('data:application/pdf') || url.startsWith('data:pdf') || (url.startsWith('data:') && url.includes('pdf')))) {
         try {
-          const parts = url.split(',');
-          const mimeMatch = parts[0].match(/:(.*?);/);
-          const mime = mimeMatch ? mimeMatch[1] : 'application/pdf';
-          const bstr = atob(parts[1]);
-          let n = bstr.length;
-          const u8arr = new Uint8Array(n);
-          while (n--) {
-            u8arr[n] = bstr.charCodeAt(n);
-          }
-          const blob = new Blob([u8arr], { type: mime });
-          const blobUrl = URL.createObjectURL(blob);
+          const base64Index = url.indexOf('base64,');
+          if (base64Index !== -1) {
+            const base64Str = url.substring(base64Index + 7).replace(/\s/g, '');
+            const bstr = atob(base64Str);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+              u8arr[n] = bstr.charCodeAt(n);
+            }
+            const blob = new Blob([u8arr], { type: 'application/pdf' });
+            const blobUrl = URL.createObjectURL(blob);
 
-          container.innerHTML = `
-            <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
-              <div style="width:100%; background:#1E4D31; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
-                <span><i class="fa-solid fa-file-pdf" style="color:#D99B26;"></i> ${esc(c.file_name || 'Official_Circular.pdf')}</span>
-                <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" target="_blank" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 14px; border-radius:4px; font-weight:700; font-size:12px;">
-                  <i class="fa-solid fa-download"></i> Open / Download PDF
-                </a>
+            container.innerHTML = `
+              <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+                <div style="width:100%; background:#1E4D31; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+                  <span><i class="fa-solid fa-file-pdf" style="color:#D99B26;"></i> ${esc(c.file_name || 'Official_Circular.pdf')}</span>
+                  <div style="display:flex; gap:8px;">
+                    <a href="${blobUrl}" target="_blank" style="color:#fff; text-decoration:none; background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:4px; font-weight:700; font-size:12px;">
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Fullscreen
+                    </a>
+                    <a href="${blobUrl}" download="${esc(c.file_name || 'Official_Circular.pdf')}" style="color:#fff; text-decoration:none; background:#D99B26; padding:4px 12px; border-radius:4px; font-weight:700; font-size:12px;">
+                      <i class="fa-solid fa-download"></i> Download PDF
+                    </a>
+                  </div>
+                </div>
+                <iframe src="${blobUrl}" style="width:100%; height:550px; border:none;"></iframe>
               </div>
-              <object data="${blobUrl}" type="application/pdf" style="width:100%; height:550px; border:none;">
-                <iframe src="${blobUrl}" style="width:100%; height:550px; border:none;">
-                  <p>Your browser cannot display inline PDFs. <a href="${blobUrl}" target="_blank">Click here to download PDF</a>.</p>
-                </iframe>
-              </object>
-            </div>
-          `;
-          return;
+            `;
+            return;
+          }
         } catch (e) {
           console.error("Error decoding base64 PDF:", e);
         }
@@ -1797,7 +1799,7 @@
         return;
       }
 
-      // Case 3: Standard PDF URL or External HTTP URL
+      // Case 3: Standard HTTP URL
       if (url && url !== '#' && !url.startsWith('blob:') && url.length > 10) {
         container.innerHTML = `
           <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
@@ -1813,7 +1815,7 @@
         return;
       }
 
-      // Case 4: Formatted Official Letterhead Directive
+      // Case 4: Formatted Official Letterhead Directive (Fallback for text circulars or missing PDF)
       container.innerHTML = `
         <div style="background:#fff; width:100%; max-width:680px; padding:36px 40px; border-radius:12px; border:2px solid #1E4D31; box-shadow:0 10px 30px rgba(0,0,0,0.08); font-family:'Inter', sans-serif;">
           <div style="text-align:center; border-bottom:2px solid #E0E5E1; padding-bottom:18px; margin-bottom:22px;">
@@ -1834,7 +1836,7 @@
 
           <div style="margin-bottom:28px; font-size:14px; color:#374151; line-height:1.6;">
             <p><strong>Dear Residents,</strong></p>
-            <p>${esc(c.subject || c.content || 'Please refer to society bye-laws for full compliance.')}</p>
+            <p>${esc(c.subject || c.content || 'Please refer to society directives for details.')}</p>
           </div>
 
           <div style="display:flex; justify-content:flex-end; border-top:1px solid #E5E7EB; padding-top:16px;">
