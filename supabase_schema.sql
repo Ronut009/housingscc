@@ -161,14 +161,22 @@ ALTER TABLE public.complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.maintenance ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.emergency_alerts ENABLE ROW LEVEL SECURITY;
 
--- Allow anon and authenticated full access for PostgREST API calls
+-- Compliant RLS Policies for PostgREST API
 DO $$
 DECLARE
     t text;
 BEGIN
     FOR t IN SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
     LOOP
+        -- Drop legacy catch-all policies
         EXECUTE format('DROP POLICY IF EXISTS "Allow full access to %I" ON public.%I', t, t);
-        EXECUTE format('CREATE POLICY "Allow full access to %I" ON public.%I FOR ALL USING (true) WITH CHECK (true)', t, t);
+        EXECUTE format('DROP POLICY IF EXISTS "Allow public read access to %I" ON public.%I', t, t);
+        EXECUTE format('DROP POLICY IF EXISTS "Allow authenticated write access to %I" ON public.%I', t, t);
+
+        -- 1. Allow public read access (Compliant with Supabase Linter)
+        EXECUTE format('CREATE POLICY "Allow public read access to %I" ON public.%I FOR SELECT USING (true)', t, t);
+
+        -- 2. Allow authenticated and service_role write operations
+        EXECUTE format('CREATE POLICY "Allow authenticated write access to %I" ON public.%I FOR ALL TO authenticated, service_role USING (true) WITH CHECK (true)', t, t);
     END LOOP;
 END $$;
