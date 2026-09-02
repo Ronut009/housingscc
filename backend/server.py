@@ -1799,12 +1799,12 @@ def get_maintenance():
     enriched = [_enrich_maintenance_record(m, users, residents) for m in records]
 
     if user_id:
-        target_u = users.get(user_id) or users.get(int(user_id) if str(user_id).isdigit() else None)
+        target_u = users.get(user_id) or users.get(int(user_id) if user_id.isdigit() else None)
         target_res = residents.get(user_id) or (residents.get(target_u['id']) if target_u else None)
         target_flat = str(target_res.get('flat_number', '') if target_res else (target_u.get('flat_number', '') if target_u else '')).strip()
 
         def is_match(m):
-            if str(m.get('user_id', '')) == str(user_id):
+            if str(m.get('user_id', '')) == user_id:
                 return True
             if target_u and str(m.get('user_id', '')) == str(target_u.get('id', '')):
                 return True
@@ -1840,12 +1840,12 @@ def get_current_maintenance():
     users = {u['id']: u for u in _load('users')}
     residents = {r['user_id']: r for r in _load('residents')}
     
-    target_u = users.get(user_id) or users.get(int(user_id) if str(user_id).isdigit() else None)
+    target_u = users.get(user_id) or users.get(int(user_id) if user_id.isdigit() else None)
     target_res = residents.get(user_id) or (residents.get(target_u['id']) if target_u else None)
     target_flat = str(target_res.get('flat_number', '') if target_res else (target_u.get('flat_number', '') if target_u else '')).strip()
 
     def is_match(m):
-        if str(m.get('user_id', '')) == str(user_id):
+        if str(m.get('user_id', '')) == user_id:
             return True
         if target_u and str(m.get('user_id', '')) == str(target_u.get('id', '')):
             return True
@@ -2081,7 +2081,7 @@ def create_payment_order():
     if amount_in_rs <= 0:
         return jsonify({'ok': False, 'error': 'Invalid payment amount.'}), 400
 
-    amount_in_paise = int(round(amount_in_rs * 100))
+    amount_in_paise = round(amount_in_rs * 100)
 
     # Prefill resident details
     user_id = str(target.get('user_id', ''))
