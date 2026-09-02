@@ -554,7 +554,7 @@
     <div class="modal" style="max-width: 640px; padding: 24px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="margin:0;">Society Maintenance Statement</h3>
-        <button class="modal-close" id="invoiceClose" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
+        <button class="modal-close" id="invoiceClose" onclick="closeModal('invoiceModal')" style="position:static; background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
       </div>
 
       <!-- PDF Printable Element Target -->
@@ -574,8 +574,8 @@
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-        <button class="btn-print" id="invoicePrint" style="padding:10px 16px; border-radius:8px; border:1px solid #ccc; background:#fff; font-weight:600; cursor:pointer;">Print Statement</button>
-        <button class="btn-download" id="invoiceDownload" style="padding:10px 16px; border-radius:8px; border:none; background:#1E4D31; color:#fff; font-weight:700; cursor:pointer;">Download PDF</button>
+        <button class="btn-print" id="invoicePrint" onclick="window.print()" style="padding:10px 16px; border-radius:8px; border:1px solid #ccc; background:#fff; font-weight:600; cursor:pointer;">Print Statement</button>
+        <button class="btn-download" id="invoiceDownload" onclick="downloadInvoicePDF()" style="padding:10px 16px; border-radius:8px; border:none; background:#1E4D31; color:#fff; font-weight:700; cursor:pointer;">Download PDF</button>
       </div>
     </div>
   <!-- Quick View Receipt Modal (Post-Payment & Paid History) -->
@@ -1203,17 +1203,26 @@
 
     function showCurrentInvoice() {
       if (currentMaintenanceRecord) {
-        showInvoice(currentMaintenanceRecord);
+        if (currentMaintenanceRecord.status === 'paid') {
+          viewQuickReceipt(currentMaintenanceRecord);
+        } else {
+          showInvoice(currentMaintenanceRecord);
+        }
       } else if (window.maintenanceRecordsMap && Object.keys(window.maintenanceRecordsMap).length) {
         const firstRec = Object.values(window.maintenanceRecordsMap)[0];
-        showInvoice(firstRec);
+        if (firstRec.status === 'paid') {
+          viewQuickReceipt(firstRec);
+        } else {
+          showInvoice(firstRec);
+        }
       } else {
         alert('No maintenance statement available currently.');
       }
     }
 
     function showInvoice(m) {
-      if (m && m.status === 'paid') {
+      if (!m) return;
+      if (m.status === 'paid') {
         viewQuickReceipt(m);
         return;
       }
@@ -1231,8 +1240,8 @@
       document.getElementById('invBadge').style.color = '#92400E';
       document.getElementById('invNo').textContent = 'INV-' + m.year + '-' + m.id;
 
-      // Hide PDF receipt download on unpaid statement
-      document.getElementById('invoiceDownload').style.display = 'none';
+      const dlBtn = document.getElementById('invoiceDownload');
+      if (dlBtn) dlBtn.style.display = 'inline-block';
 
       let bd = m.breakdown;
       if (typeof bd === 'string') {
@@ -1256,8 +1265,8 @@
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#FAFBF9; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:12px; border:1px solid #E0E1D8;">
           <div>
-            <div><strong>Resident:</strong> ${esc(m.name || user.name)}</div>
-            <div style="margin-top:2px;"><strong>Flat Number:</strong> ${m.flat_number || '-'}</div>
+            <div><strong>Resident:</strong> ${esc(m.name || (user ? user.name : 'Resident'))}</div>
+            <div style="margin-top:2px;"><strong>Flat Number:</strong> ${m.flat_number || m.flat || '-'}</div>
             <div style="margin-top:2px;"><strong>Flat Type:</strong> ${m.flat_type || '2 BHK'}</div>
           </div>
           <div>
@@ -1288,19 +1297,39 @@
           </tfoot>
         </table>
 
-        <div style="background:#E9F4EE; padding:12px 16px; border-radius:8px; border:1px solid #C4E3D2; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="background:#FEF3C7; padding:12px 16px; border-radius:8px; border:1px solid #FDE68A; font-size:12px; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <div><strong>Payment Mode:</strong> Netbanking</div>
-            ${(m.transaction_id && !m.transaction_id.startsWith('TXN')) ? `<div style="margin-top:2px;"><strong>Transaction ID:</strong> ${m.transaction_id}</div>` : ''}
-            ${m.paid_date ? `<div style="margin-top:2px;"><strong>Paid On:</strong> ${m.paid_date}</div>` : ''}
-
+            <div><strong>Payment Status:</strong> Pending Settlement</div>
+            <div style="margin-top:2px; color:#92400E;">Please pay on or before <strong>${m.due_date || 'Due Date'}</strong> to avoid penalties.</div>
           </div>
-          <div style="font-weight:700; color:${m.status === 'paid' ? '#1E4D31' : '#B91C1C'}; text-transform:uppercase;">
-            ${m.status === 'paid' ? '✓ Paid & Settled' : '⌛ Payment Pending'}
+          <div style="font-weight:700; color:#B91C1C; text-transform:uppercase;">
+            ⌛ Payment Pending
           </div>
         </div>
       `;
-      document.getElementById('invoiceModal').classList.add('show');
+
+      const invModal = document.getElementById('invoiceModal');
+      if (invModal) {
+        invModal.classList.add('show');
+        invModal.style.display = 'flex';
+      }
+    }
+
+    function downloadInvoicePDF() {
+      const element = document.getElementById('printableInvoice');
+      const invNo = document.getElementById('invNo')?.textContent || 'Statement';
+      const opt = {
+        margin:       10,
+        filename:     `Statement_${invNo}_MahindraGardens.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      if (window.html2pdf) {
+        html2pdf().set(opt).from(element).save();
+      } else {
+        alert('PDF generator library is ready. Try again in a moment.');
+      }
     }
 
     // Pay Online Razorpay Gateway Modal Logic
