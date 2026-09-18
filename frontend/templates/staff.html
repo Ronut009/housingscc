@@ -9,8 +9,129 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- QRCode.js for Gate Pass rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   
   <style>
+    /* Visitor Management Custom Styling */
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2E7D32;
+      box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.7);
+      animation: pulseGreen 1.8s infinite;
+      margin-right: 6px;
+    }
+    @keyframes pulseGreen {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(46, 125, 50, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(46, 125, 50, 0); }
+    }
+    .badge-pre_approved { background: #FFF8E1; color: #B78103; border: 1px solid #FFE082; }
+    .badge-inside { background: #E8F5E9; color: #1E4D31; border: 1px solid #A5D6A7; font-weight: 800; }
+    .badge-checked_out { background: #ECEFF1; color: #455A64; border: 1px solid #CFD8DC; }
+    .badge-denied { background: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2; }
+
+    .pass-badge {
+      font-family: monospace;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: #E8EFEA;
+      color: #1E4D31;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px dashed #519E73;
+      display: inline-block;
+    }
+
+    .visitor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .visitor-card {
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .visitor-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: #519E73;
+    }
+    .visitor-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .visitor-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      background: #FAFBF9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #F0F2F0;
+    }
+    .visitor-meta div {
+      display: flex;
+      flex-direction: column;
+    }
+    .visitor-meta span.lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+    .visitor-meta span.val {
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-top: 2px;
+    }
+
+    /* Printable Gate Pass Modal Styling */
+    .gate-pass-ticket {
+      background: #fff;
+      border: 2px solid #1E4D31;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      margin: 10px auto;
+      max-width: 400px;
+    }
+    .gate-pass-top {
+      background: #1E4D31;
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    .gate-pass-body {
+      padding: 20px;
+      text-align: center;
+    }
+    .gate-pass-qr {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    .gate-pass-qr img, .gate-pass-qr canvas {
+      border: 6px solid #FAFBF9;
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+    }
     :root {
       --primary: #1E4D31; /* Mahindra Gardens Brand Green */
       --primary-hover: #163C25;
@@ -627,6 +748,7 @@
       <!-- Nav tabs -->
       <div class="nav-tabs">
         <button class="nav-tab active" data-page="issues"><i class="fa-solid fa-circle-exclamation"></i> Ongoing Issues</button>
+        <button class="nav-tab" data-page="visitors"><i class="fa-solid fa-id-badge"></i> Visitor Management</button>
         <button class="nav-tab" data-page="residents"><i class="fa-solid fa-house-user"></i> Residents</button>
         <button class="nav-tab" data-page="maintenance"><i class="fa-solid fa-receipt"></i> Maintenance</button>
       </div>
@@ -770,6 +892,115 @@
             </table>
           </div>
         </div>
+      <!-- ── PAGE: VISITORS ──────────────────────────────────────────────── -->
+      <div class="page" id="page-visitors">
+        <div class="page-header">
+          <div class="page-header-text">
+            <h1><i class="fa-solid fa-id-badge"></i> Visitor Management & Gate Security</h1>
+            <p>Verify gate passes, register on-the-spot walk-ins, and monitor active visitor traffic on campus</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-outline" onclick="loadStaffVisitors()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+            <button class="btn" onclick="openWalkinModal()"><i class="fa-solid fa-user-plus"></i> + Log Walk-In Visitor</button>
+          </div>
+        </div>
+
+        <div class="message" id="visitorMsg"></div>
+
+        <!-- KPI Metrics summary -->
+        <div class="mt-summary" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 20px;">
+          <div class="mt-summary-item" style="border-left: 4px solid #2E7D32;">
+            <div class="mt-summary-num" style="color: #2E7D32;"><span class="pulse-dot"></span><span id="vStatInside">0</span></div>
+            <div class="mt-summary-label">Currently Inside</div>
+          </div>
+          <div class="mt-summary-item" style="border-left: 4px solid #3B82F6;">
+            <div class="mt-summary-num" style="color: #1D4ED8;" id="vStatToday">0</div>
+            <div class="mt-summary-label">Total Entries Today</div>
+          </div>
+          <div class="mt-summary-item" style="border-left: 4px solid #D9A74A;">
+            <div class="mt-summary-num" style="color: #B78103;" id="vStatExpected">0</div>
+            <div class="mt-summary-label">Pre-Approved Expected</div>
+          </div>
+          <div class="mt-summary-item" style="border-left: 4px solid #78909C;">
+            <div class="mt-summary-num" style="color: #546E7A;" id="vStatOut">0</div>
+            <div class="mt-summary-label">Checked Out Today</div>
+          </div>
+        </div>
+
+        <!-- Quick Gate Pass Verification Box -->
+        <div class="card" style="margin-bottom: 24px; border: 1.5px solid rgba(30,77,49,0.25); background: linear-gradient(180deg, #FFFFFF 0%, #F8FAF9 100%); padding: 22px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+            <h3 style="font-size:16px; font-weight:800; color:var(--primary); display:flex; align-items:center; gap:8px;">
+              <i class="fa-solid fa-qrcode"></i> Quick Security Pass Verification
+            </h3>
+            <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Instant Pass Code / Mobile lookup</span>
+          </div>
+          <div style="display:flex; gap:12px;">
+            <div style="position:relative; flex:1;">
+              <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted);"></i>
+              <input type="text" id="passCodeVerifyInput" class="form-control" placeholder="Enter Gate Pass Code (e.g. GP-582914) or Visitor Mobile Number..." style="width:100%; padding:12px 14px 12px 40px; border-radius:10px; border:1px solid var(--border-light); font-size:14px; font-weight:600; font-family:monospace;" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyGatePass();}">
+            </div>
+            <button class="btn" style="padding:12px 24px; font-weight:700;" onclick="verifyGatePass()"><i class="fa-solid fa-shield-check"></i> Verify Pass</button>
+          </div>
+
+          <!-- Quick Verification Result Card (Dynamic) -->
+          <div id="quickVerifyResult" style="display:none; margin-top:16px; padding:18px; background:#fff; border-radius:12px; border:1.5px solid #519E73; animation: fadeIn 0.3s ease;">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Section: Currently Inside Visitors -->
+        <div style="margin-bottom: 28px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="font-size:16px; font-weight:800; color:var(--text-dark); display:flex; align-items:center; gap:8px;">
+              <span class="pulse-dot"></span> Active Visitors on Campus (<span id="activeCountBadge">0</span>)
+            </h3>
+            <span style="font-size:12px; color:var(--text-muted);">Real-time log of visitors currently inside society premises</span>
+          </div>
+          <div id="activeVisitorsContainer" class="visitor-grid">
+            <!-- Active visitor cards populated by JS -->
+          </div>
+        </div>
+
+        <!-- Section: Visitor Log & History -->
+        <div class="card">
+          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Visitor History Log</h3>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="visitorSearchInput" placeholder="Search name, phone, flat, vehicle..." class="form-control" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:12px; width:220px;" oninput="filterVisitorTable()">
+              <select id="visitorStatusFilter" class="form-control" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:12px;" onchange="filterVisitorTable()">
+                <option value="all">All Statuses</option>
+                <option value="inside">Currently Inside</option>
+                <option value="pre_approved">Pre-Approved</option>
+                <option value="checked_out">Checked Out</option>
+              </select>
+              <select id="visitorDateFilter" class="form-control" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:12px;" onchange="filterVisitorTable()">
+                <option value="all">All Dates</option>
+                <option value="today" selected>Today Only</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pass Code</th>
+                  <th>Visitor & Contact</th>
+                  <th>Purpose</th>
+                  <th>Visiting Flat & Host</th>
+                  <th>Vehicle No</th>
+                  <th>In-Time</th>
+                  <th>Out-Time</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="visitorHistoryTable">
+                <tr><td colspan="9" class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading visitor log...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -846,6 +1077,130 @@
         </div>
       </form>
     </div>
+  <!-- Log Walk-In Visitor Modal -->
+  <div class="modal-overlay" id="walkinModal">
+    <div class="modal" style="max-width: 520px;">
+      <h3><i class="fa-solid fa-user-plus"></i> Log Walk-In Visitor Entry</h3>
+      <form id="walkinForm" onsubmit="submitWalkinVisitor(event)">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Visitor Full Name *</label>
+            <input type="text" id="walkinName" class="form-control" placeholder="e.g. Rajesh Sharma" required style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Mobile Number *</label>
+            <input type="tel" id="walkinPhone" class="form-control" placeholder="+91 98765 43210" required style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Purpose of Visit *</label>
+            <select id="walkinPurpose" class="form-control" required style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+              <option value="Guest">Guest / Friend</option>
+              <option value="Delivery">Delivery (Amazon, Swiggy, etc.)</option>
+              <option value="Cab / Taxi">Cab / Taxi Pickup/Drop</option>
+              <option value="Home Service / Repair">Home Service / Technician</option>
+              <option value="Housekeeping / Maid">Housekeeping / Staff</option>
+              <option value="Other">Other Official / Personal</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Number of Persons</label>
+            <input type="number" id="walkinCount" class="form-control" min="1" value="1" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Destination Flat No. *</label>
+            <input type="text" id="walkinFlat" class="form-control" placeholder="e.g. 101, A-204" required oninput="lookupResidentForFlat(this.value)" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Resident / Host Name</label>
+            <input type="text" id="walkinHostName" class="form-control" placeholder="Auto-filled or manual" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Vehicle Number (Optional)</label>
+            <input type="text" id="walkinVehicle" class="form-control" placeholder="e.g. MH 02 AB 1234" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px; text-transform:uppercase;">
+          </div>
+          <div>
+            <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Entry Gate</label>
+            <select id="walkinGate" class="form-control" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+              <option value="Main Gate">Main Gate (North)</option>
+              <option value="Gate 2 (Deliveries)">Gate 2 (Service / Deliveries)</option>
+              <option value="South Gate">South Gate</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px; font-weight:700; color:var(--text-dark); display:block; margin-bottom:4px;">Remarks / Notes</label>
+          <input type="text" id="walkinNotes" class="form-control" placeholder="e.g. Carrying toolkit, 2 packages..." style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-light); font-size:13px;">
+        </div>
+
+        <div style="background: #E8F5E9; padding: 10px 14px; border-radius: 8px; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" id="walkinAutoCheckin" checked style="width:18px; height:18px; accent-color:#1E4D31;">
+          <label for="walkinAutoCheckin" style="font-size: 13px; font-weight: 700; color: #1E4D31; cursor: pointer;">
+            Confirm Entry Immediately (Check-In at Gate Now)
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('walkinModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitWalkinBtn"><i class="fa-solid fa-id-badge"></i> Issue Pass & Check In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Digital Gate Pass Ticket Modal -->
+  <div class="modal-overlay" id="gatePassModal">
+    <div class="modal" style="max-width: 440px; padding: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+        <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--primary);"><i class="fa-solid fa-id-card"></i> Gate Pass Badge</h3>
+        <button type="button" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-muted);" onclick="closeModal('gatePassModal')">&times;</button>
+      </div>
+      
+      <div class="gate-pass-ticket" id="printablePassContent">
+        <div class="gate-pass-top">
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.9;">Mahindra Gardens Society</div>
+          <div style="font-size: 18px; font-weight: 800; margin-top: 4px;">VISITOR GATE PASS</div>
+          <div style="font-size: 11px; margin-top: 2px; opacity: 0.85;" id="gpPassDate">Valid Today</div>
+        </div>
+        <div class="gate-pass-body">
+          <div style="margin-bottom: 8px;">
+            <span class="pass-badge" style="font-size: 20px; padding: 6px 16px;" id="gpPassCode">GP-000000</span>
+          </div>
+          <div style="margin-bottom: 6px;">
+            <span class="badge badge-inside" id="gpPassStatus">PRE-APPROVED</span>
+          </div>
+
+          <div class="gate-pass-qr" id="gpQrContainer">
+            <!-- QR code canvas/img injected here -->
+          </div>
+
+          <div style="font-size: 16px; font-weight: 800; color: var(--text-dark);" id="gpVisitorName">Visitor Name</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;" id="gpVisitorPhone">+91 00000 00000</div>
+
+          <div style="background: #FAFBF9; border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 14px; text-align: left; font-size: 12px; line-height: 1.6;">
+            <div><strong>Visiting:</strong> <span id="gpFlat">Flat 101, Block A</span></div>
+            <div><strong>Host Resident:</strong> <span id="gpHost">Resident Name</span></div>
+            <div><strong>Purpose:</strong> <span id="gpPurpose">Guest</span></div>
+            <div><strong>Vehicle:</strong> <span id="gpVehicle">None</span></div>
+            <div><strong>In-Time:</strong> <span id="gpInTime">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top: 16px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeModal('gatePassModal')">Close</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="printPassSlip()"><i class="fa-solid fa-print"></i> Print Pass</button>
+      </div>
+    </div>
   </div>
 
   <!-- ── SCRIPTS ─────────────────────────────────────────────────────── -->
@@ -882,6 +1237,8 @@
       loadComplaints('all'); 
       loadResidentsStaff(); 
       loadMaintenanceStaff();
+      loadStaffVisitors();
+      initStaffSSE();
     }
 
     // Toggle pages via tabs
@@ -891,6 +1248,7 @@
         a.classList.add('active');
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.getElementById('page-' + a.dataset.page).classList.add('active');
+        if (a.dataset.page === 'visitors') loadStaffVisitors();
       });
     });
 
@@ -1257,6 +1615,470 @@
       const d = document.createElement('div'); 
       d.textContent = s; 
       return d.innerHTML; 
+    }
+
+    // ── VISITOR MANAGEMENT CONTROLLERS ─────────────────────────────────
+    let staffVisitors = [];
+    let staffResidentsList = [];
+
+    async function loadStaffVisitors() {
+      try {
+        const res = await fetch(API + '/visitors');
+        const data = await res.json();
+        if (data.ok) {
+          staffVisitors = data.visitors || [];
+          
+          // Update KPI metrics
+          if (data.metrics) {
+            document.getElementById('vStatInside').textContent = data.metrics.currently_inside || 0;
+            document.getElementById('vStatToday').textContent = data.metrics.total_today || 0;
+            document.getElementById('vStatExpected').textContent = data.metrics.pre_approved || 0;
+            document.getElementById('vStatOut').textContent = data.metrics.checked_out_today || 0;
+            document.getElementById('activeCountBadge').textContent = data.metrics.currently_inside || 0;
+          }
+
+          renderActiveVisitors();
+          filterVisitorTable();
+        }
+      } catch (err) {
+        console.error('Error loading visitors:', err);
+      }
+    }
+
+    function renderActiveVisitors() {
+      const container = document.getElementById('activeVisitorsContainer');
+      const active = staffVisitors.filter(v => v.status === 'inside');
+
+      if (!active.length) {
+        container.innerHTML = `
+          <div style="grid-column: 1 / -1; background: #fff; padding: 36px; border-radius: 12px; border: 1px dashed var(--border-light); text-align: center; color: var(--text-muted);">
+            <i class="fa-solid fa-shield-halved" style="font-size: 32px; color: #A5D6A7; margin-bottom: 8px;"></i>
+            <p style="font-weight: 600; font-size: 14px; margin: 0; color: var(--text-dark);">No Visitors Currently Inside Campus</p>
+            <p style="font-size: 12px; margin-top: 4px;">All visitors have checked out or have not yet arrived.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = active.map(v => {
+        // Calculate duration inside
+        let elapsedStr = 'Just arrived';
+        if (v.in_time) {
+          const inDt = new Date(v.in_time.replace(' ', 'T'));
+          const diffMins = Math.floor((new Date() - inDt) / (1000 * 60));
+          if (diffMins > 0) {
+            const hrs = Math.floor(diffMins / 60);
+            const mins = diffMins % 60;
+            elapsedStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m inside`;
+          }
+        }
+
+        return `
+          <div class="visitor-card" style="border-top: 4px solid #2E7D32;">
+            <div>
+              <div class="visitor-card-header">
+                <div>
+                  <span class="pass-badge">${esc(v.pass_code || 'GP-000000')}</span>
+                  <h4 style="font-size: 16px; font-weight: 800; color: var(--text-dark); margin: 6px 0 2px 0;">${esc(v.visitor_name)}</h4>
+                  <div style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-phone"></i> ${esc(v.phone)}</div>
+                </div>
+                <span class="badge badge-inside"><span class="pulse-dot"></span>INSIDE</span>
+              </div>
+
+              <div class="visitor-meta">
+                <div>
+                  <span class="lbl">Visiting Flat</span>
+                  <span class="val" style="color:var(--primary); font-weight:700;">Flat ${esc(v.flat_number)} ${v.block ? '('+esc(v.block)+')' : ''}</span>
+                </div>
+                <div>
+                  <span class="lbl">Host Resident</span>
+                  <span class="val">${esc(v.resident_name || 'Resident')}</span>
+                </div>
+                <div>
+                  <span class="lbl">Purpose</span>
+                  <span class="val">${esc(v.purpose || 'Guest')}</span>
+                </div>
+                <div>
+                  <span class="lbl">Time Elapsed</span>
+                  <span class="val" style="color:#2E7D32; font-weight:700;"><i class="fa-solid fa-stopwatch"></i> ${elapsedStr}</span>
+                </div>
+              </div>
+              ${v.vehicle_number ? `<div style="font-size:11px; color:#555; margin-bottom:12px;"><i class="fa-solid fa-car"></i> Vehicle: <strong>${esc(v.vehicle_number)}</strong></div>` : ''}
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="btn btn-sm btn-outline" style="flex:1;" onclick="viewGatePass(${v.id})"><i class="fa-solid fa-id-card"></i> Pass</button>
+              <button class="btn btn-sm" style="flex:1.4; background:#C62828; color:#fff;" onclick="staffCheckout(${v.id})"><i class="fa-solid fa-right-from-bracket"></i> Check Out</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterVisitorTable() {
+      const q = (document.getElementById('visitorSearchInput')?.value || '').trim().toLowerCase();
+      const status = document.getElementById('visitorStatusFilter')?.value || 'all';
+      const dateFilter = document.getElementById('visitorDateFilter')?.value || 'today';
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      let filtered = staffVisitors.filter(v => {
+        const vDate = v.expected_date || (v.in_time ? v.in_time.slice(0, 10) : '');
+        if (dateFilter === 'today' && vDate !== todayStr) {
+          return false;
+        }
+        if (status !== 'all' && v.status !== status) {
+          return false;
+        }
+        if (q) {
+          const searchable = `${v.visitor_name||''} ${v.phone||''} ${v.pass_code||''} ${v.flat_number||''} ${v.vehicle_number||''} ${v.purpose||''} ${v.resident_name||''}`.toLowerCase();
+          if (!searchable.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('visitorHistoryTable');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state"><i class="fa-solid fa-id-badge"></i><p>No visitor records match the current filter.</p></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(v => {
+        const statusMap = {
+          'inside': '<span class="badge badge-inside"><span class="pulse-dot"></span>Inside</span>',
+          'pre_approved': '<span class="badge badge-pre_approved">Pre-Approved</span>',
+          'checked_out': '<span class="badge badge-checked_out">Checked Out</span>',
+          'denied': '<span class="badge badge-denied">Denied</span>'
+        };
+        const badgeHtml = statusMap[v.status] || `<span class="badge">${esc(v.status)}</span>`;
+
+        let actionBtns = `<button class="btn btn-sm btn-outline" onclick="viewGatePass(${v.id})" title="View Pass"><i class="fa-solid fa-id-card"></i></button>`;
+        if (v.status === 'pre_approved') {
+          actionBtns += ` <button class="btn btn-sm" style="background:#2E7D32; color:#fff;" onclick="staffCheckin(${v.id})" title="Check In Now"><i class="fa-solid fa-arrow-right-to-bracket"></i> In</button>`;
+        } else if (v.status === 'inside') {
+          actionBtns += ` <button class="btn btn-sm" style="background:#C62828; color:#fff;" onclick="staffCheckout(${v.id})" title="Check Out"><i class="fa-solid fa-right-from-bracket"></i> Out</button>`;
+        }
+
+        return `
+          <tr>
+            <td><span class="pass-badge">${esc(v.pass_code)}</span></td>
+            <td>
+              <strong>${esc(v.visitor_name)}</strong>
+              <div style="font-size:11px; color:var(--text-muted);">${esc(v.phone)}</div>
+            </td>
+            <td><span style="font-weight:600; font-size:12px;">${esc(v.purpose || 'Guest')}</span> ${v.visitor_count > 1 ? `<span style="font-size:11px; color:var(--text-muted);">(${v.visitor_count} persons)</span>` : ''}</td>
+            <td>
+              <strong style="color:var(--primary);">Flat ${esc(v.flat_number || '-')}</strong>
+              <div style="font-size:11px; color:var(--text-muted);">${esc(v.resident_name || '-')}</div>
+            </td>
+            <td style="font-family:monospace; font-size:12px;">${esc(v.vehicle_number || '-')}</td>
+            <td style="font-size:11px; color:var(--text-dark);">${v.in_time ? v.in_time.slice(11, 16) : '-'}</td>
+            <td style="font-size:11px; color:var(--text-muted);">${v.out_time ? v.out_time.slice(11, 16) : '-'}</td>
+            <td>${badgeHtml}</td>
+            <td class="actions">${actionBtns}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ── QUICK GATEPASS VERIFICATION ─────────────────────────────────────
+    async function verifyGatePass() {
+      const inp = document.getElementById('passCodeVerifyInput');
+      const val = (inp.value || '').trim();
+      const resBox = document.getElementById('quickVerifyResult');
+
+      if (!val) {
+        showMsg('visitorMsg', 'Please enter a Pass Code or Mobile Number to verify.', 'error');
+        inp.focus();
+        return;
+      }
+
+      resBox.style.display = 'block';
+      resBox.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Verifying pass code with security registry...</div>`;
+
+      try {
+        const res = await fetch(API + '/visitors/verify/' + encodeURIComponent(val));
+        const data = await res.json();
+
+        if (data.ok && data.visitor) {
+          const v = data.visitor;
+          const statusMap = {
+            'pre_approved': '<span class="badge badge-pre_approved" style="font-size:12px; padding:6px 14px;">STATUS: PRE-APPROVED</span>',
+            'inside': '<span class="badge badge-inside" style="font-size:12px; padding:6px 14px;"><span class="pulse-dot"></span>CURRENTLY INSIDE</span>',
+            'checked_out': '<span class="badge badge-checked_out" style="font-size:12px; padding:6px 14px;">ALREADY CHECKED OUT</span>'
+          };
+
+          let actionHtml = '';
+          if (v.status === 'pre_approved') {
+            actionHtml = `
+              <button class="btn" style="background:#2E7D32; color:#fff; padding:10px 22px; font-weight:800; font-size:14px;" onclick="staffCheckin(${v.id})">
+                <i class="fa-solid fa-circle-check"></i> CONFIRM CHECK-IN (ALLOW ENTRY)
+              </button>
+            `;
+          } else if (v.status === 'inside') {
+            actionHtml = `
+              <button class="btn" style="background:#C62828; color:#fff; padding:10px 22px; font-weight:800; font-size:14px;" onclick="staffCheckout(${v.id})">
+                <i class="fa-solid fa-right-from-bracket"></i> CONFIRM CHECK-OUT (EXIT CAMPUS)
+              </button>
+            `;
+          } else {
+            actionHtml = `<span style="font-size:13px; color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-circle-info"></i> This pass is already concluded.</span>`;
+          }
+
+          resBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="pass-badge" style="font-size:18px; padding:4px 14px;">${esc(v.pass_code)}</span>
+                  ${statusMap[v.status] || ''}
+                </div>
+                <h3 style="font-size:20px; font-weight:800; color:var(--text-dark); margin:8px 0 2px 0;">${esc(v.visitor_name)}</h3>
+                <div style="font-size:13px; color:var(--text-muted);"><i class="fa-solid fa-phone"></i> ${esc(v.phone)} &bull; Purpose: <strong>${esc(v.purpose)}</strong></div>
+              </div>
+              <div>${actionHtml}</div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-top:14px; background:#FAFBF9; padding:12px; border-radius:8px; border:1px solid var(--border-light); font-size:12px;">
+              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Destination Flat</span><div style="font-weight:700; color:var(--primary); font-size:14px;">Flat ${esc(v.flat_number)} ${v.block ? '('+esc(v.block)+')' : ''}</div></div>
+              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Host Resident</span><div style="font-weight:700;">${esc(v.resident_name || '-')}</div></div>
+              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Vehicle No.</span><div style="font-family:monospace; font-weight:700;">${esc(v.vehicle_number || 'None')}</div></div>
+              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Expected Date</span><div style="font-weight:600;">${esc(v.expected_date || 'Today')}</div></div>
+              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">In-Time</span><div style="font-weight:700; color:#2E7D32;">${esc(v.in_time || '--')}</div></div>
+            </div>
+          `;
+        } else {
+          resBox.innerHTML = `
+            <div style="text-align:center; padding:14px; color:#C62828; font-weight:600;">
+              <i class="fa-solid fa-triangle-exclamation" style="font-size:24px; margin-bottom:6px; display:block;"></i>
+              ${esc(data.error || 'No visitor record found matching code or phone.')}
+            </div>
+          `;
+        }
+      } catch (err) {
+        resBox.innerHTML = `<div style="text-align:center; padding:12px; color:#C62828;">Network error communicating with gate pass verification server.</div>`;
+      }
+    }
+
+    async function staffCheckin(vid) {
+      try {
+        const guardName = (user && user.name) ? user.name : 'Security Guard';
+        const res = await fetch(API + '/visitors/' + vid + '/check-in', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ verified_by: guardName })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg('visitorMsg', `✓ ${data.message || 'Visitor checked in successfully!'}`, 'success');
+          loadStaffVisitors();
+          // Also refresh the quick verify box if open
+          const quickInput = document.getElementById('passCodeVerifyInput');
+          if (quickInput && quickInput.value.trim()) {
+            verifyGatePass();
+          }
+        } else {
+          showMsg('visitorMsg', data.error || 'Check-in failed.', 'error');
+        }
+      } catch (err) {
+        showMsg('visitorMsg', 'Network error during check-in.', 'error');
+      }
+    }
+
+    async function staffCheckout(vid) {
+      if (!confirm('Confirm visitor check-out and campus exit?')) return;
+      try {
+        const res = await fetch(API + '/visitors/' + vid + '/check-out', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg('visitorMsg', `✓ ${data.message || 'Visitor checked out successfully!'}`, 'success');
+          loadStaffVisitors();
+          const quickInput = document.getElementById('passCodeVerifyInput');
+          if (quickInput && quickInput.value.trim()) {
+            verifyGatePass();
+          }
+        } else {
+          showMsg('visitorMsg', data.error || 'Check-out failed.', 'error');
+        }
+      } catch (err) {
+        showMsg('visitorMsg', 'Network error during check-out.', 'error');
+      }
+    }
+
+    // ── WALK-IN VISITOR LOGGING ─────────────────────────────────────────
+    function openWalkinModal() {
+      document.getElementById('walkinForm').reset();
+      document.getElementById('walkinAutoCheckin').checked = true;
+      openModal('walkinModal');
+      setTimeout(() => document.getElementById('walkinName').focus(), 100);
+    }
+
+    async function lookupResidentForFlat(flat) {
+      if (!flat || flat.length < 2) return;
+      try {
+        if (!staffResidentsList.length) {
+          const r = await fetch(API + '/residents');
+          staffResidentsList = await r.json();
+        }
+        const cleaned = flat.replace(/[^0-9a-zA-Z]/g, '').toLowerCase();
+        const match = staffResidentsList.find(res => {
+          const rFlat = String(res.flat_number || '').replace(/[^0-9a-zA-Z]/g, '').toLowerCase();
+          return rFlat === cleaned || rFlat.includes(cleaned);
+        });
+        if (match) {
+          document.getElementById('walkinHostName').value = match.name || '';
+        }
+      } catch (err) {
+        // Silent
+      }
+    }
+
+    async function submitWalkinVisitor(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitWalkinBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+
+      const payload = {
+        visitor_name: document.getElementById('walkinName').value.trim(),
+        phone: document.getElementById('walkinPhone').value.trim(),
+        purpose: document.getElementById('walkinPurpose').value,
+        visitor_count: parseInt(document.getElementById('walkinCount').value || '1', 10),
+        flat_number: document.getElementById('walkinFlat').value.trim(),
+        resident_name: document.getElementById('walkinHostName').value.trim(),
+        vehicle_number: document.getElementById('walkinVehicle').value.trim(),
+        entry_gate: document.getElementById('walkinGate').value,
+        notes: document.getElementById('walkinNotes').value.trim(),
+        auto_checkin: document.getElementById('walkinAutoCheckin').checked,
+        verified_by: (user && user.name) ? user.name : 'Security Guard'
+      };
+
+      try {
+        const res = await fetch(API + '/visitors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok && data.visitor) {
+          closeModal('walkinModal');
+          showMsg('visitorMsg', `✓ Gate Pass ${data.visitor.pass_code} generated for ${data.visitor.visitor_name}!`, 'success');
+          loadStaffVisitors();
+          viewGatePass(data.visitor.id);
+        } else {
+          alert(data.error || 'Failed to generate visitor pass.');
+        }
+      } catch (err) {
+        alert('Network error registering walk-in visitor.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-id-badge"></i> Issue Pass & Check In';
+      }
+    }
+
+    // ── DIGITAL PASS BADGE VIEW & PRINT ─────────────────────────────────
+    function viewGatePass(vid) {
+      const v = staffVisitors.find(x => String(x.id) === String(vid));
+      if (!v) return;
+
+      document.getElementById('gpPassCode').textContent = v.pass_code || 'GP-000000';
+      document.getElementById('gpVisitorName').textContent = v.visitor_name || 'Visitor';
+      document.getElementById('gpVisitorPhone').textContent = v.phone || '-';
+      document.getElementById('gpFlat').textContent = `Flat ${v.flat_number || '-'} ${v.block ? '('+v.block+')' : ''}`;
+      document.getElementById('gpHost').textContent = v.resident_name || '-';
+      document.getElementById('gpPurpose').textContent = v.purpose || 'Guest';
+      document.getElementById('gpVehicle').textContent = v.vehicle_number || 'None';
+      document.getElementById('gpInTime').textContent = v.in_time || 'Not checked-in yet';
+      document.getElementById('gpPassDate').textContent = `Date: ${v.expected_date || 'Today'}`;
+
+      const statusEl = document.getElementById('gpPassStatus');
+      statusEl.textContent = (v.status || 'pre_approved').toUpperCase().replace('_', ' ');
+      statusEl.className = 'badge ' + (v.status === 'inside' ? 'badge-inside' : v.status === 'pre_approved' ? 'badge-pre_approved' : 'badge-checked_out');
+
+      // Generate QR Code
+      const qrBox = document.getElementById('gpQrContainer');
+      qrBox.innerHTML = '';
+      const qrData = JSON.stringify({
+        pass: v.pass_code,
+        visitor: v.visitor_name,
+        flat: v.flat_number,
+        status: v.status
+      });
+
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(qrBox, {
+            text: qrData,
+            width: 140,
+            height: 140,
+            colorDark: '#1E4D31',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch {
+          qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrData)}" alt="QR Code">`;
+        }
+      } else {
+        qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrData)}" alt="QR Code">`;
+      }
+
+      openModal('gatePassModal');
+    }
+
+    function printPassSlip() {
+      const ticketHtml = document.getElementById('printablePassContent').innerHTML;
+      const w = window.open('', '_blank', 'width=450,height=600');
+      w.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Gate Pass Slip</title>
+          <style>
+            body { font-family: 'Inter', Arial, sans-serif; padding: 20px; text-align: center; margin: 0; }
+            .gate-pass-ticket { border: 2px solid #1E4D31; border-radius: 12px; padding: 16px; max-width: 360px; margin: 0 auto; }
+            .gate-pass-top { background: #1E4D31; color: #fff; padding: 12px; border-radius: 8px 8px 0 0; }
+            .pass-badge { font-size: 20px; font-weight: bold; font-family: monospace; padding: 6px; background: #E8EFEA; color: #1E4D31; display: inline-block; margin: 10px 0; }
+            .gate-pass-qr { margin: 12px 0; display: flex; justify-content: center; }
+            .gate-pass-qr img, .gate-pass-qr canvas { max-width: 130px; }
+            table { width: 100%; font-size: 12px; text-align: left; margin-top: 10px; }
+            td { padding: 4px 0; }
+          </style>
+        </head>
+        <body>
+          <div class="gate-pass-ticket">${ticketHtml}</div>
+          <script>
+            window.onload = function() { window.print(); window.close(); }
+          <\/script>
+        </body>
+        </html>
+      `);
+      w.document.close();
+    }
+
+    // ── REAL-TIME SSE STREAM ────────────────────────────────────────────
+    function initStaffSSE() {
+      try {
+        const evtSource = new EventSource(API + '/stream');
+        evtSource.onmessage = function(e) {
+          try {
+            const data = JSON.parse(e.data);
+            if (data.event === 'visitors') {
+              loadStaffVisitors();
+            } else if (data.event === 'complaint') {
+              loadComplaints('all');
+            } else if (data.event === 'maintenance') {
+              loadMaintenanceStaff();
+            }
+          } catch (err) {}
+        };
+        evtSource.onerror = function() {
+          evtSource.close();
+          setTimeout(initStaffSSE, 10000); // Reconnect after 10s
+        };
+      } catch (err) {
+        console.warn('SSE not initialized in staff portal:', err);
+      }
     }
 
     // Launch portal app

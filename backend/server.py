@@ -149,6 +149,14 @@ CIRCULAR_ALLOWED_COLUMNS = [
     'created_at', 'acknowledgements'
 ]
 
+VISITOR_ALLOWED_COLUMNS = [
+    'id', 'pass_code', 'visitor_name', 'phone', 'purpose',
+    'visitor_count', 'vehicle_number', 'flat_number', 'block',
+    'resident_name', 'resident_id', 'status', 'expected_date',
+    'expected_time', 'in_time', 'out_time', 'entry_gate',
+    'verified_by', 'photo_url', 'notes', 'created_at'
+]
+
 def _clean_record_for_db(name, record, is_update=False):
     if not isinstance(record, dict):
         return record
@@ -165,6 +173,11 @@ def _clean_record_for_db(name, record, is_update=False):
             return {k: v for k, v in clean_rec.items() if k in CIRCULAR_ALLOWED_COLUMNS}
         else:
             return {col: clean_rec.get(col, None) for col in CIRCULAR_ALLOWED_COLUMNS}
+    elif name == 'visitors':
+        if is_update:
+            return {k: v for k, v in record.items() if k in VISITOR_ALLOWED_COLUMNS}
+        else:
+            return {col: record.get(col, None) for col in VISITOR_ALLOWED_COLUMNS}
     return record
 
 
@@ -2440,10 +2453,270 @@ def razorpay_webhook():
     return jsonify({'ok': True, 'status': 'webhook processed'})
 
 
-@app.route('/')
+# ── Visitor Management Endpoints ──────────────────────────────────────────
 
+def _generate_pass_code():
+    import random
+    return f"GP-{random.randint(100000, 999999)}"
 
+@app.route('/api/visitors', methods=['GET'])
+def get_visitors():
+    records = _load('visitors')
+    flat = request.args.get('flat', '').strip().lower()
+    status = request.args.get('status', '').strip().lower()
+    date_filter = request.args.get('date', '').strip()
+    q = request.args.get('q', '').strip().lower()
 
+    filtered = []
+    today_str = datetime.datetime.now().strftime('%Y-%m-%d')
+
+    total_today = 0
+    currently_inside = 0
+    pre_approved = 0
+    checked_out_today = 0
+
+    for v in records:
+        v_date = v.get('expected_date') or (v.get('in_time') or '')[:10]
+        v_status = v.get('status', 'pre_approved')
+
+        # Compute summary metrics
+        if v_date == today_str or (v.get('in_time') and v['in_time'][:10] == today_str):
+            total_today += 1
+            if v_status == 'checked_out':
+                checked_out_today += 1
+
+        if v_status == 'inside':
+            currently_inside += 1
+        elif v_status == 'pre_approved':
+            if not v.get('expected_date') or v.get('expected_date') == today_str:
+                pre_approved += 1
+
+        # Apply filters
+        if flat:
+            flat_match = flat in str(v.get('flat_number', '')).lower() or flat in str(v.get('resident_name', '')).lower()
+            if not flat_match:
+                continue
+
+        if status and status != 'all':
+            if status == 'active':
+                if v_status != 'inside':
+                    continue
+            elif v_status != status:
+                continue
+
+        if date_filter:
+            if date_filter == 'today':
+                if v_date != today_str and (not v.get('in_time') or v['in_time'][:10] != today_str):
+                    continue
+            elif date_filter != v_date:
+                continue
+
+        if q:
+            searchable = f"{v.get('visitor_name','')} {v.get('phone','')} {v.get('pass_code','')} {v.get('vehicle_number','')} {v.get('flat_number','')} {v.get('purpose','')} {v.get('resident_name','')}".lower()
+            if q not in searchable:
+                continue
+
+        filtered.append(v)
+
+    # Add backward-compatible alias keys for seamless portal integration
+    for r in filtered:
+        r['name'] = r.get('visitor_name') or r.get('name') or ''
+        r['host_name'] = r.get('resident_name') or r.get('host_name') or ''
+        r['persons_count'] = r.get('visitor_count') or r.get('persons_count') or 1
+
+    # Sort descending by id
+    filtered.sort(key=lambda x: int(x.get('id', 0)) if str(x.get('id', 0)).isdigit() else 0, reverse=True)
+
+    metrics_obj = {
+        'currently_inside': currently_inside,
+        'total_today': total_today,
+        'pre_approved': pre_approved,
+        'checked_out_today': checked_out_today
+    }
+
+    return jsonify({
+        'ok': True,
+        'visitors': filtered,
+        'metrics': metrics_obj,
+        'summary': metrics_obj
+    })
+
+@app.route('/api/visitors', methods=['POST'])
+def create_visitor():
+    data = request.get_json() or {}
+    visitor_name = (data.get('visitor_name') or data.get('name') or '').strip()
+    phone = data.get('phone', '').strip()
+    flat_number = data.get('flat_number', '').strip()
+    resident_name = (data.get('resident_name') or data.get('host_name') or '').strip()
+    visitor_count = int(data.get('visitor_count') or data.get('persons_count') or 1)
+
+    if not visitor_name or not phone or not flat_number:
+        return jsonify({'ok': False, 'error': 'Visitor name, phone, and flat number are required.'}), 400
+
+    records = _load('visitors')
+    new_id = max([int(r.get('id', 0)) for r in records if str(r.get('id', 0)).isdigit()] + [0]) + 1
+    now_ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    today_dt = datetime.datetime.now().strftime('%Y-%m-%d')
+
+    auto_checkin = data.get('auto_checkin', False)
+    status = 'inside' if auto_checkin else data.get('status', 'pre_approved')
+    in_time = now_ts if auto_checkin else data.get('in_time', None)
+
+    pass_code = data.get('pass_code') or _generate_pass_code()
+
+    new_visitor = {
+        'id': new_id,
+        'pass_code': pass_code,
+        'visitor_name': visitor_name,
+        'name': visitor_name,
+        'phone': phone,
+        'purpose': data.get('purpose', 'Guest'),
+        'visitor_count': visitor_count,
+        'persons_count': visitor_count,
+        'vehicle_number': data.get('vehicle_number', '').strip().upper(),
+        'flat_number': flat_number,
+        'block': data.get('block', '').strip().upper(),
+        'resident_name': resident_name,
+        'host_name': resident_name,
+        'resident_id': str(data.get('resident_id', '')),
+        'status': status,
+        'expected_date': data.get('expected_date') or today_dt,
+        'expected_time': data.get('expected_time') or datetime.datetime.now().strftime('%H:%M'),
+        'in_time': in_time,
+        'out_time': None,
+        'entry_gate': data.get('entry_gate', 'Main Gate'),
+        'verified_by': data.get('verified_by', 'Security'),
+        'photo_url': data.get('photo_url', ''),
+        'notes': data.get('notes', '').strip(),
+        'created_at': now_ts
+    }
+
+    _insert_item('visitors', new_visitor)
+    notify_listeners('visitors', new_visitor)
+
+    resp = dict(new_visitor)
+    resp['ok'] = True
+    resp['message'] = 'Visitor gate pass created successfully!'
+    resp['visitor'] = new_visitor
+
+    return jsonify(resp), 201
+
+@app.route('/api/visitors/verify/<pass_code>', methods=['GET'])
+def verify_visitor_pass(pass_code):
+    code_cleaned = pass_code.strip().upper()
+    records = _load('visitors')
+    target = None
+    for v in records:
+        if str(v.get('pass_code', '')).upper() == code_cleaned or str(v.get('phone', '')).strip() == code_cleaned:
+            target = v
+            break
+
+    if not target:
+        return jsonify({'ok': False, 'error': f'No gate pass found matching "{pass_code}".'}), 404
+
+    target['name'] = target.get('visitor_name') or target.get('name') or ''
+    target['host_name'] = target.get('resident_name') or target.get('host_name') or ''
+    target['persons_count'] = target.get('visitor_count') or target.get('persons_count') or 1
+
+    resp = dict(target)
+    resp['ok'] = True
+    resp['visitor'] = target
+    return jsonify(resp)
+
+@app.route('/api/visitors/<vid>/check-in', methods=['POST'])
+def checkin_visitor(vid):
+    records = _load('visitors')
+    target = None
+    for v in records:
+        if str(v.get('id')) == str(vid) or str(v.get('pass_code', '')).upper() == str(vid).upper():
+            target = v
+            break
+
+    if not target:
+        return jsonify({'ok': False, 'error': 'Visitor record not found.'}), 404
+
+    now_ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    data = request.get_json() or {}
+    guard_name = data.get('verified_by') or 'Security Guard'
+    entry_gate = data.get('entry_gate') or target.get('entry_gate') or 'Main Gate'
+
+    target['status'] = 'inside'
+    target['in_time'] = now_ts
+    target['verified_by'] = guard_name
+    target['entry_gate'] = entry_gate
+    target['name'] = target.get('visitor_name') or target.get('name') or ''
+    target['host_name'] = target.get('resident_name') or target.get('host_name') or ''
+    target['persons_count'] = target.get('visitor_count') or target.get('persons_count') or 1
+
+    _update_item('visitors', target['id'], {
+        'status': 'inside',
+        'in_time': now_ts,
+        'verified_by': guard_name,
+        'entry_gate': entry_gate
+    })
+    _save('visitors', records)
+    notify_listeners('visitors', target)
+
+    resp = dict(target)
+    resp['ok'] = True
+    resp['message'] = f"Visitor {target.get('visitor_name', target.get('name'))} checked in successfully!"
+    resp['visitor'] = target
+    return jsonify(resp)
+
+@app.route('/api/visitors/<vid>/check-out', methods=['POST'])
+def checkout_visitor(vid):
+    records = _load('visitors')
+    target = None
+    for v in records:
+        if str(v.get('id')) == str(vid) or str(v.get('pass_code', '')).upper() == str(vid).upper():
+            target = v
+            break
+
+    if not target:
+        return jsonify({'ok': False, 'error': 'Visitor record not found.'}), 404
+
+    now_ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+    target['status'] = 'checked_out'
+    target['out_time'] = now_ts
+    target['name'] = target.get('visitor_name') or target.get('name') or ''
+    target['host_name'] = target.get('resident_name') or target.get('host_name') or ''
+    target['persons_count'] = target.get('visitor_count') or target.get('persons_count') or 1
+
+    _update_item('visitors', target['id'], {
+        'status': 'checked_out',
+        'out_time': now_ts
+    })
+    _save('visitors', records)
+    notify_listeners('visitors', target)
+
+    resp = dict(target)
+    resp['ok'] = True
+    resp['message'] = f"Visitor {target.get('visitor_name', target.get('name'))} checked out successfully!"
+    resp['visitor'] = target
+    return jsonify(resp)
+
+@app.route('/api/visitors/<vid>', methods=['DELETE'])
+def delete_visitor(vid):
+    records = _load('visitors')
+    target = None
+    for v in records:
+        if str(v.get('id')) == str(vid) or str(v.get('pass_code', '')).upper() == str(vid).upper():
+            target = v
+            break
+
+    if not target:
+        return jsonify({'ok': False, 'error': 'Visitor record not found.'}), 404
+
+    records = [v for v in records if str(v.get('id')) != str(target['id'])]
+    _save('visitors', records)
+    _delete_item_from_db('visitors', target['id'])
+    notify_listeners('visitors', {'id': target['id'], 'deleted': True})
+
+    return jsonify({
+        'ok': True,
+        'message': 'Visitor pass removed successfully.'
+    })
 
 
 @app.route('/')
