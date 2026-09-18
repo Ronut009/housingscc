@@ -488,26 +488,32 @@
 
         <!-- Forgot Password Form -->
         <div class="auth-form" id="forgotForm">
-          <!-- Step 1: Request reset code or link -->
+          <!-- Step 1: Request 6-Digit OTP Code -->
           <div id="fpStep1">
+            <p style="font-size: 13px; color: #666; margin-bottom: 14px; text-align: center;">
+              Enter your registered email address and we'll send you a 6-digit OTP code to reset your password.
+            </p>
             <div class="input-group">
               <span class="icon">&#x2709;</span>
               <input type="email" id="fpEmail" placeholder="Enter your registered email" required>
             </div>
-            <button type="button" class="btn-primary" id="fpSendBtn">Send Reset Link & Code</button>
+            <button type="button" class="btn-primary" id="fpSendBtn">Send 6-Digit OTP Code</button>
             <div style="text-align:center; margin-top: 14px;">
-              <a href="#" id="hasCodeLink" style="font-size: 13px; color: #1E4D31; text-decoration: none; font-weight: 600;">Already have a 6-digit code?</a>
+              <a href="#" id="hasCodeLink" style="font-size: 13px; color: #1E4D31; text-decoration: none; font-weight: 600;">Already have a 6-digit code? Enter Code &rarr;</a>
             </div>
           </div>
 
-          <!-- Step 2: Enter code & new password -->
+          <!-- Step 2: Enter 6-Digit OTP & New Password -->
           <div id="fpStep2" style="display: none;">
-            <p style="font-size: 13px; color: #666; margin-bottom: 14px; text-align: center;" id="fpStep2Prompt">
-              Enter the 6-digit code sent to your email and your new password.
-            </p>
+            <div style="background: rgba(30, 77, 49, 0.08); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; border-left: 3px solid #1E4D31;">
+              <p style="font-size: 13px; color: #1E4D31; font-weight: 700; margin: 0;">Verification Code (OTP)</p>
+              <p style="font-size: 12px; color: #444; margin: 4px 0 0 0;" id="fpStep2Prompt">
+                Check your email inbox for the 6-digit verification code and enter it below with your new password.
+              </p>
+            </div>
             <div class="input-group" id="fpCodeGroup">
               <span class="icon">&#x1F511;</span>
-              <input type="text" id="fpCode" placeholder="Enter 6-digit code (e.g. 123456)" maxlength="8" style="letter-spacing: 2px; font-weight: 700; text-align: center;">
+              <input type="text" id="fpCode" placeholder="Enter 6-digit OTP (e.g. 123456)" maxlength="8" inputmode="numeric" style="letter-spacing: 3px; font-size: 16px; font-weight: 700; text-align: center;">
             </div>
             <div class="input-group">
               <div class="password-wrap">
@@ -526,7 +532,7 @@
             <button type="button" class="btn-primary" id="fpResetBtn">Reset Password</button>
             <div style="display: flex; justify-content: space-between; margin-top: 14px; font-size: 13px;">
               <a href="#" id="fpChangeEmailLink" style="color: #666; text-decoration: none;">&larr; Change Email</a>
-              <a href="#" id="fpResendLink" style="color: #1E4D31; text-decoration: none; font-weight: 600;">Resend Code</a>
+              <a href="#" id="fpResendLink" style="color: #1E4D31; text-decoration: none; font-weight: 600;">Resend OTP Code</a>
             </div>
           </div>
 
@@ -678,7 +684,7 @@
       const email = document.getElementById('fpEmail').value.trim();
       if (!email) { showMsg('Please enter your email.', 'error'); return; }
       const btn = document.getElementById('fpSendBtn');
-      btn.disabled = true; btn.textContent = 'Sending...';
+      btn.disabled = true; btn.textContent = 'Sending OTP...';
       try {
         const res = await fetch(API + '/forgot-password', {
           method: 'POST',
@@ -690,15 +696,15 @@
           showMsg(data.message, 'success');
           document.getElementById('fpStep1').style.display = 'none';
           document.getElementById('fpStep2').style.display = 'block';
-          document.getElementById('fpStep2Prompt').innerHTML = `Enter the 6-digit verification code sent to <strong style="color:#1E4D31">${esc(email)}</strong>`;
+          document.getElementById('fpStep2Prompt').innerHTML = `We sent a 6-digit verification code to <strong style="color:#1E4D31">${esc(email)}</strong>. Please check your inbox and spam folder:`;
           document.getElementById('fpCode').focus();
         } else {
-          showMsg(data.error || 'Failed to send reset email.', 'error');
+          showMsg(data.error || 'Failed to send verification code.', 'error');
         }
       } catch {
         showMsg('Could not connect to server.', 'error');
       } finally {
-        btn.disabled = false; btn.textContent = 'Send Reset Link & Code';
+        btn.disabled = false; btn.textContent = 'Send 6-Digit OTP Code';
       }
     }
 
@@ -792,27 +798,63 @@
 
     document.getElementById('backToLoginFP').addEventListener('click', e => { e.preventDefault(); switchForm('login'); });
 
-    // Auto-detect recovery token from URL hash (Magic Link flow)
+    // Auto-detect recovery token or errors from URL hash or query params
     (function checkRecoveryUrl() {
       try {
-        const hash = window.location.hash.substring(1);
-        if (hash) {
-          const params = new URLSearchParams(hash);
-          const accessToken = params.get('access_token');
-          const type = params.get('type');
-          if (accessToken && (type === 'recovery' || type === 'invite')) {
-            recoveryAccessToken = accessToken;
-            switchForm('forgot');
-            document.querySelector('h1').textContent = 'Set New Password';
-            document.getElementById('subtitleText').textContent = 'Please enter your new password below';
-            document.getElementById('fpStep1').style.display = 'none';
-            document.getElementById('fpStep2').style.display = 'block';
-            document.getElementById('fpCodeGroup').style.display = 'none';
-            document.getElementById('fpStep2Prompt').textContent = 'Enter your new password to complete the reset:';
-            document.getElementById('fpNewPassword').focus();
-            if (window.history && window.history.replaceState) {
-              window.history.replaceState(null, null, window.location.pathname);
-            }
+        const params = new URLSearchParams();
+
+        // 1. Check query parameters (?code=... or ?error=...)
+        if (window.location.search) {
+          const searchParams = new URLSearchParams(window.location.search);
+          searchParams.forEach((v, k) => params.set(k, v));
+        }
+
+        // 2. Check hash parameters (#access_token=... or #error=...)
+        if (window.location.hash) {
+          const hashString = window.location.hash.substring(1);
+          const hashParams = new URLSearchParams(hashString);
+          hashParams.forEach((v, k) => params.set(k, v));
+        }
+
+        // 3. Handle error response from Supabase link (e.g. otp_expired)
+        const err = params.get('error_description') || params.get('error');
+        if (err) {
+          switchForm('forgot');
+          const cleanErr = decodeURIComponent(err.replace(/\+/g, ' '));
+          showMsg(cleanErr + ' - Please request a fresh 6-digit OTP code below.', 'error');
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, null, window.location.pathname);
+          }
+          return;
+        }
+
+        // 4. Handle authenticated session via access_token
+        const accessToken = params.get('access_token');
+        const code = params.get('code');
+
+        if (accessToken) {
+          recoveryAccessToken = accessToken;
+          switchForm('forgot');
+          document.querySelector('h1').textContent = 'Set New Password';
+          document.getElementById('subtitleText').textContent = 'Please enter your new password below';
+          document.getElementById('fpStep1').style.display = 'none';
+          document.getElementById('fpStep2').style.display = 'block';
+          document.getElementById('fpCodeGroup').style.display = 'none';
+          document.getElementById('fpStep2Prompt').innerHTML = '<strong style="color:#1E4D31">Authenticated via reset link!</strong> Enter your new password below:';
+          document.getElementById('fpNewPassword').focus();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, null, window.location.pathname);
+          }
+        } else if (code) {
+          // If code provided in URL, prefill into fpCode and switch to step 2
+          switchForm('forgot');
+          document.getElementById('fpStep1').style.display = 'none';
+          document.getElementById('fpStep2').style.display = 'block';
+          document.getElementById('fpCode').value = code;
+          document.getElementById('fpStep2Prompt').innerHTML = 'Verification code detected! Enter your new password below:';
+          document.getElementById('fpNewPassword').focus();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, null, window.location.pathname);
           }
         }
       } catch (err) {

@@ -582,23 +582,42 @@ def forgot_password():
 
     try:
         if SUPABASE_URL and SUPABASE_KEY:
-            url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/recover"
+            # 1. Primary: Use Supabase OTP endpoint to dispatch a real 6-digit verification code directly to user's inbox
+            otp_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/otp"
             headers = {
                 "apikey": SUPABASE_KEY,
                 "Authorization": f"Bearer {SUPABASE_KEY}",
                 "Content-Type": "application/json"
             }
-            resp = requests.post(url, headers=headers, json={"email": email}, timeout=10)
+            resp = requests.post(otp_url, headers=headers, json={"email": email, "create_user": False}, timeout=10)
+
+            # If OTP disabled or user not found, fallback to recover endpoint
+            if resp.status_code == 422:
+                rec_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/recover"
+                resp = requests.post(rec_url, headers=headers, json={"email": email}, timeout=10)
+
             if resp.status_code >= 400:
                 try:
                     res = resp.json()
                     msg = res.get("error_description") or res.get("msg") or res.get("message") or "Failed to send reset email"
                 except Exception:
                     msg = resp.text or "Failed to send reset email"
+
+                # Check if rate-limited by Supabase (60-second cooldown)
+                if "rate_limit" in str(msg).lower() or resp.status_code == 429:
+                    return jsonify({
+                        'ok': True,
+                        'rate_limited': True,
+                        'message': 'A 6-digit verification code was recently sent to your email! Please check your inbox and spam folder, or wait a minute before requesting another code.'
+                    })
                 return jsonify({'ok': False, 'error': msg}), resp.status_code
-            return jsonify({'ok': True, 'message': 'Password reset link & 6-digit code sent! Please check your inbox and spam folder.'})
+
+            return jsonify({
+                'ok': True,
+                'message': 'A 6-digit verification code (OTP) has been sent to your email! Check your inbox and spam folder.'
+            })
         else:
-            return jsonify({'ok': True, 'message': 'Password reset email triggered.'})
+            return jsonify({'ok': True, 'message': 'Password reset verification code triggered.'})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
 
@@ -626,21 +645,37 @@ def reset_password():
             verify_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/verify"
             headers = {
                 "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {SUPABASE_KEY}",
                 "Content-Type": "application/json"
             }
+
+            # First verify using type="email" (matches 6-digit OTP dispatched by /auth/v1/otp)
             v_resp = requests.post(verify_url, headers=headers, json={
-                "type": "recovery",
+                "type": "email",
                 "email": email,
                 "token": token
             }, timeout=10)
-            
+
+            v_data = {}
             try:
                 v_data = v_resp.json()
             except Exception:
-                v_data = {}
-                
+                pass
+
+            # If type="email" failed, fallback to type="recovery" (matches recovery link token or code)
             if v_resp.status_code != 200:
-                err_msg = v_data.get('msg') or v_data.get('error_description') or 'Invalid or expired verification code.'
+                v_resp = requests.post(verify_url, headers=headers, json={
+                    "type": "recovery",
+                    "email": email,
+                    "token": token
+                }, timeout=10)
+                try:
+                    v_data = v_resp.json()
+                except Exception:
+                    pass
+
+            if v_resp.status_code != 200:
+                err_msg = v_data.get('msg') or v_data.get('error_description') or 'Invalid or expired 6-digit verification code.'
                 return jsonify({'ok': False, 'error': err_msg}), 400
             
             access_token = v_data.get('access_token')
