@@ -488,13 +488,48 @@
 
         <!-- Forgot Password Form -->
         <div class="auth-form" id="forgotForm">
+          <!-- Step 1: Request reset code or link -->
           <div id="fpStep1">
             <div class="input-group">
               <span class="icon">&#x2709;</span>
-              <input type="email" id="fpEmail" placeholder="Enter your email">
+              <input type="email" id="fpEmail" placeholder="Enter your registered email" required>
             </div>
-            <button class="btn-primary" id="fpSendBtn">Send Reset Link</button>
+            <button type="button" class="btn-primary" id="fpSendBtn">Send Reset Link & Code</button>
+            <div style="text-align:center; margin-top: 14px;">
+              <a href="#" id="hasCodeLink" style="font-size: 13px; color: #1E4D31; text-decoration: none; font-weight: 600;">Already have a 6-digit code?</a>
+            </div>
           </div>
+
+          <!-- Step 2: Enter code & new password -->
+          <div id="fpStep2" style="display: none;">
+            <p style="font-size: 13px; color: #666; margin-bottom: 14px; text-align: center;" id="fpStep2Prompt">
+              Enter the 6-digit code sent to your email and your new password.
+            </p>
+            <div class="input-group" id="fpCodeGroup">
+              <span class="icon">&#x1F511;</span>
+              <input type="text" id="fpCode" placeholder="Enter 6-digit code (e.g. 123456)" maxlength="8" style="letter-spacing: 2px; font-weight: 700; text-align: center;">
+            </div>
+            <div class="input-group">
+              <div class="password-wrap">
+                <span class="icon">&#x1F512;</span>
+                <input type="password" id="fpNewPassword" placeholder="New Password (min. 8 characters)" required>
+                <button type="button" class="toggle-pw" onclick="togglePW('fpNewPassword',this)">&#x1F441;</button>
+              </div>
+            </div>
+            <div class="input-group">
+              <div class="password-wrap">
+                <span class="icon">&#x1F512;</span>
+                <input type="password" id="fpConfirmPassword" placeholder="Confirm New Password" required>
+                <button type="button" class="toggle-pw" onclick="togglePW('fpConfirmPassword',this)">&#x1F441;</button>
+              </div>
+            </div>
+            <button type="button" class="btn-primary" id="fpResetBtn">Reset Password</button>
+            <div style="display: flex; justify-content: space-between; margin-top: 14px; font-size: 13px;">
+              <a href="#" id="fpChangeEmailLink" style="color: #666; text-decoration: none;">&larr; Change Email</a>
+              <a href="#" id="fpResendLink" style="color: #1E4D31; text-decoration: none; font-weight: 600;">Resend Code</a>
+            </div>
+          </div>
+
           <div class="signup-link" style="margin-top:16px"><a href="#" id="backToLoginFP">Back to Sign In</a></div>
         </div>
 
@@ -626,8 +661,17 @@
     document.getElementById('showLogin').addEventListener('click', e => { e.preventDefault(); switchForm('login'); });
     document.getElementById('forgotLink').addEventListener('click', e => { e.preventDefault(); switchForm('forgot'); resetForgot(); hideMsg(); });
 
+    let recoveryAccessToken = null;
+
     function resetForgot() {
       document.getElementById('fpEmail').value = '';
+      document.getElementById('fpCode').value = '';
+      document.getElementById('fpNewPassword').value = '';
+      document.getElementById('fpConfirmPassword').value = '';
+      document.getElementById('fpStep1').style.display = 'block';
+      document.getElementById('fpStep2').style.display = 'none';
+      document.getElementById('fpCodeGroup').style.display = 'block';
+      document.getElementById('fpStep2Prompt').innerHTML = 'Enter the 6-digit code sent to your email and your new password.';
     }
 
     async function fpSendCode() {
@@ -636,18 +680,145 @@
       const btn = document.getElementById('fpSendBtn');
       btn.disabled = true; btn.textContent = 'Sending...';
       try {
-        const res = await fetch(API + '/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+        const res = await fetch(API + '/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
         const data = await res.json();
-        if (data.ok) { showMsg(data.message, 'success'); }
-        else { showMsg(data.error, 'error'); }
-      } catch { showMsg('Could not connect to server.', 'error'); }
-      finally { btn.disabled = false; btn.textContent = 'Send Reset Link'; }
+        if (data.ok) {
+          showMsg(data.message, 'success');
+          document.getElementById('fpStep1').style.display = 'none';
+          document.getElementById('fpStep2').style.display = 'block';
+          document.getElementById('fpStep2Prompt').innerHTML = `Enter the 6-digit verification code sent to <strong style="color:#1E4D31">${esc(email)}</strong>`;
+          document.getElementById('fpCode').focus();
+        } else {
+          showMsg(data.error || 'Failed to send reset email.', 'error');
+        }
+      } catch {
+        showMsg('Could not connect to server.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send Reset Link & Code';
+      }
+    }
+
+    async function fpResetPassword() {
+      const email = document.getElementById('fpEmail').value.trim();
+      const code = document.getElementById('fpCode').value.trim();
+      const newPassword = document.getElementById('fpNewPassword').value;
+      const confirmPassword = document.getElementById('fpConfirmPassword').value;
+
+      if (!recoveryAccessToken && !code) {
+        showMsg('Please enter the 6-digit verification code.', 'error');
+        return;
+      }
+      if (!newPassword) {
+        showMsg('Please enter your new password.', 'error');
+        return;
+      }
+      if (newPassword.length < 8) {
+        showMsg('Password must be at least 8 characters long.', 'error');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showMsg('Passwords do not match. Please re-enter.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('fpResetBtn');
+      btn.disabled = true; btn.textContent = 'Updating Password...';
+
+      try {
+        const payload = {
+          new_password: newPassword
+        };
+        if (recoveryAccessToken) {
+          payload.access_token = recoveryAccessToken;
+        } else {
+          payload.email = email;
+          payload.otp = code;
+        }
+
+        const res = await fetch(API + '/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showMsg(data.message, 'success');
+          if (email) {
+            document.getElementById('loginId').value = email;
+          }
+          recoveryAccessToken = null;
+          setTimeout(() => {
+            switchForm('login');
+            showMsg('Password reset successful! Please sign in with your new password.', 'success');
+          }, 1200);
+        } else {
+          showMsg(data.error || 'Failed to reset password.', 'error');
+        }
+      } catch {
+        showMsg('Could not connect to server.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Reset Password';
+      }
     }
 
     document.getElementById('fpSendBtn').addEventListener('click', fpSendCode);
     document.getElementById('fpEmail').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fpSendCode(); } });
 
+    document.getElementById('fpResetBtn').addEventListener('click', fpResetPassword);
+    document.getElementById('fpConfirmPassword').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fpResetPassword(); } });
+
+    document.getElementById('hasCodeLink').addEventListener('click', e => {
+      e.preventDefault();
+      document.getElementById('fpStep1').style.display = 'none';
+      document.getElementById('fpStep2').style.display = 'block';
+      document.getElementById('fpCode').focus();
+    });
+
+    document.getElementById('fpChangeEmailLink').addEventListener('click', e => {
+      e.preventDefault();
+      document.getElementById('fpStep1').style.display = 'block';
+      document.getElementById('fpStep2').style.display = 'none';
+      hideMsg();
+    });
+
+    document.getElementById('fpResendLink').addEventListener('click', e => {
+      e.preventDefault();
+      fpSendCode();
+    });
+
     document.getElementById('backToLoginFP').addEventListener('click', e => { e.preventDefault(); switchForm('login'); });
+
+    // Auto-detect recovery token from URL hash (Magic Link flow)
+    (function checkRecoveryUrl() {
+      try {
+        const hash = window.location.hash.substring(1);
+        if (hash) {
+          const params = new URLSearchParams(hash);
+          const accessToken = params.get('access_token');
+          const type = params.get('type');
+          if (accessToken && (type === 'recovery' || type === 'invite')) {
+            recoveryAccessToken = accessToken;
+            switchForm('forgot');
+            document.querySelector('h1').textContent = 'Set New Password';
+            document.getElementById('subtitleText').textContent = 'Please enter your new password below';
+            document.getElementById('fpStep1').style.display = 'none';
+            document.getElementById('fpStep2').style.display = 'block';
+            document.getElementById('fpCodeGroup').style.display = 'none';
+            document.getElementById('fpStep2Prompt').textContent = 'Enter your new password to complete the reset:';
+            document.getElementById('fpNewPassword').focus();
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, null, window.location.pathname);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('URL recovery detection:', err);
+      }
+    })();
 
     document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();

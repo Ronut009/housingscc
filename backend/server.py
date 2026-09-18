@@ -1,4 +1,4 @@
-import os, datetime, json, queue, urllib.parse
+import os, datetime, json, queue, urllib.parse, uuid
 from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS  # type: ignore # pyright: ignore
 import requests  # type: ignore # pyright: ignore
@@ -571,11 +571,11 @@ def login():
 
 
 
-# ── Forgot Password ──────────────────────────────────────────────────────
+# ── Forgot & Reset Password ──────────────────────────────────────────────
 
 @app.route('/api/forgot-password', methods=['POST'])
 def forgot_password():
-    data = request.get_json()
+    data = request.get_json() or {}
     email = data.get('email', '').strip().lower()
     if not email:
         return jsonify({'ok': False, 'error': 'Email is required.'}), 400
@@ -589,14 +589,126 @@ def forgot_password():
                 "Content-Type": "application/json"
             }
             resp = requests.post(url, headers=headers, json={"email": email}, timeout=10)
-            res = resp.json()
-            if "error" in res or "error_description" in res:
-                return jsonify({'ok': False, 'error': res.get("error_description") or res.get("msg") or "Failed to send reset email"}), 400
-            return jsonify({'ok': True, 'message': 'Password reset email sent! Check your inbox.'})
+            if resp.status_code >= 400:
+                try:
+                    res = resp.json()
+                    msg = res.get("error_description") or res.get("msg") or res.get("message") or "Failed to send reset email"
+                except Exception:
+                    msg = resp.text or "Failed to send reset email"
+                return jsonify({'ok': False, 'error': msg}), resp.status_code
+            return jsonify({'ok': True, 'message': 'Password reset link & 6-digit code sent! Please check your inbox and spam folder.'})
         else:
             return jsonify({'ok': True, 'message': 'Password reset email triggered.'})
     except Exception as e:
         return jsonify({'ok': False, 'error': str(e)}), 500
+
+
+@app.route('/api/reset-password', methods=['POST'])
+def reset_password():
+    data = request.get_json() or {}
+    email = data.get('email', '').strip().lower()
+    otp = data.get('otp', '').strip()
+    token = data.get('token', '').strip() or otp
+    access_token = data.get('access_token', '').strip()
+    new_password = data.get('new_password', '')
+
+    if not new_password:
+        return jsonify({'ok': False, 'error': 'New password is required.'}), 400
+    if len(new_password) < 8:
+        return jsonify({'ok': False, 'error': 'Password must be at least 8 characters long.'}), 400
+
+    if not access_token and not (email and token):
+        return jsonify({'ok': False, 'error': 'Please provide email and 6-digit verification code, or access token.'}), 400
+
+    try:
+        # 1. If OTP/token was provided, exchange it for an authenticated Supabase access session
+        if not access_token and SUPABASE_URL and SUPABASE_KEY:
+            verify_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/verify"
+            headers = {
+                "apikey": SUPABASE_KEY,
+                "Content-Type": "application/json"
+            }
+            v_resp = requests.post(verify_url, headers=headers, json={
+                "type": "recovery",
+                "email": email,
+                "token": token
+            }, timeout=10)
+            
+            try:
+                v_data = v_resp.json()
+            except Exception:
+                v_data = {}
+                
+            if v_resp.status_code != 200:
+                err_msg = v_data.get('msg') or v_data.get('error_description') or 'Invalid or expired verification code.'
+                return jsonify({'ok': False, 'error': err_msg}), 400
+            
+            access_token = v_data.get('access_token')
+            if not access_token:
+                return jsonify({'ok': False, 'error': 'Could not obtain authorized session from verification code.'}), 400
+
+        # 2. Update password in Supabase GoTrue Auth
+        target_uid = None
+        target_email = email
+        if access_token and SUPABASE_URL and SUPABASE_KEY:
+            user_url = f"{SUPABASE_URL.rstrip('/')}/auth/v1/user"
+            auth_headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json"
+            }
+            u_resp = requests.put(user_url, headers=auth_headers, json={
+                "password": new_password
+            }, timeout=10)
+
+            if u_resp.status_code not in (200, 201):
+                try:
+                    u_data = u_resp.json()
+                    msg = u_data.get('msg') or u_data.get('error_description') or 'Failed to update password in authentication system.'
+                except Exception:
+                    msg = 'Failed to update password in authentication system.'
+                return jsonify({'ok': False, 'error': msg}), 400
+
+            try:
+                u_info = u_resp.json()
+                if isinstance(u_info, dict):
+                    target_uid = u_info.get('id')
+                    target_email = u_info.get('email') or target_email
+            except Exception:
+                pass
+
+        # 3. Synchronize password_hash in database users table
+        pwd_hash = generate_password_hash(new_password)
+        users = _load('users')
+        matched_user = None
+        for u in users:
+            if target_uid and str(u.get('id')) == str(target_uid):
+                matched_user = u
+                break
+            if target_email and str(u.get('email', '')).lower() == target_email.lower():
+                matched_user = u
+                break
+
+        if matched_user:
+            uid = str(matched_user['id'])
+            matched_user['password_hash'] = pwd_hash
+            _update_item('users', uid, {'password_hash': pwd_hash})
+            _save('users', users)
+        elif target_email:
+            new_u = {
+                'id': target_uid or str(uuid.uuid4()),
+                'name': target_email.split('@')[0].capitalize(),
+                'email': target_email.lower(),
+                'role': 'resident',
+                'password_hash': pwd_hash
+            }
+            _insert_item('users', new_u)
+
+        return jsonify({'ok': True, 'message': 'Password reset successfully! You can now sign in with your new password.'})
+
+    except Exception as e:
+        print(f"Reset password error: {e}")
+        return jsonify({'ok': False, 'error': f"Password reset failed: {str(e)}"}), 500
 
 # ── File Uploads & Real-Time Streaming ────────────────────────────────────
 
