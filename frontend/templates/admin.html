@@ -1623,6 +1623,9 @@
             <p>Categorized resident dues directory, billing accounts, itemized charges, and payment tracking</p>
           </div>
           <div class="page-header-actions" style="display:flex; gap:8px;">
+            <button class="btn btn-outline" style="padding:7px 14px; font-size:12px; color:#DC2626; border-color:#DC2626;" onclick="clearAllBillsAdmin()" title="Clear All Bills">
+              <i class="fa-solid fa-trash-can"></i> Clear All Bills
+            </button>
             <button class="btn btn-outline" style="padding:7px 14px; font-size:12px;" onclick="openSingleBillModal()" title="Generate individual bill for resident">
               <i class="fa-solid fa-user-plus"></i> Charge Single Resident
             </button>
@@ -2601,6 +2604,15 @@
       });
     }
 
+    function onTabActivated(pageName) {
+      if (pageName === 'dashboard') loadDashboardStats();
+      else if (pageName === 'residents') loadResidents();
+      else if (pageName === 'maintenance') loadMaintenanceAdmin();
+      else if (pageName === 'notices') loadNotices();
+      else if (pageName === 'events') loadEvents();
+      else if (pageName === 'complaints') loadComplaints('all');
+    }
+
     // Toggle pages via tabs
     document.querySelectorAll('.nav-tabs .nav-tab').forEach(a => {
       a.addEventListener('click', () => {
@@ -2608,11 +2620,7 @@
         a.classList.add('active');
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.getElementById('page-' + a.dataset.page).classList.add('active');
-        
-        // Reload dashboard if switching to it
-        if (a.dataset.page === 'dashboard') {
-          loadDashboardStats();
-        }
+        onTabActivated(a.dataset.page);
       });
     });
 
@@ -2624,6 +2632,7 @@
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       const pg = document.getElementById('page-' + pageName);
       if (pg) pg.classList.add('active');
+      onTabActivated(pageName);
     }
 
     // Quick creation triggers
@@ -2635,7 +2644,7 @@
       } else if (type === 'event') {
         openModal('eventModal');
       } else if (type === 'maintenance') {
-        bulkCreateRecords();
+        openGenBillsModal();
       }
     }
 
@@ -2978,56 +2987,71 @@
 
     // ── RESIDENTS SECTION ───────────────────────────────────────────
     async function loadResidents() {
-      const r = await fetch(API + '/residents'); 
-      const list = await r.json();
-      
-      const statusBadge = (s) => {
-        if (s === 'vacant') return '<span class="badge badge-discarded" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Vacant</span>';
-        if (s === 'under_maintenance') return '<span class="badge badge-in_progress" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Under Maint.</span>';
-        return '<span class="badge badge-resolved" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Occupied</span>';
-      };
+      const tbody = document.getElementById('residentTable');
+      if (!tbody) return;
+      try {
+        const r = await fetch(API + '/residents'); 
+        if (!r.ok) {
+          throw new Error(`Server returned status ${r.status}`);
+        }
+        const list = await r.json();
+        if (!Array.isArray(list)) {
+          throw new Error(list.error || 'Invalid resident data format received');
+        }
+        
+        const statusBadge = (s) => {
+          if (s === 'vacant') return '<span class="badge badge-discarded" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Vacant</span>';
+          if (s === 'under_maintenance') return '<span class="badge badge-in_progress" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Under Maint.</span>';
+          return '<span class="badge badge-resolved" style="padding:4px 8px; font-size:11px; text-transform:capitalize;">Occupied</span>';
+        };
 
-      const typeBadge = (t) => {
-        if (t === 'tenant') return '<span style="background:#EBF5FF; color:#1D4ED8; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Tenant</span>';
-        return '<span style="background:#F0FDF4; color:#166534; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Owner</span>';
-      };
+        const typeBadge = (t) => {
+          if (t === 'tenant') return '<span style="background:#EBF5FF; color:#1D4ED8; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Tenant</span>';
+          return '<span style="background:#F0FDF4; color:#166534; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600;">Owner</span>';
+        };
 
-      document.getElementById('residentTable').innerHTML = list.length
-        ? list.map(res => {
-            const famList = res.family_members_list ? res.family_members_list.split(',').map(f => f.trim()).filter(Boolean) : [];
-            const famHtml = famList.length 
-              ? `<div style="font-size:11px; margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; max-width:240px;">${famList.map(name => `<span style="background:#F3F4F6; color:#374151; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:600; border:1px solid #E5E7EB;"><i class="fa-solid fa-user" style="font-size:9px; color:var(--primary);"></i> ${esc(name)}</span>`).join('')}</div>`
-              : `<div style="font-size:11px; color:var(--text-muted); font-style:italic; margin-top:2px;">No list recorded</div>`;
+        tbody.innerHTML = list.length
+          ? list.map(res => {
+              const rawFam = typeof res.family_members_list === 'string' ? res.family_members_list : '';
+              const famList = rawFam ? rawFam.split(',').map(f => f.trim()).filter(Boolean) : [];
+              const famHtml = famList.length 
+                ? `<div style="font-size:11px; margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; max-width:240px;">${famList.map(name => `<span style="background:#F3F4F6; color:#374151; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:600; border:1px solid #E5E7EB;"><i class="fa-solid fa-user" style="font-size:9px; color:var(--primary);"></i> ${esc(name)}</span>`).join('')}</div>`
+                : `<div style="font-size:11px; color:var(--text-muted); font-style:italic; margin-top:2px;">No list recorded</div>`;
 
-            return `
-              <tr>
-                <td>
-                  <strong>${esc(res.name)}</strong>
-                  <div style="font-size:11px; color:var(--text-muted);">${esc(res.email || '-')}</div>
-                </td>
-                <td>
-                  <span style="font-weight: 700; color: var(--primary);">${esc(res.block || 'Block A')} ${esc(res.flat_number)}</span>
-                  <div style="font-size:11px; color:var(--text-muted);">${esc(res.flat_type || '2 BHK')} &bull; ${esc(res.floor || '1st Floor')}</div>
-                </td>
-                <td>${typeBadge(res.resident_type)}</td>
-                <td>${statusBadge(res.occupancy_status)}</td>
-                <td>
-                  <strong><i class="fa-solid fa-users" style="color:var(--primary); font-size:11px;"></i> ${res.family_members || famList.length || 1} Member(s)</strong>
-                  ${famHtml}
-                </td>
-                <td>
-                  <div>${esc(res.occupation || '-')}</div>
-                  <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${esc(res.phone || '-')}</div>
-                </td>
-                <td>
-                  <div class="actions">
-                    <button class="action-btn" onclick="editResident(${res.id})" title="Edit Details"><i class="fa-solid fa-pen-to-square"></i></button>
-                    <button class="action-btn del-btn" onclick="deleteResident(${res.id})" title="Delete Resident"><i class="fa-solid fa-trash-can"></i></button>
-                  </div>
-                </td>
-              </tr>`;
-          }).join('')
-        : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
+              const resId = res.id != null ? res.id : '';
+              return `
+                <tr>
+                  <td>
+                    <strong>${esc(res.name || 'Unknown')}</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">${esc(res.email || '-')}</div>
+                  </td>
+                  <td>
+                    <span style="font-weight: 700; color: var(--primary);">${esc(res.block || 'Block A')} ${esc(res.flat_number || '-')}</span>
+                    <div style="font-size:11px; color:var(--text-muted);">${esc(res.flat_type || '2 BHK')} &bull; ${esc(res.floor || '1st Floor')}</div>
+                  </td>
+                  <td>${typeBadge(res.resident_type)}</td>
+                  <td>${statusBadge(res.occupancy_status)}</td>
+                  <td>
+                    <strong><i class="fa-solid fa-users" style="color:var(--primary); font-size:11px;"></i> ${res.family_members || famList.length || 1} Member(s)</strong>
+                    ${famHtml}
+                  </td>
+                  <td>
+                    <div>${esc(res.occupation || '-')}</div>
+                    <div style="font-size:11px; color:var(--text-muted);"><i class="fa-solid fa-phone" style="font-size:10px;"></i> ${esc(res.phone || '-')}</div>
+                  </td>
+                  <td>
+                    <div class="actions">
+                      <button class="action-btn" onclick="editResident('${resId}')" title="Edit Details"><i class="fa-solid fa-pen-to-square"></i></button>
+                      <button class="action-btn del-btn" onclick="deleteResident('${resId}')" title="Delete Resident"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-folder-open"></i><p>No resident records found.</p></td></tr>`;
+      } catch (err) {
+        console.error("Error loading residents:", err);
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state" style="color:#DC2626;"><i class="fa-solid fa-circle-exclamation"></i><p>Could not load residents: ${esc(err.message)}</p><button class="btn btn-outline" onclick="loadResidents()" style="margin-top:8px; padding:5px 12px; font-size:12px;">Retry</button></td></tr>`;
+      }
     }
 
     async function loadUserSelect() {
@@ -3791,6 +3815,7 @@
         showMsg('eventMsg', 'Error clearing events.', 'error');
       }
     }
+
 
 
     function openCreateNoticeModal() {
@@ -4729,6 +4754,7 @@
         showMsg('mtMsg', 'Error deleting maintenance record.', 'error');
       }
     }
+    const deleteMaintenanceBill = deleteMaintenanceAdmin;
 
     async function clearAllMaintenanceAdmin() {
       if (!confirm('⚠️ Are you sure you want to PERMANENTLY DELETE ALL maintenance bills?')) return;
@@ -4743,6 +4769,7 @@
         showMsg('mtMsg', 'Error clearing maintenance records.', 'error');
       }
     }
+    const clearAllBillsAdmin = clearAllMaintenanceAdmin;
 
     // Modal Triggers
 

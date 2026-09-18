@@ -1484,8 +1484,7 @@ def get_residents():
         except Exception as e:
             print("Auto-save residents error:", e)
 
-    residents.sort(key=lambda x: (x.get('flat_number') or 'ZZZ', x.get('id', 0)))
-
+    residents.sort(key=lambda x: (str(x.get('flat_number') or 'ZZZ'), x.get('id', 0)))
     for r in residents:
         u = users_map.get(str(r.get('user_id', '')))
         if u:
@@ -1497,7 +1496,7 @@ def get_residents():
         r['block'] = r.get('block', 'Block A')
         r['floor'] = r.get('floor', '1st Floor')
         r['flat_type'] = r.get('flat_type', '2 BHK')
-        r['family_members_list'] = r.get('family_members_list', '')
+        r['family_members_list'] = str(r.get('family_members_list') or '')
         r['resident_type'] = r.get('resident_type', 'owner')
         r['occupancy_status'] = r.get('occupancy_status', 'occupied')
 
@@ -2030,6 +2029,7 @@ def bulk_create_maintenance():
     _save('maintenance', records)
     notify_listeners('maintenance', {'bulk': True, 'count': count})
     return jsonify({'ok': True, 'message': f'{count} maintenance records created for period {period} ({billing_cycle.title()}).'})
+
 
 
 @app.route('/api/maintenance/<int:mid>', methods=['DELETE'])
