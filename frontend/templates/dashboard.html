@@ -1649,6 +1649,13 @@
         source.addEventListener('visitors', () => {
           if (typeof loadResidentVisitors === 'function') loadResidentVisitors();
         });
+        source.addEventListener('maintenance', () => {
+          if (typeof loadMaintenance === 'function') loadMaintenance();
+          if (typeof loadDashboard === 'function') loadDashboard();
+        });
+        source.addEventListener('complaint', () => {
+          if (typeof loadComplaints === 'function') loadComplaints();
+        });
       }
     }
 

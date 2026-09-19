@@ -280,13 +280,15 @@ def _delete_item_from_db(name, item_id):
         except Exception as e:
             print(f"Supabase DB delete error for {name} id={item_id}: {e}")
     try:
-        items = _load(name)
-        items = [x for x in items if str(x.get('id')) != str(item_id)]
         path = _get_file_path(name)
-        with open(path, 'w', encoding='utf-8') as f:
-            json.dump(items, f, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+        if os.path.exists(path):
+            with open(path, 'r', encoding='utf-8') as f:
+                items = json.load(f)
+            items = [x for x in items if str(x.get('id')) != str(item_id)]
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(items, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        print(f"Local file delete error for {name} id={item_id}: {e}")
 
 def _clear_all_items_from_db(name):
     if SUPABASE_URL and SUPABASE_KEY:
@@ -1885,11 +1887,16 @@ def _enrich_maintenance_record(raw_m, users, residents):
     
     # Breakdown handling
     bd = m.get('breakdown')
-    if not bd:
+    if isinstance(bd, str):
+        try:
+            bd = json.loads(bd)
+        except Exception:
+            bd = None
+    if not isinstance(bd, dict):
         tot = float(m.get('amount', 0))
         bd = {'base_fee': tot, 'water_fee': 0.0, 'security_fee': 0.0, 'penalty': 0.0}
     
-    amount = float(sum(bd.values()))
+    amount = float(sum(float(v or 0) for v in bd.values()))
     m['amount'] = amount
     m['breakdown'] = bd
     m['billing_cycle'] = billing_cycle
@@ -1959,18 +1966,18 @@ def get_maintenance():
     status = request.args.get('status')
 
     records = _load('maintenance')
-    users = {u['id']: u for u in _load('users')}
-    residents = {r['user_id']: r for r in _load('residents')}
+    users = {str(u['id']): u for u in _load('users')}
+    residents = {str(r.get('user_id', '')): r for r in _load('residents')}
     
     enriched = [_enrich_maintenance_record(m, users, residents) for m in records]
 
     if user_id:
-        target_u = users.get(user_id) or users.get(int(user_id) if user_id.isdigit() else None)
-        target_res = residents.get(user_id) or (residents.get(target_u['id']) if target_u else None)
+        target_u = users.get(str(user_id))
+        target_res = residents.get(str(user_id)) or (residents.get(str(target_u['id'])) if target_u else None)
         target_flat = str(target_res.get('flat_number', '') if target_res else (target_u.get('flat_number', '') if target_u else '')).strip()
 
         def is_match(m):
-            if str(m.get('user_id', '')) == user_id:
+            if str(m.get('user_id', '')) == str(user_id):
                 return True
             if target_u and str(m.get('user_id', '')) == str(target_u.get('id', '')):
                 return True
@@ -1979,20 +1986,35 @@ def get_maintenance():
             return False
 
         enriched = [m for m in enriched if is_match(m)]
-    if billing_cycle and billing_cycle.lower() != 'all':
+
+    if billing_cycle and billing_cycle.strip().lower() != 'all':
         target_cycle = billing_cycle.strip().lower()
         enriched = [m for m in enriched if str(m.get('billing_cycle', 'monthly')).strip().lower() == target_cycle]
-    if period:
-        enriched = [m for m in enriched if m['period'] == period or m['month'] == period]
-    if year:
-        enriched = [m for m in enriched if str(m['year']) == year]
-    if status and status.lower() != 'all':
-        if status.lower() == 'overdue':
-            enriched = [m for m in enriched if m['computed_status'] == 'overdue']
-        else:
-            enriched = [m for m in enriched if str(m.get('status', '')).strip().lower() == status.strip().lower()]
 
-    enriched.sort(key=lambda x: (int(x.get('year', 0)), str(x.get('period', ''))), reverse=True)
+    if period and period.strip().lower() != 'all':
+        target_period = period.strip().lower()
+        enriched = [
+            m for m in enriched 
+            if str(m.get('period', '')).strip().lower() == target_period 
+            or str(m.get('month', '')).strip().lower() == target_period
+            or str(m.get('period', '')).lstrip('0') == target_period.lstrip('0')
+        ]
+
+    if year and year.strip().lower() != 'all':
+        enriched = [m for m in enriched if str(m.get('year', '')).strip() == year.strip()]
+
+    if status and status.strip().lower() != 'all':
+        st = status.strip().lower()
+        if st == 'overdue':
+            enriched = [m for m in enriched if m.get('computed_status') == 'overdue' or m.get('is_overdue') or str(m.get('status', '')).strip().lower() == 'overdue']
+        elif st == 'pending':
+            enriched = [m for m in enriched if str(m.get('status', '')).strip().lower() == 'pending' and not m.get('is_overdue') and m.get('computed_status') != 'overdue']
+        elif st == 'paid':
+            enriched = [m for m in enriched if str(m.get('status', '')).strip().lower() == 'paid']
+        else:
+            enriched = [m for m in enriched if str(m.get('status', '')).strip().lower() == st]
+
+    enriched.sort(key=lambda x: (int(x.get('year', 0) if str(x.get('year', 0)).isdigit() else 0), str(x.get('period', ''))), reverse=True)
     return jsonify(enriched)
 
 
@@ -2003,15 +2025,15 @@ def get_current_maintenance():
         return jsonify({'error': 'user_id required'}), 400
     
     records = _load('maintenance')
-    users = {u['id']: u for u in _load('users')}
-    residents = {r['user_id']: r for r in _load('residents')}
+    users = {str(u['id']): u for u in _load('users')}
+    residents = {str(r.get('user_id', '')): r for r in _load('residents')}
     
-    target_u = users.get(user_id) or users.get(int(user_id) if user_id.isdigit() else None)
-    target_res = residents.get(user_id) or (residents.get(target_u['id']) if target_u else None)
+    target_u = users.get(str(user_id))
+    target_res = residents.get(str(user_id)) or (residents.get(str(target_u['id'])) if target_u else None)
     target_flat = str(target_res.get('flat_number', '') if target_res else (target_u.get('flat_number', '') if target_u else '')).strip()
 
     def is_match(m):
-        if str(m.get('user_id', '')) == user_id:
+        if str(m.get('user_id', '')) == str(user_id):
             return True
         if target_u and str(m.get('user_id', '')) == str(target_u.get('id', '')):
             return True
@@ -2028,7 +2050,7 @@ def get_current_maintenance():
         return jsonify(pending[0])
     
     if user_records:
-        user_records.sort(key=lambda x: (int(x.get('year', 0)), str(x.get('period', ''))), reverse=True)
+        user_records.sort(key=lambda x: (int(x.get('year', 0) if str(x.get('year', 0)).isdigit() else 0), str(x.get('period', ''))), reverse=True)
         return jsonify(user_records[0])
         
     return jsonify(None)
@@ -2060,10 +2082,19 @@ def create_maintenance():
         if str(m['user_id']) == str(user_id) and m.get('period', m.get('month')) == period and str(m.get('year')) == year and m.get('billing_cycle', 'monthly') == billing_cycle:
             return jsonify({'ok': False, 'error': f'Maintenance record already exists for period {period} {year}.'}), 409
             
+    users = {str(u['id']): u for u in _load('users')}
+    residents = {str(r.get('user_id', '')): r for r in _load('residents')}
+    u = users.get(str(user_id))
+    r = residents.get(str(user_id))
+    res_name = (r.get('name') if r else None) or (u.get('name') if u else None) or data.get('resident_name') or 'Resident Account'
+    flat_num = (r.get('flat_number') if r else None) or data.get('flat') or '-'
+
     mid = _next_id('maintenance')
     new_rec = {
         'id': mid,
         'user_id': user_id,
+        'resident_name': res_name,
+        'flat': flat_num,
         'billing_cycle': billing_cycle,
         'period': period,
         'month': period if billing_cycle == 'monthly' else '',
@@ -2146,6 +2177,7 @@ def bulk_create_maintenance():
         return jsonify({'ok': False, 'error': 'period and year required.'}), 400
         
     residents = _load('residents')
+    users = {str(u['id']): u for u in _load('users')}
     records = _load('maintenance')
     count = 0
     existing_set = {(str(m['user_id']), m.get('period', m.get('month')), str(m['year']), m.get('billing_cycle', 'monthly')) for m in records}
@@ -2166,10 +2198,16 @@ def bulk_create_maintenance():
             bd = {'base_fee': b_fee, 'water_fee': w_fee, 'security_fee': s_fee, 'penalty': 0.0}
             tot_amt = sum(bd.values())
             
+            u = users.get(str(uid))
+            res_name = (r.get('name') if r else None) or (u.get('name') if u else None) or 'Resident Account'
+            flat_num = r.get('flat_number') or '-'
+
             mid = _next_id('maintenance')
             records.append({
                 'id': mid,
                 'user_id': uid,
+                'resident_name': res_name,
+                'flat': flat_num,
                 'billing_cycle': billing_cycle,
                 'period': period,
                 'month': period if billing_cycle == 'monthly' else '',
@@ -2543,7 +2581,7 @@ def get_visitors():
 
 @app.route('/api/visitors', methods=['POST'])
 def create_visitor():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     visitor_name = (data.get('visitor_name') or data.get('name') or '').strip()
     phone = data.get('phone', '').strip()
     flat_number = data.get('flat_number', '').strip()
@@ -2636,7 +2674,7 @@ def checkin_visitor(vid):
         return jsonify({'ok': False, 'error': 'Visitor record not found.'}), 404
 
     now_ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     guard_name = data.get('verified_by') or 'Security Guard'
     entry_gate = data.get('entry_gate') or target.get('entry_gate') or 'Main Gate'
 
@@ -2654,7 +2692,6 @@ def checkin_visitor(vid):
         'verified_by': guard_name,
         'entry_gate': entry_gate
     })
-    _save('visitors', records)
     notify_listeners('visitors', target)
 
     resp = dict(target)
@@ -2687,7 +2724,6 @@ def checkout_visitor(vid):
         'status': 'checked_out',
         'out_time': now_ts
     })
-    _save('visitors', records)
     notify_listeners('visitors', target)
 
     resp = dict(target)
@@ -2708,8 +2744,6 @@ def delete_visitor(vid):
     if not target:
         return jsonify({'ok': False, 'error': 'Visitor record not found.'}), 404
 
-    records = [v for v in records if str(v.get('id')) != str(target['id'])]
-    _save('visitors', records)
     _delete_item_from_db('visitors', target['id'])
     notify_listeners('visitors', {'id': target['id'], 'deleted': True})
 

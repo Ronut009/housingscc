@@ -1710,8 +1710,9 @@
             </div>
 
             <div style="display:flex; gap:8px; margin-top:8px;">
-              <button class="btn btn-sm btn-outline" style="flex:1;" onclick="viewGatePass(${v.id})"><i class="fa-solid fa-id-card"></i> Pass</button>
-              <button class="btn btn-sm" style="flex:1.4; background:#C62828; color:#fff;" onclick="staffCheckout(${v.id})"><i class="fa-solid fa-right-from-bracket"></i> Check Out</button>
+              <button class="btn btn-sm btn-outline" style="flex:1;" onclick="viewGatePass('${v.id || v.pass_code}')"><i class="fa-solid fa-id-card"></i> Pass</button>
+              <button class="btn btn-sm" style="flex:1.4; background:#C62828; color:#fff;" onclick="staffCheckout('${v.id || v.pass_code}')"><i class="fa-solid fa-right-from-bracket"></i> Check Out</button>
+              <button class="btn btn-sm btn-outline" style="color:#DC2626; border-color:#FECACA;" onclick="staffDeleteVisitor('${v.id || v.pass_code}')" title="Delete Visitor Record"><i class="fa-solid fa-trash-can"></i></button>
             </div>
           </div>
         `;
@@ -1722,18 +1723,20 @@
       const q = (document.getElementById('visitorSearchInput')?.value || '').trim().toLowerCase();
       const status = document.getElementById('visitorStatusFilter')?.value || 'all';
       const dateFilter = document.getElementById('visitorDateFilter')?.value || 'today';
-      const todayStr = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
       let filtered = staffVisitors.filter(v => {
         const vDate = v.expected_date || (v.in_time ? v.in_time.slice(0, 10) : '');
-        if (dateFilter === 'today' && vDate !== todayStr) {
-          return false;
+        if (dateFilter === 'today') {
+          const isToday = vDate === todayStr || (v.in_time && v.in_time.slice(0, 10) === todayStr);
+          if (!isToday) return false;
         }
         if (status !== 'all' && v.status !== status) {
           return false;
         }
         if (q) {
-          const searchable = `${v.visitor_name||''} ${v.phone||''} ${v.pass_code||''} ${v.flat_number||''} ${v.vehicle_number||''} ${v.purpose||''} ${v.resident_name||''}`.toLowerCase();
+          const searchable = `${v.visitor_name||''} ${v.name||''} ${v.phone||''} ${v.pass_code||''} ${v.flat_number||''} ${v.vehicle_number||''} ${v.purpose||''} ${v.resident_name||''} ${v.host_name||''}`.toLowerCase();
           if (!searchable.includes(q)) return false;
         }
         return true;
@@ -1754,24 +1757,25 @@
         };
         const badgeHtml = statusMap[v.status] || `<span class="badge">${esc(v.status)}</span>`;
 
-        let actionBtns = `<button class="btn btn-sm btn-outline" onclick="viewGatePass(${v.id})" title="View Pass"><i class="fa-solid fa-id-card"></i></button>`;
+        let actionBtns = `<button class="btn btn-sm btn-outline" onclick="viewGatePass('${v.id || v.pass_code}')" title="View Pass"><i class="fa-solid fa-id-card"></i></button>`;
         if (v.status === 'pre_approved') {
-          actionBtns += ` <button class="btn btn-sm" style="background:#2E7D32; color:#fff;" onclick="staffCheckin(${v.id})" title="Check In Now"><i class="fa-solid fa-arrow-right-to-bracket"></i> In</button>`;
+          actionBtns += ` <button class="btn btn-sm" style="background:#2E7D32; color:#fff;" onclick="staffCheckin('${v.id || v.pass_code}')" title="Check In Now"><i class="fa-solid fa-arrow-right-to-bracket"></i> In</button>`;
         } else if (v.status === 'inside') {
-          actionBtns += ` <button class="btn btn-sm" style="background:#C62828; color:#fff;" onclick="staffCheckout(${v.id})" title="Check Out"><i class="fa-solid fa-right-from-bracket"></i> Out</button>`;
+          actionBtns += ` <button class="btn btn-sm" style="background:#C62828; color:#fff;" onclick="staffCheckout('${v.id || v.pass_code}')" title="Check Out"><i class="fa-solid fa-right-from-bracket"></i> Out</button>`;
         }
+        actionBtns += ` <button class="btn btn-sm btn-outline" style="color:#DC2626; border-color:#FECACA;" onclick="staffDeleteVisitor('${v.id || v.pass_code}')" title="Delete Visitor Record"><i class="fa-solid fa-trash-can"></i></button>`;
 
         return `
           <tr>
             <td><span class="pass-badge">${esc(v.pass_code)}</span></td>
             <td>
-              <strong>${esc(v.visitor_name)}</strong>
+              <strong>${esc(v.visitor_name || v.name)}</strong>
               <div style="font-size:11px; color:var(--text-muted);">${esc(v.phone)}</div>
             </td>
-            <td><span style="font-weight:600; font-size:12px;">${esc(v.purpose || 'Guest')}</span> ${v.visitor_count > 1 ? `<span style="font-size:11px; color:var(--text-muted);">(${v.visitor_count} persons)</span>` : ''}</td>
+            <td><span style="font-weight:600; font-size:12px;">${esc(v.purpose || 'Guest')}</span> ${(v.visitor_count || v.persons_count) > 1 ? `<span style="font-size:11px; color:var(--text-muted);">(${v.visitor_count || v.persons_count} persons)</span>` : ''}</td>
             <td>
               <strong style="color:var(--primary);">Flat ${esc(v.flat_number || '-')}</strong>
-              <div style="font-size:11px; color:var(--text-muted);">${esc(v.resident_name || '-')}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${esc(v.resident_name || v.host_name || '-')}</div>
             </td>
             <td style="font-family:monospace; font-size:12px;">${esc(v.vehicle_number || '-')}</td>
             <td style="font-size:11px; color:var(--text-dark);">${v.in_time ? v.in_time.slice(11, 16) : '-'}</td>
@@ -1813,13 +1817,13 @@
           let actionHtml = '';
           if (v.status === 'pre_approved') {
             actionHtml = `
-              <button class="btn" style="background:#2E7D32; color:#fff; padding:10px 22px; font-weight:800; font-size:14px;" onclick="staffCheckin(${v.id})">
+              <button class="btn" style="background:#2E7D32; color:#fff; padding:10px 22px; font-weight:800; font-size:14px;" onclick="staffCheckin('${v.id || v.pass_code}')">
                 <i class="fa-solid fa-circle-check"></i> CONFIRM CHECK-IN (ALLOW ENTRY)
               </button>
             `;
           } else if (v.status === 'inside') {
             actionHtml = `
-              <button class="btn" style="background:#C62828; color:#fff; padding:10px 22px; font-weight:800; font-size:14px;" onclick="staffCheckout(${v.id})">
+              <button class="btn" style="background:#C62828; color:#fff; padding:10px 22px; font-weight:800; font-size:14px;" onclick="staffCheckout('${v.id || v.pass_code}')">
                 <i class="fa-solid fa-right-from-bracket"></i> CONFIRM CHECK-OUT (EXIT CAMPUS)
               </button>
             `;
@@ -1834,7 +1838,7 @@
                   <span class="pass-badge" style="font-size:18px; padding:4px 14px;">${esc(v.pass_code)}</span>
                   ${statusMap[v.status] || ''}
                 </div>
-                <h3 style="font-size:20px; font-weight:800; color:var(--text-dark); margin:8px 0 2px 0;">${esc(v.visitor_name)}</h3>
+                <h3 style="font-size:20px; font-weight:800; color:var(--text-dark); margin:8px 0 2px 0;">${esc(v.visitor_name || v.name)}</h3>
                 <div style="font-size:13px; color:var(--text-muted);"><i class="fa-solid fa-phone"></i> ${esc(v.phone)} &bull; Purpose: <strong>${esc(v.purpose)}</strong></div>
               </div>
               <div>${actionHtml}</div>
@@ -1842,7 +1846,7 @@
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-top:14px; background:#FAFBF9; padding:12px; border-radius:8px; border:1px solid var(--border-light); font-size:12px;">
               <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Destination Flat</span><div style="font-weight:700; color:var(--primary); font-size:14px;">Flat ${esc(v.flat_number)} ${v.block ? '('+esc(v.block)+')' : ''}</div></div>
-              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Host Resident</span><div style="font-weight:700;">${esc(v.resident_name || '-')}</div></div>
+              <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Host Resident</span><div style="font-weight:700;">${esc(v.resident_name || v.host_name || '-')}</div></div>
               <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Vehicle No.</span><div style="font-family:monospace; font-weight:700;">${esc(v.vehicle_number || 'None')}</div></div>
               <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">Expected Date</span><div style="font-weight:600;">${esc(v.expected_date || 'Today')}</div></div>
               <div><span style="color:var(--text-muted); text-transform:uppercase; font-size:10px; font-weight:700;">In-Time</span><div style="font-weight:700; color:#2E7D32;">${esc(v.in_time || '--')}</div></div>
@@ -1869,10 +1873,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ verified_by: guardName })
         });
-        const data = await res.json();
-        if (data.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
           showMsg('visitorMsg', `✓ ${data.message || 'Visitor checked in successfully!'}`, 'success');
-          loadStaffVisitors();
+          await loadStaffVisitors();
           // Also refresh the quick verify box if open
           const quickInput = document.getElementById('passCodeVerifyInput');
           if (quickInput && quickInput.value.trim()) {
@@ -1893,10 +1897,10 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' }
         });
-        const data = await res.json();
-        if (data.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
           showMsg('visitorMsg', `✓ ${data.message || 'Visitor checked out successfully!'}`, 'success');
-          loadStaffVisitors();
+          await loadStaffVisitors();
           const quickInput = document.getElementById('passCodeVerifyInput');
           if (quickInput && quickInput.value.trim()) {
             verifyGatePass();
@@ -1906,6 +1910,28 @@
         }
       } catch (err) {
         showMsg('visitorMsg', 'Network error during check-out.', 'error');
+      }
+    }
+
+    async function staffDeleteVisitor(vid) {
+      if (!confirm('Are you sure you want to permanently delete this visitor pass record?')) return;
+      try {
+        const res = await fetch(API + '/visitors/' + vid, {
+          method: 'DELETE'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          showMsg('visitorMsg', `✓ ${data.message || 'Visitor record removed successfully.'}`, 'success');
+          await loadStaffVisitors();
+          const quickInput = document.getElementById('passCodeVerifyInput');
+          if (quickInput && quickInput.value.trim()) {
+            verifyGatePass();
+          }
+        } else {
+          showMsg('visitorMsg', data.error || 'Failed to delete visitor record.', 'error');
+        }
+      } catch (err) {
+        showMsg('visitorMsg', 'Network error while deleting visitor record.', 'error');
       }
     }
 
@@ -2063,18 +2089,17 @@
     function initStaffSSE() {
       try {
         const evtSource = new EventSource(API + '/stream');
-        evtSource.onmessage = function(e) {
-          try {
-            const data = JSON.parse(e.data);
-            if (data.event === 'visitors') {
-              loadStaffVisitors();
-            } else if (data.event === 'complaint') {
-              loadComplaints('all');
-            } else if (data.event === 'maintenance') {
-              loadMaintenanceStaff();
-            }
-          } catch (err) {}
-        };
+        
+        evtSource.addEventListener('visitors', () => {
+          if (typeof loadStaffVisitors === 'function') loadStaffVisitors();
+        });
+        evtSource.addEventListener('complaint', () => {
+          if (typeof loadComplaints === 'function') loadComplaints('all');
+        });
+        evtSource.addEventListener('maintenance', () => {
+          if (typeof loadMaintenanceStaff === 'function') loadMaintenanceStaff();
+        });
+
         evtSource.onerror = function() {
           evtSource.close();
           setTimeout(initStaffSSE, 10000); // Reconnect after 10s

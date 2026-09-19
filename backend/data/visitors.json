@@ -69,17 +69,14 @@
     "id": 5,
     "pass_code": "GP-350379",
     "visitor_name": "Zomato Rider",
-    "name": "Zomato Rider",
     "phone": "9123456780",
     "purpose": "Delivery",
     "visitor_count": 1,
-    "persons_count": 1,
     "vehicle_number": "",
     "flat_number": "201",
-    "block": "",
+    "block": "B",
     "resident_name": "Aarav Patel",
-    "host_name": "Aarav Patel",
-    "resident_id": "",
+    "resident_id": "4",
     "status": "inside",
     "expected_date": "2026-09-19",
     "expected_time": "02:29",
@@ -88,7 +85,7 @@
     "entry_gate": "Main Gate",
     "verified_by": "Gate 1 Security",
     "photo_url": "",
-    "notes": "",
+    "notes": "Order delivery",
     "created_at": "2026-09-19 02:29:11"
   }
 ]

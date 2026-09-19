@@ -31,7 +31,8 @@ TABLES = [
     'events',
     'complaints',
     'maintenance',
-    'emergency_alerts'
+    'emergency_alerts',
+    'visitors'
 ]
 
 def load_json(name):
@@ -82,7 +83,7 @@ def migrate():
 
     print("\n--- Sequence Reset SQL Statements ---")
     print("If using PostgREST directly, run the following SQL statements in Supabase SQL Editor to align identity sequences:")
-    for table in ['residents', 'notices', 'circulars', 'events', 'complaints', 'maintenance', 'emergency_alerts']:
+    for table in ['residents', 'notices', 'circulars', 'events', 'complaints', 'maintenance', 'emergency_alerts', 'visitors']:
         print(f"SELECT setval(pg_get_serial_sequence('public.{table}', 'id'), coalesce(max(id), 0) + 1, false) FROM public.{table};")
         
     print("\nMigration completed!")

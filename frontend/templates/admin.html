@@ -1626,9 +1626,6 @@
             <p>Categorized resident dues directory, billing accounts, itemized charges, and payment tracking</p>
           </div>
           <div class="page-header-actions" style="display:flex; gap:8px;">
-            <button class="btn btn-outline" style="padding:7px 14px; font-size:12px; color:#DC2626; border-color:#DC2626;" onclick="clearAllBillsAdmin()" title="Clear All Bills">
-              <i class="fa-solid fa-trash-can"></i> Clear All Bills
-            </button>
             <button class="btn btn-outline" style="padding:7px 14px; font-size:12px;" onclick="openSingleBillModal()" title="Generate individual bill for resident">
               <i class="fa-solid fa-user-plus"></i> Charge Single Resident
             </button>
@@ -1695,7 +1692,7 @@
         <div id="mtSubTab-accounts" style="display:none;">
           <!-- Summary Metric Cards block (Interactive Categories) -->
           <div class="mt-summary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px;">
-            <div class="card" onclick="filterByMtCategory('all')" title="Filter by All Bills" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid var(--primary); display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+            <div class="card" id="mtCard-all" onclick="filterByMtCategory('all')" title="Filter by All Bills" style="cursor:pointer; user-select:none; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid var(--primary); display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:all 0.2s ease;">
               <div>
                 <div style="font-size:20px; font-weight:800; color:var(--primary); line-height:1.2;" id="mtTotal">0</div>
                 <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Total Bills</div>
@@ -1704,7 +1701,7 @@
                 <i class="fa-solid fa-file-invoice"></i>
               </div>
             </div>
-            <div class="card" onclick="filterByMtCategory('paid')" title="Filter by Settled (Paid) Bills" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #059669; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+            <div class="card" id="mtCard-paid" onclick="filterByMtCategory('paid')" title="Filter by Settled (Paid) Bills" style="cursor:pointer; user-select:none; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #059669; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:all 0.2s ease;">
               <div>
                 <div style="font-size:20px; font-weight:800; color:#059669; line-height:1.2;" id="mtPaid">0</div>
                 <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Settled (Paid)</div>
@@ -1713,7 +1710,7 @@
                 <i class="fa-solid fa-circle-check"></i>
               </div>
             </div>
-            <div class="card" onclick="filterByMtCategory('pending')" title="Filter by Pending Dues" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #D97706; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+            <div class="card" id="mtCard-pending" onclick="filterByMtCategory('pending')" title="Filter by Pending Dues" style="cursor:pointer; user-select:none; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #D97706; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:all 0.2s ease;">
               <div>
                 <div style="font-size:20px; font-weight:800; color:#D97706; line-height:1.2;" id="mtPending">0</div>
                 <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Pending Dues</div>
@@ -1722,7 +1719,7 @@
                 <i class="fa-solid fa-clock"></i>
               </div>
             </div>
-            <div class="card" onclick="filterByMtCategory('overdue')" title="Filter by Overdue Bills" style="cursor:pointer; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #DC2626; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:transform 0.15s;">
+            <div class="card" id="mtCard-overdue" onclick="filterByMtCategory('overdue')" title="Filter by Overdue Bills" style="cursor:pointer; user-select:none; margin-bottom:0; padding:12px 16px; border:1px solid var(--border-light); border-top:3px solid #DC2626; display:flex; justify-content:space-between; align-items:center; border-radius:14px; transition:all 0.2s ease;">
               <div>
                 <div style="font-size:20px; font-weight:800; color:#DC2626; line-height:1.2;" id="mtOverdue">0</div>
                 <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:2px;">Overdue Bills</div>
@@ -2787,6 +2784,7 @@
       initMtFilters(); 
       loadMaintenanceAdmin();
       loadDashboardStats();
+      initAdminSSE();
 
       // Setup quick actions listener
       const qTrigger = document.getElementById('quickActionsTrigger');
@@ -2802,10 +2800,63 @@
       });
     }
 
+    // ── REAL-TIME EVENT STREAM (SSE) ──────────────────────────────────────────
+    function initAdminSSE() {
+      if (!window.EventSource) return;
+      try {
+        const source = new EventSource(API + '/stream');
+        
+        source.addEventListener('maintenance', () => {
+          if (typeof loadMaintenanceAdmin === 'function') loadMaintenanceAdmin();
+          if (typeof loadResidentMaintenanceDirectory === 'function') loadResidentMaintenanceDirectory();
+          if (typeof loadDashboardStats === 'function') loadDashboardStats();
+        });
+
+        source.addEventListener('complaint', () => {
+          if (typeof loadComplaints === 'function') loadComplaints('all');
+          if (typeof loadDashboardStats === 'function') loadDashboardStats();
+        });
+
+        source.addEventListener('visitors', () => {
+          if (typeof loadAdminVisitors === 'function') loadAdminVisitors();
+        });
+
+        source.addEventListener('notice', () => {
+          if (typeof loadNotices === 'function') loadNotices();
+        });
+
+        source.addEventListener('circular', () => {
+          if (typeof loadCircularsAdmin === 'function') loadCircularsAdmin();
+        });
+
+        source.addEventListener('event', () => {
+          if (typeof loadEvents === 'function') loadEvents();
+        });
+
+        source.addEventListener('emergency_alert', () => {
+          if (typeof loadEmergencyAlertsAdmin === 'function') loadEmergencyAlertsAdmin();
+        });
+
+        source.addEventListener('resident', () => {
+          if (typeof loadResidents === 'function') loadResidents();
+          if (typeof loadUserSelect === 'function') loadUserSelect();
+        });
+
+        source.onerror = () => {
+          // Native EventSource automatically attempts to reconnect on disconnection
+        };
+      } catch (err) {
+        console.warn('Admin SSE failed to initialize:', err);
+      }
+    }
+
     function onTabActivated(pageName) {
       if (pageName === 'dashboard') loadDashboardStats();
       else if (pageName === 'residents') loadResidents();
-      else if (pageName === 'maintenance') loadMaintenanceAdmin();
+      else if (pageName === 'maintenance') {
+        loadResidentMaintenanceDirectory();
+        loadMaintenanceAdmin();
+      }
       else if (pageName === 'notices') loadNotices();
       else if (pageName === 'events') loadEvents();
       else if (pageName === 'complaints') loadComplaints('all');
@@ -3058,7 +3109,10 @@
         const mtData = window.allMaintenanceCached || [];
 
         monthsList.forEach(m => {
-          const records = mtData.filter(r => r.month === m.monthStr && String(r.year) === m.year);
+          const records = mtData.filter(r => {
+            const mVal = String(r.month || r.period || '').padStart(2, '0');
+            return mVal === m.monthStr && String(r.year) === m.year;
+          });
           const totalBilled = records.reduce((sum, r) => sum + (r.amount || 0), 0);
           const totalPaid = records.filter(r => r.status === 'paid').reduce((sum, r) => sum + (r.amount || 0), 0);
           billingData.push(totalBilled);
@@ -4761,13 +4815,18 @@
       const gbYear = document.getElementById('gbYear');
       const sbYear = document.getElementById('sbYear');
       
-      let yearOpts = '';
+      let yearOpts = '<option value="all">All Years</option>';
       for (let y = cy + 1; y >= cy - 5; y--) {
         yearOpts += `<option value="${y}" ${y === cy ? 'selected' : ''}>${y}</option>`;
       }
       if (yearSel) yearSel.innerHTML = yearOpts;
-      if (gbYear) gbYear.innerHTML = yearOpts;
-      if (sbYear) sbYear.innerHTML = yearOpts;
+
+      let modalYearOpts = '';
+      for (let y = cy + 1; y >= cy - 5; y--) {
+        modalYearOpts += `<option value="${y}" ${y === cy ? 'selected' : ''}>${y}</option>`;
+      }
+      if (gbYear) gbYear.innerHTML = modalYearOpts;
+      if (sbYear) sbYear.innerHTML = modalYearOpts;
 
       onMtCycleChange();
       onGbCycleChange();
@@ -4803,6 +4862,7 @@
       } else {
         periodSel.innerHTML = '<option value="all">All Periods</option>';
       }
+      loadMaintenanceAdmin();
     }
 
     function onGbCycleChange() {
@@ -4838,96 +4898,162 @@
     }
 
     async function loadMaintenanceAdmin() {
-      const cycle = document.getElementById('mtFilterCycle').value;
-      const period = document.getElementById('mtFilterPeriod').value;
-      const year = document.getElementById('mtFilterYear').value;
-      const status = document.getElementById('mtFilterStatus').value;
+      const cycleEl = document.getElementById('mtFilterCycle');
+      const periodEl = document.getElementById('mtFilterPeriod');
+      const yearEl = document.getElementById('mtFilterYear');
+      const statusEl = document.getElementById('mtFilterStatus');
 
-      let url = `${API}/maintenance?year=${year}`;
-      if (cycle !== 'all') url += `&billing_cycle=${cycle}`;
-      if (period !== 'all') url += `&period=${period}`;
-      if (status !== 'all') url += `&status=${status}`;
+      const cycle = cycleEl ? cycleEl.value : 'all';
+      const period = periodEl ? periodEl.value : 'all';
+      const year = yearEl ? yearEl.value : 'all';
+      const status = statusEl ? statusEl.value : 'all';
+
+      // Highlight active category metric card
+      ['all', 'paid', 'pending', 'overdue'].forEach(cat => {
+        const card = document.getElementById('mtCard-' + cat);
+        if (card) {
+          if (cat === status) {
+            card.style.boxShadow = '0 0 0 2px var(--primary), var(--shadow-md)';
+            card.style.transform = 'translateY(-2px)';
+          } else {
+            card.style.boxShadow = 'var(--shadow-sm)';
+            card.style.transform = 'none';
+          }
+        }
+      });
+
+      // Build fetch URL for the selected period/cycle/year without status filtering
+      // so metric cards always accurately compute total, paid, pending, and overdue for that timeframe
+      let url = `${API}/maintenance`;
+      const params = [];
+      if (year && year !== 'all') params.push(`year=${encodeURIComponent(year)}`);
+      if (cycle && cycle !== 'all') params.push(`billing_cycle=${encodeURIComponent(cycle)}`);
+      if (period && period !== 'all') params.push(`period=${encodeURIComponent(period)}`);
+      if (params.length > 0) url += '?' + params.join('&');
+
+      const tableBody = document.getElementById('mtTable');
 
       try {
         const r = await fetch(url); 
         const all = await r.json();
+        if (!Array.isArray(all)) {
+          throw new Error(all.error || 'Failed to retrieve records');
+        }
+
         allMaintenanceAdminCached = all;
 
+        // Accurate category counts for selected time/cycle
         const total = all.length;
         const paid = all.filter(m => m.status === 'paid').length;
-        const pending = all.filter(m => m.status === 'pending' && !m.is_overdue).length;
-        const overdue = all.filter(m => m.is_overdue || m.computed_status === 'overdue').length;
+        const pending = all.filter(m => m.status === 'pending' && !m.is_overdue && m.computed_status !== 'overdue').length;
+        const overdue = all.filter(m => m.is_overdue || m.computed_status === 'overdue' || m.status === 'overdue').length;
         
-        document.getElementById('mtTotal').textContent = total;
-        document.getElementById('mtPaid').textContent = paid;
-        document.getElementById('mtPending').textContent = pending;
-        document.getElementById('mtOverdue').textContent = overdue;
+        const elTotal = document.getElementById('mtTotal');
+        const elPaid = document.getElementById('mtPaid');
+        const elPending = document.getElementById('mtPending');
+        const elOverdue = document.getElementById('mtOverdue');
+        if (elTotal) elTotal.textContent = total;
+        if (elPaid) elPaid.textContent = paid;
+        if (elPending) elPending.textContent = pending;
+        if (elOverdue) elOverdue.textContent = overdue;
+
+        // Apply status filter for table display
+        let displayList = all;
+        if (status === 'paid') {
+          displayList = all.filter(m => m.status === 'paid');
+        } else if (status === 'pending') {
+          displayList = all.filter(m => m.status === 'pending' && !m.is_overdue && m.computed_status !== 'overdue');
+        } else if (status === 'overdue') {
+          displayList = all.filter(m => m.is_overdue || m.computed_status === 'overdue' || m.status === 'overdue');
+        }
 
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         
-        document.getElementById('mtTable').innerHTML = all.length
-          ? all.map(m => {
-              let periodLabel = m.period;
-              if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
-                periodLabel = months[parseInt(m.period)-1] + ' ' + m.year;
-              } else if (m.billing_cycle === 'quarterly') {
-                periodLabel = m.period + ' ' + m.year;
-              }
+        if (!displayList || displayList.length === 0) {
+          tableBody.innerHTML = `<tr><td colspan="7" class="empty-state">
+            <i class="fa-solid fa-receipt" style="font-size:32px; color:#cbd5e1; margin-bottom:8px;"></i>
+            <p style="font-weight:600; color:#374151;">No maintenance billing records found for the selected filter criteria.</p>
+            <p style="font-size:12px; color:#6B7280; margin-top:4px;">Try adjusting the cycle, period, or status filters above, or generate new maintenance bills.</p>
+            <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+              <button class="btn btn-sm btn-primary" onclick="openGenBillsModal()"><i class="fa-solid fa-bolt"></i> Charge All Residents (Bulk)</button>
+              <button class="btn btn-sm btn-outline" onclick="openSingleBillModal()"><i class="fa-solid fa-user-plus"></i> Charge Single Resident</button>
+            </div>
+          </td></tr>`;
+          return;
+        }
 
-              const bd = m.breakdown || {};
-              const base = bd.base_fee || m.amount || 0;
-              const water = bd.water_fee || 0;
-              const sec = bd.security_fee || 0;
-              const pen = bd.penalty || 0;
-              const tot = m.amount || (base + water + sec + pen);
+        tableBody.innerHTML = displayList.map(m => {
+          let periodLabel = m.period;
+          if (m.billing_cycle === 'monthly' && !isNaN(parseInt(m.period))) {
+            periodLabel = months[parseInt(m.period)-1] + ' ' + m.year;
+          } else if (m.billing_cycle === 'quarterly') {
+            periodLabel = m.period + ' ' + m.year;
+          } else {
+            periodLabel = (m.period || m.month || '-') + ' ' + (m.year || '');
+          }
 
-              let statusBadge = '';
-              if (m.status === 'paid') {
-                statusBadge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
-              } else if (m.status === 'overdue' || (m.status === 'pending' && m.computed_status === 'overdue')) {
-                statusBadge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;"><i class="fa-solid fa-clock"></i> Overdue</span>';
-              } else {
-                statusBadge = '<span class="badge badge-open" style="background:#FEF3C7; color:#92400E;"><i class="fa-solid fa-hourglass-half"></i> Pending</span>';
-              }
+          let bd = m.breakdown;
+          if (typeof bd === 'string') {
+            try { bd = JSON.parse(bd); } catch(e) { bd = {}; }
+          }
+          bd = bd || {};
+          const base = bd.base_fee || m.amount || 0;
+          const water = bd.water_fee || 0;
+          const sec = bd.security_fee || 0;
+          const pen = bd.penalty || 0;
+          const tot = m.amount || (base + water + sec + pen);
 
-              const paymentInfo = m.status === 'paid' 
-                ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;"><i class="fa-solid fa-shield-halved" style="color:#1E4D31;"></i> ${m.payment_mode || 'Netbanking'} &middot; ${m.paid_date || '-'}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${m.transaction_id || m.razorpay_payment_id || ''}</div>`
-                : `<span style="font-size:11px; color:var(--text-muted);">-</span>`;
+          let statusBadge = '';
+          if (m.status === 'paid') {
+            statusBadge = '<span class="badge badge-resolved"><i class="fa-solid fa-check"></i> Paid</span>';
+          } else if (m.is_overdue || m.computed_status === 'overdue' || m.status === 'overdue') {
+            statusBadge = '<span class="badge badge-discarded" style="background:#FEE2E2; color:#B91C1C;"><i class="fa-solid fa-clock"></i> Overdue</span>';
+          } else {
+            statusBadge = '<span class="badge badge-open" style="background:#FEF3C7; color:#92400E;"><i class="fa-solid fa-hourglass-half"></i> Pending</span>';
+          }
 
+          const paymentInfo = m.status === 'paid' 
+            ? `<div style="font-size:11px; color:var(--text-dark); font-weight:600;"><i class="fa-solid fa-shield-halved" style="color:#1E4D31;"></i> ${esc(m.payment_mode || 'Netbanking')} &middot; ${esc(m.paid_date || '-')}</div><div style="font-size:10px; color:var(--text-muted); font-family:monospace;">${esc(m.transaction_id || m.razorpay_payment_id || '')}</div>`
+            : `<span style="font-size:11px; color:var(--text-muted);">-</span>`;
 
-              return `
-                <tr>
-                  <td>
-                    <strong>${esc(m.name || 'Resident Account')}</strong>
-                    <div style="font-size:11px; color:var(--text-muted);">Flat: <strong style="color:var(--primary);">${esc(m.flat_number || '-')}</strong> (${esc(m.flat_type || '2 BHK')})</div>
-                  </td>
-                  <td>
-                    <strong>${periodLabel}</strong>
-                    <div style="font-size:10px; text-transform:uppercase; color:var(--text-muted); font-weight:700;">${m.billing_cycle || 'monthly'}</div>
-                  </td>
-                  <td style="font-size:11px; color:var(--text-dark);">
-                    <div>Base: ₹${base.toLocaleString()} | Water: ₹${water.toLocaleString()}</div>
-                    <div>Sec: ₹${sec.toLocaleString()} ${pen ? '| Pen: <span style="color:#C62828">₹'+pen+'</span>' : ''}</div>
-                  </td>
-                  <td><strong style="color:var(--primary); font-size:13px;">₹${tot.toLocaleString()}</strong></td>
-                  <td>
-                    ${statusBadge}
-                    <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Due: ${m.due_date || '-'}</div>
-                  </td>
-                  <td>${paymentInfo}</td>
-                  <td style="text-align:right;">
-                    <div class="actions" style="justify-content:flex-end;">
-                      <button class="action-btn" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                      <button class="action-btn" onclick="viewReceiptAdminById(${m.id})" title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
-                      <button class="action-btn del-btn" onclick="deleteMaintenanceAdmin(${m.id})" title="Delete Maintenance Bill"><i class="fa-solid fa-trash-can"></i></button>
-                    </div>
-                  </td>
-
-                </tr>`;
-            }).join('')
-          : `<tr><td colspan="7" class="empty-state"><i class="fa-solid fa-receipt"></i><p>No maintenance billing records found for the selected filter criteria.</p></td></tr>`;
+          return `
+            <tr>
+              <td>
+                <strong>${esc(m.name || m.resident_name || 'Resident Account')}</strong>
+                <div style="font-size:11px; color:var(--text-muted);">Flat: <strong style="color:var(--primary);">${esc(m.flat_number || m.flat || '-')}</strong> (${esc(m.flat_type || '2 BHK')})</div>
+              </td>
+              <td>
+                <strong>${esc(periodLabel)}</strong>
+                <div style="font-size:10px; text-transform:uppercase; color:var(--text-muted); font-weight:700;">${esc(m.billing_cycle || 'monthly')}</div>
+              </td>
+              <td style="font-size:11px; color:var(--text-dark);">
+                <div>Base: ₹${base.toLocaleString()} | Water: ₹${water.toLocaleString()}</div>
+                <div>Sec: ₹${sec.toLocaleString()} ${pen ? '| Pen: <span style="color:#C62828">₹'+pen+'</span>' : ''}</div>
+              </td>
+              <td><strong style="color:var(--primary); font-size:13px;">₹${tot.toLocaleString()}</strong></td>
+              <td>
+                ${statusBadge}
+                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Due: ${esc(m.due_date || '-')}</div>
+              </td>
+              <td>${paymentInfo}</td>
+              <td style="text-align:right;">
+                <div class="actions" style="justify-content:flex-end;">
+                  <button class="action-btn" onclick="editMaintenance(${m.id})" title="Record Payment / Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                  <button class="action-btn" onclick="viewReceiptAdminById(${m.id})" title="Official Receipt" style="color:var(--primary);"><i class="fa-solid fa-receipt"></i></button>
+                  <button class="action-btn del-btn" onclick="deleteMaintenanceAdmin(${m.id})" title="Delete Maintenance Bill"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
       } catch (err) {
         console.error("Error loading maintenance admin roll:", err);
+        if (tableBody) {
+          tableBody.innerHTML = `<tr><td colspan="7" class="empty-state" style="color:#DC2626;">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <p>Could not load maintenance billing records: ${esc(err.message)}</p>
+            <button class="btn btn-outline btn-sm" onclick="loadMaintenanceAdmin()" style="margin-top:8px;">Retry</button>
+          </td></tr>`;
+        }
       }
     }
 
@@ -5272,27 +5398,27 @@
         }
 
         let actionBtns = `
-          <button class="btn-sm btn-outline" onclick="viewAdminGatePass('${v.id}')" title="View Gate Pass">
+          <button class="btn-sm btn-outline" onclick="viewAdminGatePass('${v.id || v.pass_code}')" title="View Gate Pass">
             <i class="fa-solid fa-id-badge"></i>
           </button>
         `;
 
         if (v.status === 'pre_approved') {
           actionBtns += `
-            <button class="btn-sm" style="background:#10B981; color:#fff; border:none; margin-left:4px;" onclick="adminCheckinVisitor('${v.id}')" title="Check-In Visitor">
+            <button class="btn-sm" style="background:#10B981; color:#fff; border:none; margin-left:4px;" onclick="adminCheckinVisitor('${v.id || v.pass_code}')" title="Check-In Visitor">
               <i class="fa-solid fa-right-to-bracket"></i> In
             </button>
           `;
         } else if (v.status === 'inside') {
           actionBtns += `
-            <button class="btn-sm btn-danger" style="margin-left:4px;" onclick="adminCheckoutVisitor('${v.id}')" title="Check-Out Visitor">
+            <button class="btn-sm btn-danger" style="margin-left:4px;" onclick="adminCheckoutVisitor('${v.id || v.pass_code}')" title="Check-Out Visitor">
               <i class="fa-solid fa-right-from-bracket"></i> Out
             </button>
           `;
         }
 
         actionBtns += `
-          <button class="btn-sm btn-outline" style="color:#DC2626; border-color:#FECACA; margin-left:4px;" onclick="adminDeleteVisitor('${v.id}')" title="Delete Record">
+          <button class="btn-sm btn-outline" style="color:#DC2626; border-color:#FECACA; margin-left:4px;" onclick="adminDeleteVisitor('${v.id || v.pass_code}')" title="Delete Record">
             <i class="fa-solid fa-trash-can"></i>
           </button>
         `;
@@ -5340,16 +5466,18 @@
     }
 
     async function adminCheckoutVisitor(vid) {
+      if (!confirm('Confirm visitor check-out and campus exit?')) return;
       try {
         const res = await fetch(`${API}/visitors/${vid}/check-out`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({})
         });
-        if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
           await loadAdminVisitors();
         } else {
-          alert('Failed to check out visitor.');
+          alert(data.error || 'Failed to check out visitor.');
         }
       } catch (err) {
         alert('Network error while checking out.');
@@ -5357,13 +5485,14 @@
     }
 
     async function adminDeleteVisitor(vid) {
-      if (!confirm('Are you sure you want to remove this visitor record from logs?')) return;
+      if (!confirm('Are you sure you want to permanently delete this visitor pass record from logs?')) return;
       try {
         const res = await fetch(`${API}/visitors/${vid}`, { method: 'DELETE' });
-        if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
           await loadAdminVisitors();
         } else {
-          alert('Failed to delete visitor record.');
+          alert(data.error || 'Failed to delete visitor record.');
         }
       } catch (err) {
         alert('Network error while deleting visitor.');
