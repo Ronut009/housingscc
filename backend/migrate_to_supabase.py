@@ -7,8 +7,16 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE, '.env'))
 load_dotenv()
 
+DEFAULT_SUPABASE_URL = "https://zncpioewulitydsebdmj.supabase.co"
+DEFAULT_SUPABASE_KEY = "sb_publishable_hubRK7WtGJ-0l7oa9hV2IA_qa1rB0kr"
+
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip()
-SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", os.environ.get("SUPABASE_KEY", "")).strip()
+if not SUPABASE_URL or "your-project.supabase.co" in SUPABASE_URL or "your_supabase" in SUPABASE_URL:
+    SUPABASE_URL = DEFAULT_SUPABASE_URL
+
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", os.environ.get("SUPABASE_KEY", os.environ.get("SUPABASE_ANON_KEY", ""))).strip()
+if not SUPABASE_KEY or "your_supabase" in SUPABASE_KEY:
+    SUPABASE_KEY = DEFAULT_SUPABASE_KEY
 
 if not SUPABASE_URL or not SUPABASE_KEY:
     print("ERROR: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_KEY) must be set in environment variables.")
